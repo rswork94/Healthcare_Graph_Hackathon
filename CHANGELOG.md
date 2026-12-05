@@ -4,6 +4,36 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added (M11: operations and security hardening)
+- `hcgraph.reliability`: a circuit breaker, a bounded pool and a timeout per dependency (LLM, cache, graph store, embedding model, each MCP server, telemetry sink, alert webhook), each with a fallback that does not use it; single-flight for identical concurrent cache misses; stale-while-revalidate and a short negative cache for no-evidence abstentions; priority load shedding (interactive, evaluation, batch; shares tighten with the ladder) with 503 and `Retry-After`; a client disconnect cancels the model call; graceful drain on shutdown and `POST /ops/drain`, `/ops/resume`; cache warm-up from `config/warmup_questions.yaml` (retrieval only, no model call).
+- `/readyz` is gated on the engine (started, graph snapshots loaded, embedding model loaded, model ready, not draining) and reports the warm-up.
+- SLOs (availability, latency, faithfulness) with error budgets and multi-window burn-rate alerts (1h/5m and 6h/30m page, 1d/2h and 3d/6h ticket) raised to the SRE agent; open dependency breakers are raised as alerts too. `GET /slo`, `GET /dependencies`.
+- Incident lifecycle open, mitigated, resolved, reviewed, driven by the SRE agent; resolve requires verified recovery, review an operator's note. `GET /incidents/{id}/lifecycle`, `POST /incidents/{id}/transition`.
+- Remediation as a dry run that needs human approval (flush a tenant's caches, roll back or reload the graph, pin the ladder); the agent proposes, an operator approves, an operator's own proposal needs a second operator. `GET/POST /remediations`, `POST /remediations/{id}/approve|reject`.
+- Optional alert webhook (`HCGRAPH_ALERT_WEBHOOK_URL`, HMAC-signed with `HCGRAPH_ALERT_WEBHOOK_SECRET`) for incidents, ladder transitions, SLO burns, flagged keys, exhausted budgets and executed remediation; IDs and numbers only.
+- OpenTelemetry spans with GenAI attributes (`HCGRAPH_OTEL_EXPORTER=console|otlp`): one per query, per graph node, per model call and per MCP tool call; no prompt or answer content.
+- Prometheus families for dependencies, shedding, SLOs, cache layers, single-flight, refusals, flagged keys, budgets, telemetry spool, webhook, incidents, pending remediations, readiness and backup age; `ops/prometheus.yml`, `ops/alert_rules.yml` (20 alerts, each naming its runbook), `ops/grafana/dashboard.json` (31 panels), `ops/README.md` (native binaries, no Docker); one runbook per alert type in `docs/runbooks/`.
+- Security: request body limit for declared and chunked bodies (413), Permissions-Policy, COOP, CORP, HSTS and a strict CSP on API responses, strict CORS (`*` refused at start-up), per-key and per-tenant rate limits, daily request quotas and LLM budgets per tenant (past the budget: extractive answers only), repeated-attack flagging and throttling, keys with a priority class. `GET /tenants/usage`, `GET /security/limits`, `POST /security/flagged-keys/{key_id}/clear`.
+- Tenant tooling: `hcgraph tenant create|export|purge` with a tenant registry (`var/tenants/registry.yaml`) that the running server re-reads.
+- Retention per data class (`HCGRAPH_RETENTION_*_DAYS`), applied daily by the server and by `hcgraph retention apply [--dry-run]`.
+- Backup and restore: `hcgraph backup create|list|verify|restore|drill`, checksummed manifests, pruning to `HCGRAPH_BACKUP_KEEP`; `make backup`, `make backup-drill` (RPO and RTO measured, report in `docs/backup_drill.json`).
+- `make sbom` writes a CycloneDX SBOM of the runtime dependencies to `sbom/hcgraph.cdx.json`; `make chaos` runs the chaos suite; `make retention`.
+- Tests: unit tests for every primitive, API and engine integration tests, and a chaos test per dependency (`tests/chaos/`) proving the fallback and the recovery in mock mode.
+- `hcgraph key create --priority` and `--rate-limit`; `HCGRAPH_LOAD_PROFILE=load_test` for 1,000-VU runs (lifts rate limits and quotas only; refused in prod).
+- ADR 0009.
+
+### Changed (M11)
+- The `prometheus_metrics` flag is on by default (aggregates only, no tenant labels).
+- The chaos endpoint takes a `target` (one MCP server) and four new faults: `llm_down`, `mcp_down`, `graph_store_down`, `telemetry_down`.
+- With the graph store down, a partition loads from the bundled snapshot and is re-read from the store once its breaker closes. With the telemetry sink down, traces are spooled to disk and replayed on recovery.
+- The key store and the tenant registry are written atomically and re-read when another process changed them.
+- `hcgraph serve` drains in-flight requests for `HCGRAPH_DRAIN_TIMEOUT_S` on shutdown.
+
+### Fixed (M11)
+- A chunked request body over the limit was answered 400 instead of 413.
+- The direct fallback of the graph server's `get_entity` returned a different shape than the MCP tool.
+- `ObservabilityAgent.flush()` could return while a batch was still being written.
+
 ### Added (M4: evaluation and KPIs)
 - Golden set of 123 questions (`tests/eval/golden_set.yaml`, 1, 2 and 3 hops, both tenants) generated by `scripts/build_golden_set.py` from the corpus seed and the gold triples, with key facts and accepted alternatives, supporting triples, gold documents and a frozen 30/20/50 train/dev/test split. `make golden-set` regenerates it; a unit test fails when it drifts, when a gold edge is missing from the bundled graph, or when the guard would refuse a golden question.
 - Evaluation harness (`hcgraph.improvement.evaluation`, `hcgraph eval`): Recall@K on gold triples, claim-level faithfulness and citation coverage from the verifier, multi-hop accuracy (all key facts, a gold document cited, no other tenant cited), token reduction pruning-only and with a second cached pass, latency per answer mode, 95% bootstrap intervals, and ablations (flat RAG, pruning relaxed to 50, hop radius 1 and 3, lexical rank off). Results go to `tests/eval/results/`.

@@ -12,3 +12,4 @@ One short file per decision that would be expensive to reverse. Format: context,
 | [0006](0006-latency-budget.md) | A deadline with an extractive fallback and cache backfill |
 | [0007](0007-tenant-partitions-and-shared-library.md) | One partition per tenant; the shared library is one more partition, merged on the server |
 | [0008](0008-recorded-extraction-answers.md) | The model's extraction answers are recorded and committed |
+| [0009](0009-breakers-burn-rates-and-approved-remediation.md) | One breaker and pool per dependency, SLO burn rates feed the SRE agent, risky remediation needs a human |
