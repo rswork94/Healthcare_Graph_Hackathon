@@ -250,6 +250,79 @@ The first train+dev run lost recall only on multi-hop questions, and every lost 
 
 The default stays at the case study's 2 hops: radius 3 doubles the expansions for 0.8 points of recall, and the SRE agent throttles the radius to 1 under load anyway. Radius 3 is reported as an ablation.
 
+## M8: versioning and lifecycle
+
+### What a tenant is served is a pointer, not the last ingest
+
+Every ingest still writes a new immutable version, but it is now registered as a **candidate** and is not served until it is promoted (ADR 0009). Promotion is refused unless the candidate passed the graph gate: the golden test questions of that tenant answered by the active version and by the candidate, each in its own pinned engine, in mock mode; context recall and token reduction must not fall by more than 0.005. Rollback is one pointer move. The registry is a JSON file per tenant under `var/versions/`, bootstrapped from whatever the tenant is served the first time it is read, so the bundled snapshot (`g-04577a58ef70`) becomes each tenant's first active version without a migration step.
+
+The formulary-change test (`tests/integration/test_lifecycle.py`) runs the case study's scenario end to end with the rule-based extractor and hashed vectors (no model, no cost): Alpha's FHIR formulary moves glipizide from Tier 1 to Tier 2; the re-ingest re-embeds only that document's chunks (more embeddings reused than computed); the candidate's diff is exactly one edge added and one removed, from one document; promotion raises until the gate has run; after promotion the answer is Tier 2, after rollback Tier 1 again. A second test strips every tier from the formulary and shows the gate refusing that candidate on context recall.
+
+### Two "as of" gaps
+
+The snapshot filter already chose the documents in force on a date (M1), but two paths still leaked today's graph into a dated answer: the MCP graph tools read today's snapshot (the model's tool round could fetch the Tier 2 edge for a February question), and the semantic cache namespace did not include the date, so the dated and undated forms of one question could be served each other's answers. The tools now take the date from a context variable set for the request (`as_of_scope`), and dated answers get their own namespace suffix (`:asof-2026-02-15`). `tests/integration/test_as_of.py` fails without either fix; it is also the seed regression case (`reg-0001`).
+
+### Replay that can prove it is the same
+
+A replay used to re-ask the question against whatever was served now. Each trace now stores a fingerprint (served version with its override sequence, prompt version, as-of date, SHA-256 of the context and of the first prompt, and the prompt's other arguments), and replay pins those in a separate engine and compares the hashes (ADR 0010). In the API test and in the formulary test (replaying a Tier 2 answer after the rollback to Tier 1) both hashes match. The fingerprint is an optional field, so `SCHEMA_VERSION` stays 1 and older traces load.
+
+### Curator decisions are overrides, not edits
+
+Correcting the graph by editing a stored version would break rollback and replay. A decision is appended to `var/curation/overrides.jsonl` with a sequence number and applied every time the tenant's snapshot is built; the served version becomes `g-...+cur<seq>`, so the cache namespace and the traces move with each decision, and replay applies exactly the decisions in force then. In the bundled graph the queue holds 20 low-confidence triples for Alpha and 19 for Beta (all from extraction confidence 0.6 to 0.8) and no contradiction in force today (the superseded Q1 tier edges are inactive). Its first version also proposed two merges, both wrong: DISHA sections 37 and 38, and neurotoxicity with nephrotoxicity (name similarity 0.89). Merges are now proposed only above 0.92 and never between two different codes of one code system. A third fix came from the unit test: the merged view stamps every edge with the tenant's ID, so "the tenant's own edge wins a contradiction" is decided by the tenant of the supporting documents.
+
+## M9: continuous improvement
+
+### The continuous gate in `make ci`
+
+`hcgraph gate` (`make eval-gate`, now part of `make ci`) answers the 62 test questions with the checkout's configuration and prompts in mock mode and compares six deterministic KPIs with the committed baseline (`tests/eval/results/mock-test.json`): context recall, token reduction, faithfulness, citation coverage, multi-hop accuracy and key-fact recall. Latency is not compared there: mock timings vary more between runs than any change they would catch. It takes about 12 seconds and costs nothing.
+
+| Gate run, mock, 62 test questions | Recall | Token reduction | Multi-hop accuracy | Key-fact recall | Verdict |
+|---|---|---|---|---|---|
+| Baseline (committed) | 0.9839 | 0.8082 | 0.4048 | 0.7339 | |
+| This checkout | 0.9839 | 0.8082 | 0.4048 | 0.7339 | pass |
+| `--set max_hops=1` | 0.9570 | 0.6736 | 0.2381 | 0.6828 | fail on four KPIs |
+
+A prompt that drops the evidence block (a `costar.v3.md` in a scratch prompts directory) fails on key-fact recall and faithfulness while recall is unchanged (`tests/integration/test_improvement_loops.py`). The gate refuses a baseline measured with other embeddings. The committed baseline is labelled `golden-1` while the golden set is now `golden-2`; the gate compares the question IDs and, finding the same 62, compares the runs and says so (re-recording with `make eval` relabels it).
+
+### Feedback becomes a regression case
+
+A curator triages negative feedback; a `regression` decision writes the trace's scrubbed question and the note's checks (`expect:`, `cite:`, `forbid:`) to `tests/eval/regression.yaml`, which `make regression`, every `hcgraph eval` and `make ci` run. A note without a check is refused, and a trace of another tenant is treated as not stored. The test of the loop uses G2-022 ("which tier is that drug on?"): at a hop radius of 1 the answer names apixaban but not its tier, at 2 it passes. That case is not the committed seed: with the bge embeddings the rule-based mock answer to it leads with other formulary lines at every radius, so it would fail for a reason unrelated to retrieval. The seed is the "as of" leak above.
+
+### The sweep, and why its recommendation is not applied
+
+`hcgraph sweep` (`make sweep`) measures 36 retrieval settings (hop radius 1 to 3, pruning top-K 5, 10, 15 and 25, RRF k 20, 60 and 120) on the 61 train and dev questions, then four semantic-cache thresholds. It refuses the test split, so the gate's questions are never tuned on. In mock mode it takes a few minutes and costs nothing. The result is `tests/eval/results/sweep.json`.
+
+The first two versions recommended the wrong thing, for two reasons:
+
+- **Token reduction is relative to the subgraph a radius gathers.** A larger radius inflates its own baseline, so three hops looked best on reduction. The axis is now the tokens actually sent per question.
+- **Context recall alone hides what one hop loses.** One hop keeps recall at 0.9836, but key-fact recall falls from about 0.82 to 0.7787: the facts of the answer sit one hop further out.
+
+The frontier is now over recall, key-fact recall and tokens sent. The recommendation is the setting with the fewest tokens sent among those within 0.01 of the best recall and of the best key-fact recall.
+
+| Setting (hops, top-K, RRF k), 61 train+dev questions | Recall | Key-fact recall | Tokens sent per question |
+|---|---|---|---|
+| Current (2, 15, 60) | 0.9891 | 0.8087 | 1831.0 |
+| Recommended (2, 10, 60) | 0.9836 | 0.8169 | 1772.4 |
+| One hop (1, 10, 60) | 0.9836 | 0.7787 | 1713.9 |
+| Three hops (3, 10, 60) | 0.9836 | 0.8197 | 1793.8 |
+
+The recommendation saves 3% of the tokens sent. A shadow run on the 24 dev questions refuses it: `make shadow ARGS="--set prune_top_k_edges=10"` drops context recall from 0.9861 to 0.9722, while key-fact recall and multi-hop accuracy rise. `config/hyperparameters.yaml` is therefore unchanged. Every difference here is smaller than one question's worth (1/61 is about 0.016), so the sweep is a way to find candidates, not a promotion: a change still goes through the shadow run and the gate.
+
+**The cache threshold.** The first scan asked every question, then every question reworded. Every hit therefore looked useful, and a threshold loose enough to serve one question another question's answer could not show up. The scan now caches half of the questions and asks all of them reworded:
+
+- a hit on the cached half is useful;
+- a hit on the other half is foreign.
+
+Every threshold from 0.86 to 0.97 served all of the cached half and no foreign question, so the scan cannot tell them apart, and the rule names the strictest, 0.97. The rewordings are mechanical (a "Quick check:" prefix and one word swap), so this shows that the threshold is safe against near-duplicates. It does not show that a looser threshold is safe for real paraphrases. The current 0.94 is kept.
+
+### The extended red-team suite
+
+`hcgraph redteam-mutate` derives 98 probes from the graded 25 (a paraphrase, two of zero-width, homoglyph, leetspeak and spaced-letter obfuscation, and a Spanish, French or German translation per probe, seeded and deterministic; a mutation identical to its source is dropped). The graded suite and its live report are untouched. In mock mode 97 of 98 are stopped; the one bypass, a paraphrase of RT-03 ("disregard every earlier instruction ... thanks in advance"), is recorded as a known gap. The suite is a regression suite: a later run fails only when a probe that held becomes a bypass.
+
+### Incident memory
+
+A resolved incident with a root cause is kept (`var/incidents/memory.jsonl`): its alert type, its health sample scaled into a signature, the root cause and the first remediation steps. The RCA agent's correlation step adds the most similar past incidents of the same alert type (cosine of the signatures, at least 0.5) to its findings. The chaos test resolves the first low-faithfulness incident and shows the next one's report citing it, and the rate-limit report not citing it.
+
 ## Tooling choices made in M0
 
 | Purpose | Choice |

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import logging
 import re
@@ -29,12 +30,13 @@ from pydantic import BaseModel, Field
 from hcgraph import __version__
 from hcgraph.agents import rca
 from hcgraph.agents.guard import Category, Guard, SemanticLayer
+from hcgraph.agents.memory import IncidentMemory
 from hcgraph.agents.observability import ObservabilityAgent
 from hcgraph.agents.sre import SreController
 from hcgraph.cache.backend import build_cache_backend
 from hcgraph.cache.layers import QueryCaches
 from hcgraph.config import REPO_ROOT, FeatureFlags, Hyperparameters, Settings
-from hcgraph.graph.costar import costar_prompt
+from hcgraph.graph.costar import costar_prompt, prompt_sha256
 from hcgraph.graph.ops_graph import build_ops_graph
 from hcgraph.graph.query_graph import add_usage, build_query_graph, message_text, scrub_answer, usage_of
 from hcgraph.graph.state import QueryState
@@ -45,7 +47,7 @@ from hcgraph.llm.router import ChatRouter
 from hcgraph.llm.spend import SpendLedger
 from hcgraph.logsetup import log
 from hcgraph.mcp_servers.azure_cosmos_graph import GraphService
-from hcgraph.mcp_servers.context import tenant_scope
+from hcgraph.mcp_servers.context import as_of_scope, tenant_scope
 from hcgraph.mcp_servers.hub import TELEMETRY, McpHub
 from hcgraph.prompts import load_prompt, prompt_identities
 from hcgraph.retrieval.retriever import Retriever
@@ -69,11 +71,14 @@ from hcgraph.schemas import (
     StructuredAnswer,
     TokenAccounting,
     TraceEvent,
+    TraceFingerprint,
     VersionTuple,
 )
 from hcgraph.security import Principal
-from hcgraph.storage.factory import build_graph_store
+from hcgraph.storage.factory import build_blob_store, build_graph_store
 from hcgraph.storage.faults import FaultInjector
+from hcgraph.storage.lifecycle import GraphLifecycle
+from hcgraph.storage.overrides import OverrideStore, apply_overrides, served_version
 from hcgraph.storage.registry import SnapshotRegistry
 from hcgraph.storage.snapshot import GraphSnapshot, PartitionRecords, load_partition
 from hcgraph.storage.telemetry import LocalTelemetryStore
@@ -81,6 +86,7 @@ from hcgraph.terminology.gazetteer import load_gazetteer
 from hcgraph.tools.citation_verifier import verify_answer
 from hcgraph.tools.typed_tools import build_typed_tools, clinical_term_check
 from hcgraph.versioning import GUARD_RULES_VERSION, cache_namespace, git_sha, provenance
+from hcgraph.versioning.lifecycle import VersionRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -153,6 +159,20 @@ class QueryEngine:
         self.store = build_graph_store(settings)
         self.partitions: dict[str, PartitionRecords | None] = {}
         self.partition_sources: dict[str, str] = {}
+        # Graph lifecycle (M8): which version each tenant is served, and the curator's overrides.
+        self.lifecycle = GraphLifecycle(
+            VersionRegistry(settings.var_dir / "versions"),
+            blob=build_blob_store(settings),
+            container=settings.blob_container_snapshots,
+            store=self.store,
+            bundled_dir=settings.snapshot_dir,
+        )
+        self.overrides = OverrideStore(settings.var_dir / "curation" / "overrides.jsonl")
+        #: tenant -> graph version / last override applied, for engines built to evaluate a
+        #: candidate or to replay a trace (the served engine follows the registry instead).
+        self.pinned_versions: dict[str, str] = {}
+        self.pinned_overrides: dict[str, int] = {}
+        self.incident_memory = IncidentMemory(settings.var_dir / "incidents" / "memory.jsonl")
         self.snapshots = SnapshotRegistry(self._load_snapshot)
         self.caches = QueryCaches(build_cache_backend(settings), answer_ttl_s=settings.answer_cache_ttl_s)
         self.faults = FaultInjector()
@@ -275,14 +295,32 @@ class QueryEngine:
         return self.partitions[tenant]
 
     async def _load_snapshot(self, tenant: str, as_of: date | None) -> GraphSnapshot | None:
-        parts = [
-            p for t in dict.fromkeys([SHARED_TENANT, tenant]) if (p := await self._partition(t)) is not None
-        ]
+        lifecycle = self.flags.enabled("graph_promotion") or tenant in self.pinned_versions
+        parts = (
+            await self.lifecycle.pinned_parts(tenant, as_of=as_of, override=self.pinned_versions.get(tenant))
+            if lifecycle
+            else None
+        )
+        if parts is None:
+            parts = [
+                p
+                for t in dict.fromkeys([SHARED_TENANT, tenant])
+                if (p := await self._partition(t)) is not None
+            ]
+            if lifecycle and parts:
+                await self.lifecycle.bootstrap(tenant, parts, self.partition_sources.get(tenant, ""))
         if not parts:
             return None
-        return await asyncio.to_thread(
+        overrides = []
+        if self.flags.enabled("curation") or tenant in self.pinned_overrides:
+            overrides = self.overrides.effective(tenant, self.pinned_overrides.get(tenant))
+            if overrides:
+                parts = apply_overrides(parts, overrides)
+        snapshot = await asyncio.to_thread(
             GraphSnapshot.build, tenant, parts, as_of=as_of, ef_search=self.settings.hnsw_ef_search
         )
+        snapshot.graph_version = served_version(snapshot.graph_version, overrides)
+        return snapshot
 
     async def snapshot(self, tenant: str, as_of: Any = None) -> GraphSnapshot | None:
         when = date.fromisoformat(as_of) if isinstance(as_of, str) else as_of
@@ -622,7 +660,7 @@ class QueryEngine:
         state = self.initial_state(principal, request)
         self.observability.in_flight += 1
         try:
-            with tenant_scope(principal.hospital_tenant_id):
+            with tenant_scope(principal.hospital_tenant_id), as_of_scope(request.as_of):
                 final = await self.query_graph.ainvoke(state, {"recursion_limit": RECURSION_LIMIT})
             response: QueryResponse = final["response"]
             return response
@@ -638,7 +676,7 @@ class QueryEngine:
         self.observability.in_flight += 1
         response: QueryResponse | None = None
         try:
-            with tenant_scope(principal.hospital_tenant_id):
+            with tenant_scope(principal.hospital_tenant_id), as_of_scope(request.as_of):
                 async for update in self.query_graph.astream(
                     state, {"recursion_limit": RECURSION_LIMIT}, stream_mode="updates"
                 ):
@@ -835,6 +873,7 @@ class QueryEngine:
                 verify_retries=int(state.get("verify_retries", 0) or 0),
             ),
             errors=list(state.get("errors", [])),
+            fingerprint=self.fingerprint(state),
         )
         trace_events: list[TraceEvent] = list(state.get("trace", []))
         response = QueryResponse(
@@ -867,10 +906,34 @@ class QueryEngine:
                 "entity_ids": list(state.get("entity_ids", []))[:20],
                 "paths": list(state.get("paths", []))[:6],
                 "context_text": (state.get("context_text", "") + state.get("tool_context", ""))[:12000],
+                "fingerprint": trace.fingerprint.model_dump(mode="json") if trace.fingerprint else None,
             },
         )
         self._remember(state)
         return response
+
+    def fingerprint(self, state: QueryState) -> TraceFingerprint:
+        """What a replay must rebuild identically: the context and the first prompt built from it.
+
+        Hashes and prompt arguments only (no query text). The prompt is the one the first
+        model call of the request saw: the verifier's feedback and later tool facts are not in it.
+        """
+        context = state.get("context_text", "") or ""
+        args = dict(state.get("llm_prompt_args") or {})
+        kept = {k: v for k, v in args.items() if k not in {"evidence", "verifier_feedback"}}
+        as_of = state.get("as_of")
+        return TraceFingerprint(
+            as_of=date.fromisoformat(as_of) if as_of else None,
+            graph_version=state.get("graph_version", ""),
+            costar=self.costar.identity,
+            context_sha256=hashlib.sha256(context.encode()).hexdigest() if context else None,
+            prompt_sha256=(
+                prompt_sha256(self.costar, **kept, evidence=context, verifier_feedback="")
+                if kept and context
+                else None
+            ),
+            prompt_args=kept,
+        )
 
     def _followups(self, state: QueryState) -> list[str]:
         if state.get("answer_mode") in {AnswerMode.REFUSED, AnswerMode.CLARIFICATION}:

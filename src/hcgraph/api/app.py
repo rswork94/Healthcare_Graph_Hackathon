@@ -20,7 +20,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
 from hcgraph import __version__
-from hcgraph.api import routes_admin, routes_graph, routes_ops, routes_query, routes_redteam
+from hcgraph.api import (
+    routes_admin,
+    routes_graph,
+    routes_improvement,
+    routes_lifecycle,
+    routes_ops,
+    routes_query,
+    routes_redteam,
+)
 from hcgraph.api.deps import AppState, State, not_killed, require
 from hcgraph.audit import AuditLog
 from hcgraph.config import (
@@ -117,6 +125,8 @@ def issue_demo_keys(state: AppState) -> dict[str, str]:
         ("alpha_viewer", "hosp_alpha", Role.VIEWER),
         ("alpha_operator", "hosp_alpha", Role.OPERATOR),
         ("alpha_admin", "hosp_alpha", Role.ADMIN),
+        ("alpha_curator", "hosp_alpha", Role.CURATOR),
+        ("alpha_auditor", "hosp_alpha", Role.AUDITOR),
         ("beta_viewer", "hosp_beta", Role.VIEWER),
     ):
         key, _ = state.keys.create(hospital_tenant_id=tenant, role=role, label=f"demo:{label}")
@@ -232,6 +242,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     for module in (routes_query, routes_graph, routes_ops, routes_admin, routes_redteam):
+        v1.include_router(module.router)
+    for module in (routes_lifecycle, routes_improvement):  # M8, M9
         v1.include_router(module.router)
     app.include_router(v1)
     app.include_router(routes_ops.metrics_router)

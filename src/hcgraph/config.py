@@ -111,6 +111,10 @@ class Settings(BaseSettings):
     extraction_cache_file: Path = REPO_ROOT / "data" / "cache" / "extraction.jsonl"
     #: Graph snapshot committed with the repo; served when no store has been ingested yet.
     snapshot_dir: Path = REPO_ROOT / "data" / "snapshot"
+    #: Committed evaluation runs and the sweep (M8, M9); gate and shadow runs go to var_dir/eval.
+    eval_results_dir: Path = REPO_ROOT / "tests" / "eval" / "results"
+    #: Regression cases written by feedback triage and run by every evaluation (M9).
+    regression_file: Path = REPO_ROOT / "tests" / "eval" / "regression.yaml"
 
     # --- ingest --------------------------------------------------------------
     #: A chunk is sent to the extractor only if it names at least this many known entities.

@@ -52,6 +52,7 @@ from hcgraph.schemas.trace import (
     SreSnapshot,
     StageLatency,
     TokenAccounting,
+    TraceFingerprint,
     VersionTuple,
 )
 
@@ -103,6 +104,7 @@ __all__ = [
     "TenantId",
     "TokenAccounting",
     "TraceEvent",
+    "TraceFingerprint",
     "Triple",
     "VersionTuple",
     "utcnow",

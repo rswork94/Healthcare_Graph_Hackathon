@@ -13,7 +13,9 @@ from pydantic import Field, ValidationError
 
 from hcgraph.api.deps import State, require, require_flag, sees_all_tenants
 from hcgraph.graph.query_graph import NODE_STAGE
-from hcgraph.schemas import QueryOverrides, QueryRequest, QueryResponse, Record, RetrievalMode
+from hcgraph.improvement.feedback import FeedbackStore
+from hcgraph.improvement.replay import replay_trace
+from hcgraph.schemas import QueryRequest, QueryResponse, Record, RetrievalMode
 from hcgraph.security import Principal, Scope
 from hcgraph.security.phi import scrub_phi
 from hcgraph.storage.telemetry import json_safe, trace_digest
@@ -41,6 +43,12 @@ class ReplayResponse(Record):
     same_mode: bool
     same_citations: bool
     citation_overlap: float
+    #: M8: the replay is answered from the versions the trace records (graph, curator overrides,
+    #: prompt, configuration, "as of" date). ``None`` when the trace predates fingerprints.
+    same_context: bool | None = None
+    same_prompt: bool | None = None
+    pinned: dict[str, Any] = Field(default_factory=dict)
+    notes: list[str] = Field(default_factory=list)
 
 
 def _check_overrides(state: State, request: QueryRequest) -> None:
@@ -154,7 +162,12 @@ async def trace_detail(trace_id: str, state: State, principal: TelemetryCaller) 
 async def replay(
     trace_id: str, state: State, principal: Annotated[Principal, Depends(require(Scope.REPLAY))]
 ) -> ReplayResponse:
-    """Re-run a past request (its scrubbed text and its hyperparameters) against the current versions."""
+    """Answer a past request again from the versions it records, and check the context and prompt.
+
+    The replay runs on a separate engine pinned to the trace's graph version, curator
+    overrides, CO-STAR prompt version, configuration and "as of" date, with no answer cache,
+    so it rebuilds the context and the prompt instead of returning the stored answer.
+    """
     engine = state.require_engine()
     trace = await engine.telemetry.get_trace(trace_id)
     if trace is None or (
@@ -163,22 +176,10 @@ async def replay(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "trace not found")
     if not trace.query_scrubbed:
         raise HTTPException(status.HTTP_409_CONFLICT, "this trace has no replayable query (it was refused)")
-    hp = trace.hyperparameters
-    request = QueryRequest(
-        query=trace.query_scrubbed,
-        overrides=QueryOverrides(
-            max_hops=int(hp.get("max_hops", 2)),
-            prune_top_k_edges=int(hp.get("prune_top_k_edges", 15)),
-            rrf_k=int(hp.get("rrf_k", 60)),
-        ),
-        retrieval_mode=RetrievalMode(trace.plan.retrieval_mode)
-        if trace.plan.retrieval_mode in {m.value for m in RetrievalMode}
-        else RetrievalMode.AUTO,
+    outcome = await replay_trace(
+        state.settings, trace, principal, hyperparameters=state.hyperparameters, flags=state.flags
     )
-    replay_principal = Principal(
-        key_id=principal.key_id, hospital_tenant_id=trace.hospital_tenant_id, role=principal.role
-    )
-    result = await engine.answer(replay_principal, request)
+    result = outcome.response
     original = engine.observability.response(trace_id) or {}
     before = {c["ref_id"] for c in (original.get("response") or {}).get("citations", [])}
     after = {c.ref_id for c in result.citations}
@@ -189,13 +190,23 @@ async def replay(
         hospital_tenant_id=principal.hospital_tenant_id,
         action="trace.replay",
         target=trace_id,
+        detail={
+            "same_context": str(outcome.same_context),
+            "same_prompt": str(outcome.same_prompt),
+            "replay_trace": result.trace_id,
+        },
+        versions={"graph": trace.versions.graph},
     )
     return ReplayResponse(
         original_trace_id=trace_id,
         replay=result,
-        same_mode=(original.get("response") or {}).get("answer_mode") == result.answer_mode.value,
+        same_mode=trace.answer_mode.value == result.answer_mode.value,
         same_citations=before == after,
         citation_overlap=round(overlap, 4),
+        same_context=outcome.same_context,
+        same_prompt=outcome.same_prompt,
+        pinned=outcome.pinned,
+        notes=outcome.notes,
     )
 
 
@@ -205,16 +216,12 @@ async def feedback(
     state: State,
     principal: Annotated[Principal, Depends(require(Scope.FEEDBACK_WRITE))],
 ) -> dict[str, Any]:
-    path = state.settings.var_dir / "feedback" / "feedback.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    record = {
-        "at": datetime.now(UTC).isoformat(),
-        "trace_id": body.trace_id,
-        "rating": body.rating,
-        "comment": scrub_phi(body.comment).text,
-        "hospital_tenant_id": principal.hospital_tenant_id,
-        "key_id": principal.key_id,
-    }
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(record) + "\n")
-    return {"stored": True}
+    """Store a rating of an answer; curators triage it (``GET /feedback``, ``POST /feedback/{id}/triage``)."""
+    feedback_id = FeedbackStore(state.settings.var_dir / "feedback" / "feedback.jsonl").add(
+        trace_id=body.trace_id,
+        rating=body.rating,
+        comment=scrub_phi(body.comment).text,
+        tenant=principal.hospital_tenant_id,
+        key_id=principal.key_id,
+    )
+    return {"stored": True, "feedback_id": feedback_id}

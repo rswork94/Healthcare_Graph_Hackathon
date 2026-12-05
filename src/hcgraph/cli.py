@@ -306,6 +306,7 @@ def _cmd_eval(args: argparse.Namespace) -> int:
                 cache_pass=not args.no_cache_pass,
                 only_ids=ids if args.limit else None,
                 progress=progress,
+                regression_path=None if args.limit else cfg.regression_file,
             )
         finally:
             await engine.close()
@@ -325,6 +326,12 @@ def _cmd_eval(args: argparse.Namespace) -> int:
         print(
             f"  {name_:20s} {check['value']} (target {check['threshold']}): "
             + ("pass" if check["pass"] else "MISS")
+        )
+    regression = report.get("regression")
+    if regression:
+        failed = ", ".join(regression["failed"]) or "none"
+        print(
+            f"  regression cases     {regression['passed']} of {regression['cases']} pass (failed: {failed})"
         )
     print(f"wrote {path}")
     return 0
@@ -411,6 +418,9 @@ def build_parser() -> argparse.ArgumentParser:
     audit_sub.add_parser("verify", help="verify the hash chain")
     audit.set_defaults(func=_cmd_audit)
 
+    from hcgraph.lifecycle_cli import register as register_lifecycle  # M8 and M9 commands
+
+    register_lifecycle(sub)
     return parser
 
 

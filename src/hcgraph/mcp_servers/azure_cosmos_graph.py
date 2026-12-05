@@ -15,7 +15,7 @@ from typing import Any, Literal
 from fastmcp import FastMCP
 
 from hcgraph.mcp_servers import cypher, graph_service
-from hcgraph.mcp_servers.context import current_tenant
+from hcgraph.mcp_servers.context import current_as_of, current_tenant
 from hcgraph.schemas import Edge
 from hcgraph.schemas.common import SHARED_TENANT
 from hcgraph.storage.faults import FaultInjector, FaultKind, InjectedFaultError
@@ -57,7 +57,7 @@ class GraphService:
             raise InjectedFaultError(FaultKind.COSMOS_THROTTLE, "429 TooManyRequests: request rate is large")
 
     async def _snapshot(self, tenant: str) -> GraphSnapshot:
-        snapshot = await self.snapshots.get(tenant)
+        snapshot = await self.snapshots.get(tenant, current_as_of())
         if snapshot is None:
             raise LookupError("no knowledge graph has been ingested for this tenant")
         return snapshot

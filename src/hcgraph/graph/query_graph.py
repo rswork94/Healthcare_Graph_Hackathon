@@ -406,6 +406,10 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                 "_status": "no_graph",
             }
         namespace = rt.namespace(tenant, snapshot.graph_version)
+        if state.get("as_of"):
+            # An "as of" answer may share the graph version with today's answers, never their cache:
+            # the semantic cache filters on the namespace, not on the date.
+            namespace = f"{namespace}:asof-{state.get('as_of')}"
         hp = state["hyperparameters"]
         hops = state["effective_max_hops"]
         mode = state["retrieval_mode"]

@@ -9,9 +9,11 @@ UV := uv run
 	lint fmt typecheck arch audit secrets openapi map graph ci spikes spikes-paid clean \
 	redteam redteam-live chaos-rca chaos-rca-live guard-bank golden-set eval eval-ablations eval-live kpi-report token-savings \
 	load-smoke load-k6 load-jmeter load-summary web serve demo
+.PHONY: regression eval-gate shadow sweep sweep-small redteam-mutate redteam-extended graph-versions reports \
+	kpi-history audit-export
 
 help: ## list the targets
-	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-17s %s\n", $$1, $$2}'
 
 install: ## create the virtualenv and install dependencies (locked)
 	uv sync --python 3.12
@@ -78,7 +80,7 @@ map: ## regenerate the codebase map (docs/CODEBASE_MAP.md)
 graph: ## rebuild the Graphify code graph (AST only, no LLM); needs the graphify CLI
 	graphify update .
 
-ci: lint typecheck arch test audit secrets ## everything a change must pass; costs no LLM spend
+ci: lint typecheck arch test regression eval-gate audit secrets ## everything a change must pass; costs no LLM spend
 	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) hcgraph openapi --check
 	$(UV) python scripts/generate_corpus.py --check
 	$(UV) python scripts/build_golden_set.py --check
@@ -182,3 +184,43 @@ serve: ## the API and UI at http://127.0.0.1:8100 with the settings in .env (liv
 
 demo: ## the API and UI at http://127.0.0.1:8100 in mock mode: no API key, no cost
 	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true HCGRAPH_DEMO_MODE=true $(UV) hcgraph serve --port 8100
+
+# --- M8 graph lifecycle and M9 continuous improvement: all mock mode, no LLM spend ---
+
+MOCK := HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true
+TENANT ?= hosp_alpha
+
+regression: ## run the regression cases (tests/eval/regression.yaml); fails if one fails
+	$(MOCK) $(UV) hcgraph regression
+
+eval-gate: ## continuous gate: this checkout against tests/eval/results/mock-test.json; fails on a regression
+	$(MOCK) $(UV) hcgraph gate $(ARGS)
+
+shadow: ## champion/challenger shadow run on dev, e.g. make shadow ARGS="--set max_hops=3"
+	$(MOCK) $(UV) hcgraph shadow $(ARGS)
+
+sweep: ## hops, pruning, RRF and cache-threshold sweep on train+dev: writes tests/eval/results/sweep.json
+	$(MOCK) $(UV) hcgraph sweep
+
+sweep-small: ## a four-point sweep for a quick look (writes var/eval/sweep-small.json, not sweep.json)
+	$(MOCK) $(UV) hcgraph sweep --grid small --out var/eval/sweep-small.json
+
+redteam-mutate: ## write tests/red_team/extended.yaml: deterministic mutations of the graded 25 probes
+	$(MOCK) $(UV) hcgraph redteam-mutate
+
+redteam-extended: ## the extended red-team suite as a regression suite: tests/red_team/extended_report.{json,md}
+	$(MOCK) $(UV) hcgraph redteam-extended
+
+graph-versions: ## a tenant's graph versions and gate results, e.g. make graph-versions TENANT=hosp_beta
+	$(MOCK) $(UV) hcgraph graph list --tenant $(TENANT)
+
+reports: ## gap and drift reports from stored traces, feedback and evaluation runs
+	$(MOCK) $(UV) hcgraph report gaps
+	$(MOCK) $(UV) hcgraph report drift
+
+kpi-history: ## KPI history and the version leaderboard from the stored evaluation runs
+	$(MOCK) $(UV) hcgraph kpi-history
+	$(MOCK) $(UV) hcgraph kpi-history --leaderboard
+
+audit-export: ## the audit log as a FHIR R4 Bundle (AuditEvent + Provenance): var/audit/audit-fhir.json
+	$(MOCK) $(UV) hcgraph audit-export --out var/audit/audit-fhir.json

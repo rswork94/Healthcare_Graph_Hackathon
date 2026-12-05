@@ -36,6 +36,7 @@ from typing import Any
 import numpy as np
 import yaml
 
+from hcgraph import __version__
 from hcgraph.config import REPO_ROOT, FeatureFlags
 from hcgraph.graph.engine import QueryEngine
 from hcgraph.pipelines.normalization import edge_id
@@ -43,6 +44,7 @@ from hcgraph.schemas import AnswerMode, QueryOverrides, QueryRequest, RetrievalM
 from hcgraph.schemas.common import SHARED_TENANT
 from hcgraph.schemas.kg import RelationType
 from hcgraph.security import Principal, Role
+from hcgraph.versioning import git_sha
 
 GOLDEN_FILE = REPO_ROOT / "tests" / "eval" / "golden_set.yaml"
 RESULTS_DIR = REPO_ROOT / "tests" / "eval" / "results"
@@ -454,6 +456,7 @@ async def run_eval(
     golden_path: Path = GOLDEN_FILE,
     only_ids: set[str] | None = None,
     progress: Progress | None = None,
+    regression_path: Path | None = None,
 ) -> dict[str, Any]:
     version, questions = load_golden(golden_path)
     chosen = [q for q in questions if q.split in splits and (only_ids is None or q.id in only_ids)]
@@ -468,6 +471,13 @@ async def run_eval(
         all_results += results
         runs[config.name] = {"label": config.label, "summary": summarize(results)}
     main = runs[configs[0].name]["summary"]
+    regression: dict[str, Any] | None = None
+    if regression_path is not None:
+        from hcgraph.improvement.regression import load_cases, run_cases
+
+        cases = load_cases(regression_path)
+        if cases:
+            regression = await run_cases(engine, cases)
     describe = engine.describe()
     return {
         "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -482,11 +492,13 @@ async def run_eval(
         "graph_versions": {t: g["graph_version"] for t, g in describe["graph"].items()},
         "hyperparameters": engine.hyperparameters.model_dump(mode="json", exclude={"schema_version"}),
         "flags": dict(engine.flags.values),
+        "versions": {"app": __version__, "git_sha": git_sha(), "prompts": dict(engine.prompt_ids)},
         "duration_s": round(time.perf_counter() - started, 1),
         "spend_usd": round(max(0.0, engine.ledger.session_usd - spend_before), 4),
         "thresholds": THRESHOLDS,
         "gate": gate(main),
         "configs": runs,
+        **({"regression": regression} if regression is not None else {}),
         "results": [asdict(r) for r in all_results],
     }
 
