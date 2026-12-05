@@ -115,6 +115,12 @@ class QueryState(TypedDict, total=False):
 
     # --- reason / tools ------------------------------------------------------
     messages: Annotated[list[AnyMessage], add_messages]
+    #: The arguments of the system prompt a model conversation started with. A tool round
+    #: reuses them: thinking blocks are bound to the exact prefix they were created under.
+    llm_prompt_args: dict[str, Any]
+    #: Facts a tool call added. They reach the model in the tool result, are citable at once,
+    #: and join the system prompt's evidence only when a new conversation starts (a retry).
+    tool_context: str
     draft_answer: str
     tool_rounds: int
     usage: dict[str, int]
@@ -124,6 +130,9 @@ class QueryState(TypedDict, total=False):
     # --- citation_verify -----------------------------------------------------
     citations: list[Citation]
     faithfulness: float
+    #: The failing draft's faithfulness when the verifier replaced it with an extractive answer.
+    #: Traces and the SRE agent's rolling faithfulness use it, so a degrading model is seen.
+    draft_faithfulness: float
     citation_coverage: float
     verifier_feedback: str
     verify_retries: int

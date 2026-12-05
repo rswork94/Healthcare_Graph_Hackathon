@@ -62,6 +62,9 @@ class CacheStats(Record):
 
 
 class QualityScores(Record):
+    #: Supported claims / claims of the model's draft, as the citation verifier measured it. When
+    #: the verifier replaced a failing draft with an extractive answer, this is the draft's score
+    #: (the response's own metrics show the delivered answer's).
     faithfulness: float | None = None
     citation_coverage: float | None = None
     #: Scored against gold labels when the request carries a golden-set ID,

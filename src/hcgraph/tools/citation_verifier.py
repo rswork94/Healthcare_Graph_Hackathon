@@ -1,11 +1,12 @@
 """Claim-level citation verification (the engine behind ``citation_verifier``).
 
 An answer is split into sentences. A sentence that names a known entity or
-states a number is a claim. A claim is **cited** when it carries at least one
-``[Source: Doc_ID | Node/Edge_ID]`` whose ID was in the context and whose
-document is one that ID came from. It is **supported** when, in addition, every
-entity it names and every number it states appears in the evidence behind its
-valid citations. Faithfulness is supported claims over claims; citation
+states a number is a claim, except a heading line (it ends with a colon and labels
+what follows) and a sentence that says the evidence does not state something. A
+claim is **cited** when it carries at least one ``[Source: Doc_ID | Node/Edge_ID]``
+whose ID was in the context and whose document is one that ID came from. It is
+**supported** when, in addition, every entity it names and every number it states
+appears in the evidence behind its valid citations. Faithfulness is supported claims over claims; citation
 coverage is cited claims over claims.
 
 Unsupported claims are removed from what the reader sees, so an uncited or
@@ -21,10 +22,23 @@ from hcgraph.schemas import Citation, CitationKind
 from hcgraph.terminology.gazetteer import Gazetteer
 
 CITATION = re.compile(r"\[Source:\s*([^|\]]+?)\s*\|\s*([^\]]+?)\s*\]")
-_SPLIT = re.compile(r"(?<=[.!?])\s+(?=(?:\[Source:)|[A-Z0-9*(\"'])")
+_GAP = re.compile(r"\s+")
+#: A sentence ends at terminal punctuation, which closing markup or quotes may follow
+#: ("... stage 4.** Next"), or at the end of a citation ("... [Source: A | B] Next").
+_ENDS_SENTENCE = re.compile(r"(?:[.!?][*_\"')\]]*|\[Source:[^\]]*\])$")
+_STARTS_SENTENCE = re.compile(r"(?:\[Source:|[A-Z0-9*(\"'_])")
 _NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)?(?![\w])")
 _BULLET = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
 _MARKUP = re.compile(r"[*_`#>]+")
+#: A heading line ("**How the rule links to CKD stage 4:**") labels what follows; it is not a claim.
+_HEADING = re.compile(r"^\s*(?:#+\s*)?[*_]*[^.!?\[\]]{1,120}:\s*[*_]*\s*$")
+#: A statement that the evidence lacks something makes no claim a citation could support.
+#: The prompt asks for exactly this wording when part of an answer is missing.
+_ABSENCE = re.compile(
+    r"^\s*(?:the\s+)?(?:retrieved\s+)?(?:evidence|sources?)\s+(?:does|do)\s+not\s+(?:state|say|give|include|"
+    r"contain|specify|mention|list)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -71,7 +85,13 @@ def split_sentences(answer: str) -> list[tuple[int, str]]:
         line = _BULLET.sub("", raw).strip()
         if not line:
             continue
-        pieces = _SPLIT.split(line)
+        pieces: list[str] = []
+        start = 0
+        for gap in _GAP.finditer(line):
+            if _ENDS_SENTENCE.search(line[start : gap.start()]) and _STARTS_SENTENCE.match(line, gap.end()):
+                pieces.append(line[start : gap.start()])
+                start = gap.end()
+        pieces.append(line[start:])
         merged: list[str] = []
         for piece in pieces:
             if merged and (piece.startswith("[Source:") or not piece.strip()):
@@ -108,7 +128,12 @@ def verify_answer(
         for start, end in reversed(spans):
             text_without_codes = text_without_codes[:start] + " " + text_without_codes[end:]
         numbers = _numbers(text_without_codes)
-        is_claim = (bool(mentions) or bool(numbers)) and len(bare.split()) >= 4
+        is_claim = (
+            (bool(mentions) or bool(numbers))
+            and len(bare.split()) >= 4
+            and not _HEADING.match(bare)
+            and not _ABSENCE.match(_MARKUP.sub("", bare))
+        )
         if not is_claim:
             keep_lines.setdefault(line_number, []).append(sentence)
             continue

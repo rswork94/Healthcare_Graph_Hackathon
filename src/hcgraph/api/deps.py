@@ -30,6 +30,8 @@ class AppState:
     #: Plaintext demo keys, only in demo mode and only for the local UI.
     demo_keys: dict[str, str] = field(default_factory=dict)
     config_history: list[dict[str, Any]] = field(default_factory=list)
+    #: The red-team run started from the API, if any: its progress and its last report.
+    redteam: dict[str, Any] = field(default_factory=dict)
 
     def require_engine(self) -> QueryEngine:
         if self.engine is None or not self.engine.started:

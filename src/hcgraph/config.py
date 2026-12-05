@@ -277,6 +277,8 @@ DEFAULT_FLAGS: dict[str, bool] = {
     "lexical_rank": True,
     "path_retrieval": True,
     "global_mode": True,
+    # Red-team guard layer 3: the semantic probe on the query embedding (M3)
+    "guard_semantic": True,
     # Tier 2 (M8-M11); off until their milestone lands
     "answer_streaming": False,
     "feedback": False,

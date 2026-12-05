@@ -8,6 +8,7 @@ isolation, the SRE ladder, and chaos -> alert -> incident -> RCA report.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from typing import Any
 
 import pytest
 
@@ -78,6 +79,32 @@ async def test_insufficient_context_expands_the_hop_radius(engine: QueryEngine) 
     assert trace is not None and trace.loops.hop_expansions == 1 and trace.plan.hop_radius == 2
 
 
+async def test_a_reference_to_an_unnamed_entity_expands_the_hop_radius(engine: QueryEngine) -> None:
+    # "that drug" is one hop past the named seed, so radius 1 cannot hold the answer.
+    response = await ask(
+        engine, "Which drug must be tried before dabigatran on our formulary, and which tier is that drug on?"
+    )
+    expand = next(e for e in response.trace if e.node == "sufficiency_check")
+    assert expand.detail["decision"] == "expand" and expand.detail["bridge"] is True
+    assert nodes(response).count("hybrid_retrieve") == 2
+
+
+@pytest.mark.parametrize(
+    ("question", "bridge"),
+    [
+        ("Which tier is that drug on?", True),
+        ("What should be monitored for the same agent?", True),
+        ("Which lab should be monitored for it?", True),
+        ("What is the apixaban dose in CKD stage 4?", False),
+        ("Does this hospital require prior authorization for apixaban?", False),
+    ],
+)
+def test_bridge_reference_pattern(question: str, bridge: bool) -> None:
+    from hcgraph.graph.query_graph import BRIDGE_REFERENCE
+
+    assert bool(BRIDGE_REFERENCE.search(question)) is bridge
+
+
 async def test_the_model_can_call_an_mcp_tool(engine: QueryEngine) -> None:
     response = await ask(engine, "Does apixaban need prior authorization for a patient coded ICD-10 J45.909?")
     assert "tools" in nodes(response)
@@ -88,6 +115,38 @@ async def test_the_model_can_call_an_mcp_tool(engine: QueryEngine) -> None:
     assert any(c.server == "mcp-clinical-terminology" and c.tool == "lookup_icd10" for c in model_calls)
     # The fixed path goes through MCP too: the graph traversal.
     assert any(c.server == "mcp-azure-cosmos-graph" and not c.model_initiated for c in trace.mcp_calls)
+
+
+class _Recorder:
+    """Wraps the chat model and records the messages of every call."""
+
+    def __init__(self, inner: Any, calls: list[list[Any]]) -> None:
+        self.inner, self.calls = inner, calls
+
+    def bind_tools(self, tools: Any) -> _Recorder:
+        return _Recorder(self.inner.bind_tools(tools), self.calls)
+
+    async def ainvoke(self, messages: list[Any], *args: Any, **kwargs: Any) -> Any:
+        self.calls.append(list(messages))
+        return await self.inner.ainvoke(messages, *args, **kwargs)
+
+
+async def test_a_tool_round_keeps_the_system_prompt_byte_identical(
+    engine: QueryEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Live thinking blocks are bound to the exact prefix: a tool round may append, never rewrite.
+
+    Rewriting the system prompt with the tool's facts made Claude reject the second call
+    with a 400 ("Invalid signature in thinking block ... the system prompt differs").
+    """
+    calls: list[list[Any]] = []
+    chat = engine.router.chat
+    monkeypatch.setattr(engine.router, "chat", lambda model_id: _Recorder(chat(model_id), calls))
+    response = await ask(engine, "Does apixaban need prior authorization for a patient coded ICD-10 J45.909?")
+    assert "tools" in nodes(response) and len(calls) == 2
+    first, second = calls
+    assert first[0].content == second[0].content, "the system prompt changed during the tool round"
+    assert second[: len(first)] == first and len(second) > len(first)
 
 
 async def test_a_failing_draft_is_retried_once_then_answered_extractively(engine: QueryEngine) -> None:

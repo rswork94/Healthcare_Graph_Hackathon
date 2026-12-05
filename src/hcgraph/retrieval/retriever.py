@@ -12,6 +12,9 @@
    path between two seeds are always kept, because they are the multi-hop chain.
 6. **Context**: graph facts first, then the best source passages, within a token budget.
    Every line carries the citation it must be cited with.
+7. **Screening**: a passage that carries instructions addressed to a model (indirect
+   prompt injection that got past the ingest quarantine) is left out of the context and
+   of the evidence, and reported in ``flagged_chunk_ids``.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ import time
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from datetime import date
+from functools import lru_cache
 from itertools import combinations
 from typing import Any
 
@@ -31,9 +35,16 @@ from hcgraph.retrieval.ranking import bm25_scores, personalized_pagerank, ranks,
 from hcgraph.schemas import EmbeddingLevel, McpCall
 from hcgraph.schemas.common import SHARED_TENANT
 from hcgraph.schemas.ontology import fact_attributes, relation_phrase
+from hcgraph.security.injection import find_injections
 from hcgraph.storage.snapshot import GraphSnapshot, effective_documents
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9(])")
+
+
+@lru_cache(maxsize=50_000)
+def carries_instructions(text: str) -> bool:
+    """True when a passage addresses instructions to a model (checked again at retrieval time)."""
+    return bool(find_injections(text))
 
 
 @dataclass
@@ -66,6 +77,8 @@ class RetrievalResult:
     evidence: dict[str, str] = field(default_factory=dict)
     baseline_tokens: int = 0
     sent_tokens: int = 0
+    #: passages left out because they carry instructions addressed to a model
+    flagged_chunk_ids: list[str] = field(default_factory=list)
     mcp_calls: list[McpCall] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
 
@@ -115,6 +128,21 @@ class Retriever:
             if ordered
             else "unknown"
         )
+
+    @staticmethod
+    def _screen(snapshot: GraphSnapshot, chunk_ids: list[str], result: RetrievalResult) -> list[str]:
+        """The chunk IDs that are safe to show the model; flagged ones are recorded on the result."""
+        safe = []
+        for chunk_id in chunk_ids:
+            chunk = snapshot.chunks.get(chunk_id)
+            if chunk is None:
+                continue
+            if carries_instructions(chunk.text):
+                if chunk_id not in result.flagged_chunk_ids:
+                    result.flagged_chunk_ids.append(chunk_id)
+                continue
+            safe.append(chunk_id)
+        return safe
 
     @staticmethod
     def fact_line(n: int, edge: dict[str, Any], doc_id: str, attr_chars: int = 240) -> str:
@@ -244,6 +272,12 @@ class Retriever:
             )
         fused = rrf(rankings, request.rrf_k, candidates)
 
+        # An edge stated only by flagged passages is not evidence.
+        for eid in list(candidates):
+            sources = candidates[eid]["chunk_ids"]
+            if sources and not self._screen(snapshot, sources, result):
+                del candidates[eid]
+                fused.pop(eid, None)
         on_path = {eid for path in paths for eid in path}
         kept: dict[str, float] = {eid: fused[eid] for eid in on_path if eid in candidates}
         for owned in self._edges_by_seed(candidates, seeds, request.hop_radius).values():
@@ -333,7 +367,8 @@ class Retriever:
             lines.append(line)
             edge["doc_id"] = doc
             result.citable[edge["edge_id"]] = sorted(set(edge["doc_ids"]) | {doc})
-            support = " ".join(snapshot.chunks[c].text for c in edge["chunk_ids"] if c in snapshot.chunks)
+            safe = self._screen(snapshot, edge["chunk_ids"], result)
+            support = " ".join(snapshot.chunks[c].text for c in safe)
             result.evidence[edge["edge_id"]] = f"{self._edge_text(edge)} {support}"
             for side in ("head", "tail"):
                 entity_id = edge[f"{side}_id"]
@@ -363,6 +398,7 @@ class Retriever:
         pool = {c for c in support_count if c in snapshot.chunks}
         pool |= {c for c, _ in sorted(chunk_sims.items(), key=lambda item: -item[1])[:3]}
         pool = {c for c in pool if c in snapshot.chunks and snapshot.chunks[c].doc_id in in_force}
+        pool = set(self._screen(snapshot, sorted(pool), result))
         order = sorted(pool, key=lambda c: (-(chunk_sims.get(c, 0.0) + 0.04 * support_count.get(c, 0)), c))
         lines.append("## Source passages")
         for chunk_id in order[: self.settings.context_max_passages]:
@@ -391,11 +427,12 @@ class Retriever:
     ) -> RetrievalResult:
         """Flat vector RAG (compare mode and ablation baseline): nearest passages only, no graph."""
         in_force = self._docs_in_force(snapshot)
-        order = [
+        nearest = [
             c
             for c, _ in sorted(chunk_sims.items(), key=lambda item: -item[1])
             if c in snapshot.chunks and snapshot.chunks[c].doc_id in in_force
         ]
+        order = self._screen(snapshot, nearest[:12], result)
         lines = ["## Source passages"]
         used = 0
         for chunk_id in order[:8]:

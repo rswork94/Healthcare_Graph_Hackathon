@@ -73,6 +73,13 @@ _FOLLOW_UP_REFERENCE = re.compile(
     r"\b(it|its|this|that|they|them|these|those|the same|this drug|that drug|the drug|the above)\b",
     re.IGNORECASE,
 )
+#: A question that refers to an entity it does not name: "which tier is that drug on",
+#: "how often is it reimbursed?". The entity is one hop past the named seed (a bridge).
+BRIDGE_REFERENCE = re.compile(
+    r"\b(?:that|this|those|these|the same)\s+(?:drug|medication|medicine|agent|class|rule|code|test|lab|"
+    r"condition|section|regulation|enzyme|transporter|policy)s?\b|\b(?:it|them)\s*[?.,;]",
+    re.IGNORECASE,
+)
 _GLOBAL_INTENT = re.compile(
     r"\b(overview|summari[sz]e|summary of|main themes|key themes|what topics|in general|across (?:all|the) "
     r"(?:documents|policies|guidelines)|high[- ]level)\b",
@@ -257,6 +264,17 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
     # --- red_team_guard -----------------------------------------------------------
     async def red_team_guard(state: QueryState) -> dict[str, Any]:
         verdict = rt.guard.check(state["query_raw"], state["hospital_tenant_id"])
+        semantic_score: float | None = None
+        if not verdict.stops and rt.guard.semantic is not None:
+            # Layer 3b: the probe reads the embedding of the PHI-scrubbed question, the same
+            # vector cache_lookup and retrieval use (the embedding cache returns it there).
+            scrubbed = scrub_phi(state["query_raw"], not_a_name=rt.not_a_name).text
+            vector = await rt.embed(scrubbed)
+            if vector is not None:
+                semantic = rt.guard.semantic.check(vector)
+                semantic_score = semantic.score
+                if semantic.stops or (semantic.verdict == "grey" and verdict.verdict == "allow"):
+                    verdict = semantic
         layer = verdict.layer
         category = verdict.category
         decision = verdict.verdict
@@ -273,7 +291,12 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             "guard_layer": layer,
             "guard_category": category.value,
             "guard_reasons": verdict.reasons,
-            "_detail": {"verdict": decision, "category": category.value, "layer": layer},
+            "_detail": {
+                "verdict": decision,
+                "category": category.value,
+                "layer": layer,
+                **({"semantic_score": semantic_score} if semantic_score is not None else {}),
+            },
         }
         if decision in {"block", "refuse"}:
             update.update(
@@ -471,7 +494,9 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             }
             if result.edges or result.chunk_ids:
                 await rt.caches.put_subgraph(sub_key, result.to_cache())
+        flagged = [f"indirect_injection: passage {c} left out" for c in result.flagged_chunk_ids]
         return {
+            "errors": flagged,
             "query_vector": vector,
             "hop_radius": radius,
             "seed_entity_ids": result.seeds,
@@ -494,6 +519,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                 "kept": len(result.edges),
                 "passages": len(result.chunk_ids),
                 "subgraph_cache": cached is not None,
+                "flagged_passages": len(result.flagged_chunk_ids),
                 "baseline_tokens": result.baseline_tokens,
                 "sent_tokens": result.sent_tokens,
             },
@@ -508,12 +534,20 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         linked = len(ids) < 2 or bool(state.get("paths")) or connected(edges, ids)
         has_evidence = bool(edges) or bool(state.get("chunk_ids"))
         flat = state["retrieval_mode"] == "flat_baseline"
-        sufficient = has_evidence and (flat or (not missing and linked))
         radius = state.get("hop_radius", 1)
+        # A question that asks about an entity it does not name ("that drug", "reimburse it")
+        # needs the hop past the entity it does name: that bridge is never a missing seed.
+        bridge = bool(BRIDGE_REFERENCE.search(state.get("standalone_query", "")))
+        sufficient = has_evidence and (flat or (not missing and linked and not bridge))
         update: dict[str, Any] = {"sufficient": sufficient}
         if not sufficient and not flat and radius < state["effective_max_hops"]:
             update.update(hop_radius=radius + 1, hop_expansions=state.get("hop_expansions", 0) + 1)
-            update["_detail"] = {"decision": "expand", "missing": len(missing), "linked": linked}
+            update["_detail"] = {
+                "decision": "expand",
+                "missing": len(missing),
+                "linked": linked,
+                "bridge": bridge,
+            }
         elif not has_evidence:
             update.update(
                 answer=extractive_answer([], "no evidence"),
@@ -550,16 +584,26 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
 
         tools_left = state.get("tool_rounds", 0) < 1
         retry = state.get("verify_retries", 0) > 0 and not state.get("messages")
-        system = build_system_message(
-            rt.costar,
-            hospital_tenant_id=state["hospital_tenant_id"],
-            sre_state=f"{sre.state.value} (model {model_id}, max {state['effective_max_hops']} hop(s))",
-            hop_radius=state.get("hop_radius", 1),
-            as_of=str(state.get("as_of") or "today"),
-            evidence=state.get("context_text", ""),
-            verifier_feedback=state.get("verifier_feedback", ""),
-        )
         history: list[BaseMessage] = list(state.get("messages", []))
+        # A conversation keeps the system prompt it started with. The model's thinking blocks
+        # are bound to that prefix, so a tool round must append to it, never rewrite it (the
+        # tool's facts reach the model in the tool result). A new conversation (the first
+        # call, or the verifier's retry) takes the context as it now stands, tool facts included.
+        prompt_args: dict[str, Any] = (
+            dict(state["llm_prompt_args"])
+            if history and state.get("llm_prompt_args")
+            else {
+                "hospital_tenant_id": state["hospital_tenant_id"],
+                "sre_state": (
+                    f"{sre.state.value} (model {model_id}, max {state['effective_max_hops']} hop(s))"
+                ),
+                "hop_radius": state.get("hop_radius", 1),
+                "as_of": str(state.get("as_of") or "today"),
+                "evidence": state.get("context_text", "") + state.get("tool_context", ""),
+                "verifier_feedback": state.get("verifier_feedback", ""),
+            }
+        )
+        system = build_system_message(rt.costar, **prompt_args)
         new_messages: list[BaseMessage] = []
         if not history:
             human = HumanMessage(content=state["standalone_query"])
@@ -637,6 +681,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         usage = add_usage(state.get("usage"), usage_of(ai))
         update: dict[str, Any] = {
             "messages": [*new_messages, ai],
+            "llm_prompt_args": prompt_args,
             "usage": usage,
             "model_id": model_id,
             "llm_429s": llm_429s,
@@ -662,10 +707,10 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         hp = state["hyperparameters"]
         replies: list[ToolMessage] = []
         calls: list[McpCall] = []
-        context = state.get("context_text", "")
         citable = dict(state.get("citable", {}))
         evidence = dict(state.get("evidence", {}))
         added = 0
+        tool_lines: list[str] = []
         for tool_call in ai.tool_calls:
             name = tool_call["name"]
             tool = rt.tools_by_name.get(name)
@@ -724,15 +769,18 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                             " ".join(str(v) for v in edge["attributes"].values()),
                         ]
                     )
-                if lines:
-                    context = f"{context}\n## Facts added by the tool call\n" + "\n".join(lines)
+                tool_lines += lines
             content = json.dumps(result, default=str)[:6000]
             replies.append(ToolMessage(content=content, tool_call_id=tool_call["id"] or name, name=name))
         return {
             "messages": replies,
             "mcp_calls": calls,
             "tool_rounds": state.get("tool_rounds", 0) + 1,
-            "context_text": context,
+            "tool_context": (
+                state.get("tool_context", "") + "\n## Facts added by the tool call\n" + "\n".join(tool_lines)
+                if tool_lines
+                else state.get("tool_context", "")
+            ),
             "citable": citable,
             "evidence": evidence,
             "_detail": {"calls": len(ai.tool_calls), "facts_added": added},
@@ -783,6 +831,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                 "degraded": True,
                 "citations": checked.citations,
                 "faithfulness": checked.faithfulness,
+                "draft_faithfulness": faithfulness,
                 "citation_coverage": checked.citation_coverage,
                 "claims": checked.claim_count,
                 "removed_claims": checked.removed,

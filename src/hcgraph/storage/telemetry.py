@@ -54,6 +54,16 @@ def percentile(values: Sequence[float], q: float) -> float:
     return float(np.percentile(np.asarray(values, dtype=np.float64), q)) if values else 0.0
 
 
+#: Trace errors that record a degradation the system handled by design (a 429 answered by the
+#: fallback, a draft replaced by an extractive answer, a passage screened out, output redacted).
+#: They are not request failures and do not count towards the error rate.
+HANDLED_ERRORS = ("llm: 429", "admission:", "verifier:", "indirect_injection:", "output:")
+
+
+def request_failed(errors: list[str]) -> bool:
+    return any(not e.startswith(HANDLED_ERRORS) for e in errors)
+
+
 @dataclass
 class _Reservoir:
     """A uniform sample of everything offered, so a percentile stays honest at any volume."""
@@ -128,7 +138,7 @@ class Rollups:
         mode = trace.answer_mode.value
         bucket.modes[mode] += 1
         bucket.tenants[trace.hospital_tenant_id] += 1
-        if trace.errors:
+        if request_failed(trace.errors):
             bucket.errors += 1
         if trace.guard_verdict == "block":
             bucket.guard_blocks += 1

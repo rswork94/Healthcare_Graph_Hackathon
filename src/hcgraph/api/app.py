@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
 from hcgraph import __version__
-from hcgraph.api import routes_admin, routes_graph, routes_ops, routes_query
+from hcgraph.api import routes_admin, routes_graph, routes_ops, routes_query, routes_redteam
 from hcgraph.api.deps import AppState, State, not_killed, require
 from hcgraph.audit import AuditLog
 from hcgraph.config import (
@@ -231,7 +231,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             registry=list(HYPERPARAMETER_REGISTRY.values()),
         )
 
-    for module in (routes_query, routes_graph, routes_ops, routes_admin):
+    for module in (routes_query, routes_graph, routes_ops, routes_admin, routes_redteam):
         v1.include_router(module.router)
     app.include_router(v1)
     app.include_router(routes_ops.metrics_router)

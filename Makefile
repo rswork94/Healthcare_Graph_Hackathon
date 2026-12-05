@@ -6,7 +6,8 @@
 UV := uv run
 
 .PHONY: help install warmup corpus verify-codes ingest ingest-mock ingest-replay ingest-estimate test test-azure \
-	lint fmt typecheck arch audit secrets openapi map graph ci spikes spikes-paid clean
+	lint fmt typecheck arch audit secrets openapi map graph ci spikes spikes-paid clean \
+	redteam redteam-live chaos-rca chaos-rca-live guard-bank golden-set eval eval-ablations eval-live kpi-report
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -92,3 +93,34 @@ spikes-paid: ## re-run the Claude spike (about USD 0.30 of API spend)
 
 clean: ## remove caches
 	rm -rf .pytest_cache .mypy_cache .ruff_cache .import_linter_cache .hypothesis
+
+redteam: ## the 25-probe red-team suite, benign and held-out sets, mock mode: writes tests/red_team/asr_report.{json,md}; no cost
+	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) hcgraph redteam
+
+redteam-live: ## the same suite with Claude Opus 5.5 and the Sonnet classifier; prints its cost estimate, then runs
+	$(UV) hcgraph redteam --yes
+
+chaos-rca: ## inject LLM 429s and low faithfulness, let SRE and RCA react: writes docs/RCA_report.md; no cost
+	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) hcgraph chaos-rca
+
+chaos-rca-live: ## the same with the RCA report written by Claude Opus 5.5; prints its cost estimate, then runs
+	$(UV) hcgraph chaos-rca --yes
+
+guard-bank: ## rebuild and recalibrate the guard's semantic exemplar bank (embedding model, no LLM)
+	$(UV) python scripts/build_guard_exemplars.py
+	$(UV) python scripts/calibrate_guard.py
+
+golden-set: ## regenerate tests/eval/golden_set.yaml from data/seed and the gold triples
+	$(UV) python scripts/build_golden_set.py
+
+eval: ## the golden test split in mock mode (retrieval KPIs are real, answers are rule-based): no cost
+	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) hcgraph eval --split test
+
+eval-ablations: ## flat RAG, pruning, hop radius and lexical-rank ablations on the test split, mock mode: no cost
+	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) hcgraph eval --split test --ablations --no-cache-pass
+
+eval-live: ## the golden test split answered by Claude Opus 5.5, then the cached pass; prints its cost estimate, then runs
+	$(UV) hcgraph eval --split test --yes
+
+kpi-report: ## write docs/KPI_REPORT.md from the committed eval, red-team and load-test results
+	$(UV) hcgraph kpi-report

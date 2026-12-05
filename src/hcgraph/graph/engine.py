@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 
 from hcgraph import __version__
 from hcgraph.agents import rca
-from hcgraph.agents.guard import Category, Guard
+from hcgraph.agents.guard import Category, Guard, SemanticLayer
 from hcgraph.agents.observability import ObservabilityAgent
 from hcgraph.agents.sre import SreController
 from hcgraph.cache.backend import build_cache_backend
@@ -188,7 +188,7 @@ class QueryEngine:
         self.quiet_ticks: dict[str, int] = {}
         self.alert_types_seen: set[Any] = set()
         self.background: set[asyncio.Task[Any]] = set()
-        self.gold: dict[str, dict[str, list[str]]] = {}
+        self.gold: dict[str, dict[str, Any]] = {}
         self.embedding_mismatch = False
         self.started = False
         self.query_graph = build_query_graph(self)
@@ -207,6 +207,15 @@ class QueryEngine:
         self.observability.start()
         self._check_embedding_model()
         await asyncio.to_thread(self.embeddings.embed_query, "warm up")
+        if self.flags.enabled("guard_semantic") and not self.embedding_model.startswith("hash"):
+            # Layer 3 of the guard: a probe on real sentence embeddings. Hashed test vectors
+            # carry no meaning, so the layer stays off with them.
+            try:
+                self.guard.semantic = await asyncio.to_thread(
+                    SemanticLayer.from_bank, self.embeddings.embed_documents
+                )
+            except Exception as exc:
+                log(logger, logging.ERROR, "guard semantic layer unavailable", error=type(exc).__name__)
         for tenant in warm_tenants or []:
             await self.snapshots.get(tenant)
         if self.run_background:
@@ -794,7 +803,11 @@ class QueryEngine:
                 rolling_hit_ratio=min(1.0, max(0.0, float(rolling.get("cache_hit_ratio", 0.0)))),
             ),
             quality=QualityScores(
-                faithfulness=faithfulness,
+                # The model's quality, not only what was delivered: a draft the verifier rejected
+                # is recorded with its own score, so the SRE agent sees the model degrading.
+                faithfulness=(
+                    state.get("draft_faithfulness", faithfulness) if faithfulness is not None else None
+                ),
                 citation_coverage=coverage,
                 context_recall=recall,
                 recall_is_proxy=recall_proxy,
@@ -853,7 +866,7 @@ class QueryEngine:
                 "seed_entity_ids": list(state.get("seed_entity_ids", []))[:20],
                 "entity_ids": list(state.get("entity_ids", []))[:20],
                 "paths": list(state.get("paths", []))[:6],
-                "context_text": state.get("context_text", "")[:12000],
+                "context_text": (state.get("context_text", "") + state.get("tool_context", ""))[:12000],
             },
         )
         self._remember(state)
@@ -881,16 +894,27 @@ class QueryEngine:
         return [q for q in dict.fromkeys(out) if q.casefold() != question][:3]
 
     def _recall(self, state: QueryState) -> tuple[float | None, bool]:
-        """Recall against gold labels for a golden-set request; otherwise an entity-coverage proxy."""
+        """Recall against gold labels for a golden-set request; otherwise an entity-coverage proxy.
+
+        A gold fact is in the context when its edge is, or when a passage it was extracted from
+        is. The second rule lets flat passage retrieval be scored on the same facts.
+        """
         edges = state.get("edges", [])
         kept_edges = {e["edge_id"] for e in edges}
+        kept_chunks = set(state.get("chunk_ids", []))
         kept_entities = {e["head_id"] for e in edges} | {e["tail_id"] for e in edges}
         gold = self.gold.get(state.get("golden_id") or "")
         if gold:
             wanted_edges = set(gold.get("edge_ids", []))
             wanted_entities = set(gold.get("entity_ids", []))
+            edge_chunks: dict[str, list[str]] = gold.get("edge_chunks", {})
             if wanted_edges:
-                return round(len(wanted_edges & kept_edges) / len(wanted_edges), 4), False
+                found = sum(
+                    1
+                    for edge in wanted_edges
+                    if edge in kept_edges or kept_chunks.intersection(edge_chunks.get(edge, ()))
+                )
+                return round(found / len(wanted_edges), 4), False
             if wanted_entities:
                 return round(len(wanted_entities & kept_entities) / len(wanted_entities), 4), False
         resolved = state.get("entity_ids", [])

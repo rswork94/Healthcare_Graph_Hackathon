@@ -11,7 +11,7 @@ from hcgraph.prompts import prompt_identities
 from hcgraph.schemas import ProvenanceRecord, VersionTuple
 
 #: Bumped whenever the guard rule pack changes (tests/red_team keeps the ASR history per version).
-GUARD_RULES_VERSION = "guard-rules-1"
+GUARD_RULES_VERSION = "guard-rules-3"
 
 #: Graph version used before any ingest has run.
 NO_GRAPH = "graph-none"

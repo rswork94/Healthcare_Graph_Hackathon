@@ -1,4 +1,4 @@
-"""Instruction-injection patterns (rule pack ``guard-rules-1``).
+"""Instruction-injection patterns (part of the guard rule pack, ``GUARD_RULES_VERSION``).
 
 Used in two places:
 - at ingest, to quarantine a document that carries instructions addressed to a
