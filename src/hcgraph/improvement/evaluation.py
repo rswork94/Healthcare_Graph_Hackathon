@@ -272,12 +272,10 @@ Progress = Callable[[str, QuestionResult], None]
 
 
 def _clear_caches(engine: QueryEngine) -> None:
+    """Empty the in-process caches, so one configuration never serves another configuration's answers."""
     clear = getattr(engine.caches.backend, "clear", None)
     if callable(clear):
         clear()
-    fallback = getattr(engine.caches.backend, "fallback", None)
-    if fallback is not None:
-        fallback.clear()
 
 
 async def run_config(

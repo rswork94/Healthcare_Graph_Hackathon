@@ -319,6 +319,15 @@ class ResilientCache:
         except Exception:
             return False
 
+    def clear(self) -> None:
+        """Empty every in-process tier (evaluation runs start each configuration from empty caches).
+
+        A remote primary is left alone: its entries are namespaced and expire on their own.
+        """
+        for tier in (self.primary, self.fallback):
+            if isinstance(tier, InProcessCache):
+                tier.clear()
+
 
 #: Tag fields of the semantic answer index. The lookup is gated on all of them before cosine is read.
 SEMANTIC_FILTER_FIELDS = ("tenant", "namespace", "entity_key", "max_hops", "mode")

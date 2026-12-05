@@ -152,3 +152,25 @@ def test_summary_counts_only_first_pass_for_quality_and_both_for_cache_savings()
     assert summary["loops"]["hop_expansions"] == 3
     checks = gate(summary)
     assert checks["token_reduction"]["pass"] and not checks["multi_hop_accuracy"]["pass"]
+
+
+async def test_each_configuration_starts_from_empty_caches_behind_the_breaker() -> None:
+    """The engine wraps even the in-process cache in ``ResilientCache`` (M11); clearing must reach it,
+    or an ablation is answered from the semantic cache the previous configuration filled."""
+    from types import SimpleNamespace
+
+    from hcgraph.cache.backend import InProcessCache, ResilientCache
+    from hcgraph.improvement.evaluation import _clear_caches
+
+    primary, fallback = InProcessCache(), InProcessCache()
+    backend = ResilientCache(primary, fallback, remote=False)
+    await backend.set("answer", b"cached")
+    await backend.vector_put("semantic", "answer", [1.0, 0.0], {"tenant": "t"})
+    await fallback.set("answer", b"cached")
+    assert await backend.get("answer") == b"cached"
+
+    _clear_caches(SimpleNamespace(caches=SimpleNamespace(backend=backend)))  # type: ignore[arg-type]
+
+    assert await backend.get("answer") is None
+    assert await backend.vector_search("semantic", [1.0, 0.0], {"tenant": "t"}) == []
+    assert await fallback.get("answer") is None
