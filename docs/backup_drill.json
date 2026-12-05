@@ -1,0 +1,72 @@
+{
+ "drill_at": "2026-12-05T18:19:09+00:00",
+ "backup_id": "bk-20261205T181909-4c9e93",
+ "backup": {
+  "files": 144,
+  "bytes": 20278219,
+  "archive_bytes": 13791621,
+  "by_class": {
+   "graph_store": {
+    "files": 121,
+    "bytes": 10390466
+   },
+   "snapshot": {
+    "files": 9,
+    "bytes": 3534841
+   },
+   "extraction_cache": {
+    "files": 1,
+    "bytes": 577823
+   },
+   "config": {
+    "files": 2,
+    "bytes": 1029
+   },
+   "var": {
+    "files": 11,
+    "bytes": 5774060
+   }
+  },
+  "duration_ms": 446.0
+ },
+ "verification": {
+  "backup_id": "bk-20261205T181909-4c9e93",
+  "taken_at": "2026-12-05T18:19:09+00:00",
+  "files": 144,
+  "ok": true,
+  "problems": []
+ },
+ "restore": {
+  "backup_id": "bk-20261205T181909-4c9e93",
+  "taken_at": "2026-12-05T18:19:09+00:00",
+  "restored_files": 144,
+  "target": "in place",
+  "moved_aside": null,
+  "duration_ms": 103.7
+ },
+ "checks": {
+  "checksums_verified": true,
+  "files_match_manifest": true,
+  "audit_chain_intact": true,
+  "audit_entries": 4,
+  "graph_partitions_loadable": {
+   "hosp_alpha": true,
+   "hosp_beta": true,
+   "shared": true,
+   "hosp_redteam": true
+  },
+  "write_before_backup_kept": true
+ },
+ "rpo": {
+  "measured_s": 0.448,
+  "records_lost": 2,
+  "backup_to_disaster_s": 0.0,
+  "target_s": 3600,
+  "note": "the data lost is what was written after the last backup; the worst case is the backup interval, so schedule `hcgraph backup create` at least every 3600 s to meet the target"
+ },
+ "rto": {
+  "measured_s": 0.202,
+  "target_s": 300
+ },
+ "passed": true
+}

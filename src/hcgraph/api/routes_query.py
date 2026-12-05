@@ -1,20 +1,30 @@
-"""Query endpoints: answer, stream, compare with flat RAG, the DAG, traces, replay and feedback."""
+"""Query endpoints: answer, stream, compare with flat RAG, the DAG, traces, replay and feedback.
+
+The three answering endpoints pass query admission first (rate limits, quota,
+attack throttle: 429; draining: 503) and then load shedding (503 with
+``Retry-After``). A client that disconnects cancels its request: ``/query``
+watches the connection and cancels the graph, which cancels the in-flight
+model call; a stream is cancelled by the server when its client goes away.
+"""
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Protocol
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import Field, ValidationError
 
-from hcgraph.api.deps import State, require, require_flag, sees_all_tenants
+from hcgraph.api.deps import Admitted, State, require, require_flag, sees_all_tenants
 from hcgraph.graph.query_graph import NODE_STAGE
 from hcgraph.improvement.feedback import FeedbackStore
 from hcgraph.improvement.replay import replay_trace
+from hcgraph.reliability.shedding import ShedError
 from hcgraph.schemas import QueryRequest, QueryResponse, Record, RetrievalMode
 from hcgraph.security import Principal, Scope
 from hcgraph.security.phi import scrub_phi
@@ -24,6 +34,38 @@ router = APIRouter(tags=["query"])
 
 QueryCaller = Annotated[Principal, Depends(require(Scope.QUERY))]
 TelemetryCaller = Annotated[Principal, Depends(require(Scope.TELEMETRY_READ))]
+
+
+#: How often ``/query`` checks whether its client is still connected.
+DISCONNECT_POLL_S = 0.25
+#: Status recorded for a request whose client went away (nginx's convention; nobody receives it).
+CLIENT_CLOSED_REQUEST = 499
+
+
+class ClientGoneError(Exception):
+    """The client disconnected; its work was cancelled."""
+
+
+class Connection(Protocol):
+    async def is_disconnected(self) -> bool: ...
+
+
+async def unless_disconnected[T](connection: Connection, work: Awaitable[T]) -> T:
+    """Run ``work``; cancel it (and so its in-flight model call) if the client disconnects."""
+    task = asyncio.ensure_future(work)
+    try:
+        while True:
+            done, _ = await asyncio.wait({task}, timeout=DISCONNECT_POLL_S)
+            if done:
+                return task.result()
+            if await connection.is_disconnected():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+                raise ClientGoneError
+    finally:
+        if not task.done():
+            task.cancel()
 
 
 class CompareResponse(Record):
@@ -64,32 +106,49 @@ def _check_overrides(state: State, request: QueryRequest) -> None:
 
 
 @router.post("/query", response_model=QueryResponse)
-async def query(request: QueryRequest, state: State, principal: QueryCaller) -> QueryResponse:
+async def query(request: QueryRequest, state: State, admission: Admitted, http: Request) -> Any:
     _check_overrides(state, request)
-    return await state.require_engine().answer(principal, request)
+    engine = state.require_engine()
+    try:
+        return await unless_disconnected(
+            http, engine.answer(admission.principal, request, priority=admission.priority)
+        )
+    except ClientGoneError:
+        from fastapi.responses import Response
+
+        return Response(status_code=CLIENT_CLOSED_REQUEST)
 
 
 @router.post("/query/stream")
-async def query_stream(request: QueryRequest, state: State, principal: QueryCaller) -> StreamingResponse:
-    """Server-sent events: one ``node`` event per finished graph node, then the ``response``."""
+async def query_stream(request: QueryRequest, state: State, admission: Admitted) -> StreamingResponse:
+    """Server-sent events: one ``node`` event per finished graph node, then the ``response``.
+
+    A request refused by load shedding gets a single ``error`` event (status 503, ``retry_after_s``)."""
     _check_overrides(state, request)
     engine = state.require_engine()
 
     async def events() -> AsyncIterator[bytes]:
-        async for event in engine.stream(principal, request):
-            yield f"event: {event['type']}\ndata: {json.dumps(event, default=str)}\n\n".encode()
+        try:
+            async for event in engine.stream(admission.principal, request, priority=admission.priority):
+                yield f"event: {event['type']}\ndata: {json.dumps(event, default=str)}\n\n".encode()
+        except ShedError as exc:
+            error = {"type": "error", "status": 503, "detail": str(exc), "retry_after_s": exc.retry_after_s}
+            yield f"event: error\ndata: {json.dumps(error)}\n\n".encode()
 
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
 
 
 @router.post("/query/compare", response_model=CompareResponse)
-async def compare(request: QueryRequest, state: State, principal: QueryCaller) -> CompareResponse:
+async def compare(request: QueryRequest, state: State, admission: Admitted) -> CompareResponse:
     """The same question through Graph RAG and through flat vector RAG (the baseline)."""
     _check_overrides(state, request)
     engine = state.require_engine()
-    graph = await engine.answer(principal, request)
+    principal, priority = admission.principal, admission.priority
+    graph = await engine.answer(principal, request, priority=priority)
     flat = await engine.answer(
-        principal, request.model_copy(update={"retrieval_mode": RetrievalMode.FLAT_BASELINE})
+        principal,
+        request.model_copy(update={"retrieval_mode": RetrievalMode.FLAT_BASELINE}),
+        priority=priority,
     )
     return CompareResponse(graph=graph, flat=flat)
 

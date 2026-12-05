@@ -323,6 +323,54 @@ Every threshold from 0.86 to 0.97 served all of the cached half and no foreign q
 
 A resolved incident with a root cause is kept (`var/incidents/memory.jsonl`): its alert type, its health sample scaled into a signature, the root cause and the first remediation steps. The RCA agent's correlation step adds the most similar past incidents of the same alert type (cosine of the signatures, at least 0.5) to its findings. The chaos test resolves the first low-faithfulness incident and shows the next one's report citing it, and the rate-limit report not citing it.
 
+## M11: operations and security hardening
+
+### Audit first: what was there, what was missing
+
+M2 and M3 already had the service-wide SRE ladder with window thresholds, chaos faults for model 429s and latency, graph-store throttling, MCP timeouts, low faithfulness and a cache outage, the RCA agent, API keys with roles and rotation, the hash-chained audit log, the kill switch and basic security headers. Missing were: protection per dependency (a slow MCP server held a worker until its timeout, and nothing stopped calling a dependency that kept failing), admission control (no rate limit, quota, budget or shedding), SLOs, any notion of an incident after it opened, a way to execute remediation safely, a body limit for chunked requests, a readiness probe that meant anything, backups, retention, tenant offboarding and an SBOM. [ADR 0011](adr/0011-breakers-burn-rates-and-approved-remediation.md) records the design; the runbooks are in [runbooks/](runbooks/README.md).
+
+### Choices and their numbers
+
+- **Breakers** open after 5 consecutive failures, or when half of the last 20 calls failed (at least 10 calls), and stay open 10 s before one trial call. A model 429 or a store throttle counts as a failure; a client's cancel and our own deadline do not. The webhook's breaker waits at least 30 s, so a dead receiver is not retried on every event.
+- **Pools**: 32 concurrent model calls, 64 per MCP server, 16 graph-store reads (on 2 threads), embeddings on their own threads. A full pool is a fallback, not a queue: the model pool waits 50 ms, then the question gets its extractive answer.
+- **Shedding** shares of `HCGRAPH_MAX_IN_FLIGHT` (1,024) by ladder state: interactive 100% always; evaluation 80/50/30%; batch 50/20/0% (normal/elevated/open). A key carries its class; a request may lower it with `X-HCGraph-Priority`, never raise it.
+- **Burn-rate windows** are the SRE workbook's: 1h/5m at 14.4x and 6h/30m at 6x page, 1d/2h at 3x and 3d/6h at 1x file a ticket, both windows over the factor and at least 10 events in the short one. Objectives: availability 99.5%, latency 95% under the P95 target, faithfulness 95% of drafts at target, over 7 days. A page is raised to the SRE agent as a `warning` (it can move the ladder), a ticket as `info` (it opens an incident only), with the existing alert types, so no schema changed.
+- **Caches**: an answer older than 5 h (of its 6 h TTL) is served and refreshed in the background at batch priority, only while the ladder is normal; a no-evidence abstention is remembered for 120 s; identical concurrent misses wait for one leader (bounded by the request's deadline) and then read its cached answer. Flushing a tenant's caches bumps an epoch in the cache namespace instead of deleting keys, so it is O(1) and old entries age out on their TTL.
+- **Recovery is verified**, not assumed: the SRE agent mitigates after 3 quiet checks and tries to resolve after 6, and the resolve is refused unless the alert's own signal is clean over the window, no breaker of that dependency is open and the ladder is normal. An operator's resolve runs the same checks (409 with the failing checks).
+
+### Findings while building it
+
+- A request body without `Content-Length` that passed the limit came back as **400, not 413**: raising from the ASGI `receive` inside Starlette's `BaseHTTPMiddleware` surfaces as an `ExceptionGroup`, which FastAPI's body parser turns into "error parsing the body". The limit middleware now reads a chunked body itself (bodies are 64 KB at most), refuses it past the limit and replays it otherwise.
+- The direct fallback for the graph server's `get_entity` returned a different shape than the MCP tool (no `top_edges`, no `entity_id` when not found). Both now call one function, and the chaos test compares the fallback's result with the healthy one for each server.
+- `ObservabilityAgent.flush()` returned while a batch was still being written or spooled; it now waits for the write in progress, which the telemetry chaos test depends on.
+- The audit log only takes scalar details; the tenant CLI's first version passed lists and would have failed on its first real use. The registry and the key store also re-read their file before a write, so the server and the CLI cannot overwrite each other's keys or tenants.
+
+### Chaos per dependency (mock mode, network blocked)
+
+`tests/chaos/test_chaos_dependencies.py` runs with a 0.5 s open time and a threshold of 2 consecutive failures. In each case the answers keep their citations while the dependency is down, and the breaker closes on the first call after the fault clears.
+
+| Dependency | Fault | While down | Recovery |
+|---|---|---|---|
+| LLM | `llm_down` | cited extractive answers; once the breaker opens, no model call at all | next question is `llm_primary` |
+| LLM | `llm_429` | fallback model, then extractive (`why: 429`) | next question is `llm_primary` |
+| cache | `redis_down` | in-process cache; a repeated question is still a cache hit | breaker closed, primary used again |
+| graph store | `graph_store_down` at start | bundled partition, marked `(store unavailable)`; still ready | the next store read closes the breaker and the bundled partitions are re-read |
+| graph store | `cosmos_throttle` | snapshot traversal; with the breaker open the store is not touched | breaker closed |
+| each MCP server | `mcp_down` (one target) | direct call with the same result; other servers unaffected | `ok` again |
+| each MCP server | `mcp_timeout` (one target) | one retry, then the direct call | `ok` again |
+| telemetry sink | `telemetry_down` | traces spooled to disk; the SRE window still sees them | spool replayed, every trace present |
+
+### The restore drill
+
+`hcgraph backup drill` (`make backup-drill`) copies the state to a scratch directory, backs it up, writes after the backup, deletes the primary, verifies and restores in place, then checks the checksums, every file against the manifest, the audit hash chain and that every graph partition loads. Run on 2026-12-05 against a copy of the main checkout's state (`data/processed`, the snapshot, the extraction cache, `var/`): 144 files, 20.3 MB (13.8 MB compressed), backup 446 ms.
+
+| | Measured | Target |
+|---|---|---|
+| RPO | 0.45 s (the 2 records written after the backup are lost, as expected) | 3,600 s |
+| RTO (verify, restore, check) | 0.20 s | 300 s |
+
+All checks passed (`docs/backup_drill.json`). The measured RPO is the gap between the backup and the "disaster"; in operation the worst case is the backup interval, so `hcgraph backup create` has to run at least hourly to meet the target (the `HcgraphBackupStale` alert fires at 2 hours).
+
 ## Tooling choices made in M0
 
 | Purpose | Choice |

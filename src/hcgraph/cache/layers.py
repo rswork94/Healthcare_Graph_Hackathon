@@ -68,6 +68,8 @@ class CacheCounters:
     subgraph: LayerCounter = field(default_factory=LayerCounter)
     answer_exact: LayerCounter = field(default_factory=LayerCounter)
     answer_semantic: LayerCounter = field(default_factory=LayerCounter)
+    #: The short negative cache of "no evidence" abstentions (M11).
+    negative: LayerCounter = field(default_factory=LayerCounter)
     #: The last answer lookups (exact or semantic hit = True), for the rolling ratio in traces.
     recent_answers: deque[bool] = field(default_factory=lambda: deque(maxlen=500))
 
@@ -83,6 +85,7 @@ class CacheCounters:
                 ("subgraph", self.subgraph),
                 ("answer_exact", self.answer_exact),
                 ("answer_semantic", self.answer_semantic),
+                ("negative", self.negative),
             )
         } | {"rolling_answer_hit_ratio": round(self.rolling_hit_ratio, 4)}
 
@@ -133,6 +136,22 @@ class QueryCaches:
 
     async def put_answer_exact(self, key: str, payload: dict[str, Any]) -> None:
         await self.backend.set(key, json.dumps(payload, default=str).encode(), self.answer_ttl_s)
+
+    # --- L1n: negative cache (M11) --------------------------------------------
+
+    @staticmethod
+    def negative_key(answer_key: str) -> str:
+        return f"{answer_key}:neg"
+
+    async def get_negative(self, answer_key: str) -> dict[str, Any] | None:
+        """A recent "no evidence" abstention for exactly this question and these settings."""
+        raw = await self.backend.get(self.negative_key(answer_key))
+        self.counters.negative.record(raw is not None)
+        return json.loads(raw) if raw is not None else None
+
+    async def put_negative(self, answer_key: str, payload: dict[str, Any], ttl_s: int) -> None:
+        if ttl_s > 0:
+            await self.backend.set(self.negative_key(answer_key), json.dumps(payload).encode(), ttl_s)
 
     # --- L2: semantic answer -------------------------------------------------
 

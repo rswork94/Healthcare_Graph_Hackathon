@@ -1,0 +1,36 @@
+# Local Prometheus for hcgraph: scrapes /metrics on the API (port 8100) and loads the alert rules.
+#
+#   brew install prometheus           # a native binary; no Docker, no compose
+#   prometheus --config.file=ops/prometheus.yml --storage.tsdb.path=var/prometheus \
+#              --web.listen-address=127.0.0.1:9090
+#
+# Run it from the repository root (the rule file path is relative to this file).
+# /metrics is served while the `prometheus_metrics` feature flag is on (the default
+# from M11). It carries service-wide aggregates only: no tenant labels, no query text.
+# See ops/README.md for Grafana and the alert routing.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    service: hcgraph
+    environment: local
+
+rule_files:
+  - alert_rules.yml
+
+scrape_configs:
+  - job_name: hcgraph-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:8100"]
+        labels:
+          instance_role: api
+
+# Alertmanager is optional locally: firing alerts are visible at http://127.0.0.1:9090/alerts.
+# The service's own SRE agent evaluates the same signals (and the SLO burn rates) without
+# Prometheus, and can post them to HCGRAPH_ALERT_WEBHOOK_URL.
+# alerting:
+#   alertmanagers:
+#     - static_configs:
+#         - targets: ["127.0.0.1:9093"]

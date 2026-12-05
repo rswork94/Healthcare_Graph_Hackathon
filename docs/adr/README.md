@@ -14,3 +14,4 @@ One short file per decision that would be expensive to reverse. Format: context,
 | [0008](0008-recorded-extraction-answers.md) | The model's extraction answers are recorded and committed |
 | [0009](0009-graph-version-registry.md) | A per-tenant pointer chooses the served graph version; curator decisions are overrides on top |
 | [0010](0010-answer-fingerprint-and-replay.md) | Every trace stores a fingerprint, and replay rebuilds the identical context and prompt |
+| [0011](0011-breakers-burn-rates-and-approved-remediation.md) | One breaker and pool per dependency, SLO burn rates feed the SRE agent, risky remediation needs a human |

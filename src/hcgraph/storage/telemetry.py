@@ -55,9 +55,19 @@ def percentile(values: Sequence[float], q: float) -> float:
 
 
 #: Trace errors that record a degradation the system handled by design (a 429 answered by the
-#: fallback, a draft replaced by an extractive answer, a passage screened out, output redacted).
+#: fallback, a draft replaced by an extractive answer, a passage screened out, output redacted,
+#: an open LLM breaker or a full LLM pool answered extractively, a tenant past its budget).
 #: They are not request failures and do not count towards the error rate.
-HANDLED_ERRORS = ("llm: 429", "admission:", "verifier:", "indirect_injection:", "output:")
+HANDLED_ERRORS = (
+    "llm: 429",
+    "llm: breaker open",
+    "llm: pool full",
+    "admission:",
+    "budget:",
+    "verifier:",
+    "indirect_injection:",
+    "output:",
+)
 
 
 def request_failed(errors: list[str]) -> bool:

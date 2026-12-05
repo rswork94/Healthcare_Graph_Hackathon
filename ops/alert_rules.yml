@@ -1,0 +1,212 @@
+# Prometheus alert rules for hcgraph. Every alert names its runbook in docs/runbooks/.
+#
+# The thresholds match the SRE agent's (src/hcgraph/agents/sre.py, Thresholds) and the
+# SLOs (src/hcgraph/reliability/slo.py). The burn-rate alerts read the gauges the
+# service computes itself (multi-window, multi-burn-rate: 1h/5m at 14.4x and 6h/30m
+# at 6x page; 1d/2h at 3x and 3d/6h at 1x open a ticket), so Prometheus and the SRE
+# agent agree on what is firing.
+#
+# Check with: promtool check rules ops/alert_rules.yml   (tests/unit/test_ops_files.py
+# checks the structure and that every runbook exists without promtool).
+
+groups:
+  - name: hcgraph-sre
+    rules:
+      - alert: HcgraphLatencySpike
+        expr: hcgraph_p95_ms_5m > 2500 and hcgraph_requests_5m >= 5
+        for: 2m
+        labels:
+          severity: page
+          alert_type: latency_spike
+        annotations:
+          summary: "P95 latency {{ $value }} ms over the last 5 minutes (target 2,500 ms)"
+          runbook: docs/runbooks/latency_spike.md
+
+      - alert: HcgraphErrorRate
+        expr: hcgraph_error_rate_5m > 0.05 and hcgraph_requests_5m >= 5
+        for: 2m
+        labels:
+          severity: page
+          alert_type: error_rate
+        annotations:
+          summary: "Error rate {{ $value }} over 5 minutes (threshold 0.05)"
+          runbook: docs/runbooks/error_rate.md
+
+      - alert: HcgraphLlmRateLimit
+        expr: hcgraph_llm_429s_5m >= 3
+        for: 1m
+        labels:
+          severity: page
+          alert_type: llm_rate_limit
+        annotations:
+          summary: "{{ $value }} model 429s in 5 minutes"
+          runbook: docs/runbooks/llm_rate_limit.md
+
+      - alert: HcgraphGraphStoreThrottle
+        expr: hcgraph_cosmos_throttles_5m >= 3
+        for: 1m
+        labels:
+          severity: ticket
+          alert_type: cosmos_throttle
+        annotations:
+          summary: "{{ $value }} graph-store throttles in 5 minutes"
+          runbook: docs/runbooks/cosmos_throttle.md
+
+      - alert: HcgraphMcpTimeout
+        expr: hcgraph_mcp_timeouts_5m >= 3
+        for: 1m
+        labels:
+          severity: ticket
+          alert_type: mcp_timeout
+        annotations:
+          summary: "{{ $value }} MCP tool timeouts in 5 minutes"
+          runbook: docs/runbooks/mcp_timeout.md
+
+      - alert: HcgraphLowFaithfulness
+        expr: hcgraph_faithfulness_5m < 0.95
+        for: 5m
+        labels:
+          severity: page
+          alert_type: low_faithfulness
+        annotations:
+          summary: "Rolling faithfulness {{ $value }} (target 0.95)"
+          runbook: docs/runbooks/low_faithfulness.md
+
+      - alert: HcgraphLadderOpen
+        expr: hcgraph_breaker_level == 2
+        for: 1m
+        labels:
+          severity: page
+          alert_type: error_rate
+        annotations:
+          summary: "The SRE ladder is open: answers are extractive only"
+          runbook: docs/runbooks/error_rate.md
+
+  - name: hcgraph-slo
+    rules:
+      - alert: HcgraphSloBurnPage
+        expr: hcgraph_slo_burn_alert{severity="page"} == 1
+        labels:
+          severity: page
+          alert_type: slo_burn
+        annotations:
+          summary: "Fast error-budget burn on the {{ $labels.slo }} SLO"
+          runbook: docs/runbooks/slo_burn.md
+
+      - alert: HcgraphSloBurnTicket
+        expr: hcgraph_slo_burn_alert{severity="ticket"} == 1
+        labels:
+          severity: ticket
+          alert_type: slo_burn
+        annotations:
+          summary: "Slow error-budget burn on the {{ $labels.slo }} SLO"
+          runbook: docs/runbooks/slo_burn.md
+
+      - alert: HcgraphErrorBudgetExhausted
+        expr: hcgraph_slo_error_budget_remaining < 0
+        for: 15m
+        labels:
+          severity: ticket
+          alert_type: slo_burn
+        annotations:
+          summary: "The {{ $labels.slo }} SLO has spent its error budget for the period"
+          runbook: docs/runbooks/slo_burn.md
+
+  - name: hcgraph-dependencies
+    rules:
+      - alert: HcgraphDependencyBreakerOpen
+        expr: hcgraph_dependency_breaker_state == 2
+        for: 1m
+        labels:
+          severity: page
+          alert_type: dependency_breaker
+        annotations:
+          summary: "Circuit breaker open for {{ $labels.dependency }}: its fallback is serving"
+          runbook: docs/runbooks/dependency_breaker_open.md
+
+      - alert: HcgraphLoadShedding
+        expr: increase(hcgraph_shed_total[5m]) > 0
+        labels:
+          severity: ticket
+          alert_type: load_shedding
+        annotations:
+          summary: "{{ $labels.priority }} requests shed in the last 5 minutes"
+          runbook: docs/runbooks/load_shedding.md
+
+      - alert: HcgraphTelemetrySpooling
+        expr: hcgraph_telemetry_spool_files > 0
+        for: 5m
+        labels:
+          severity: ticket
+          alert_type: telemetry_spool
+        annotations:
+          summary: "{{ $value }} trace batches spooled to disk: the trace sink is failing"
+          runbook: docs/runbooks/telemetry_spool.md
+
+      - alert: HcgraphNotReady
+        expr: hcgraph_ready == 0 and hcgraph_draining == 0
+        for: 2m
+        labels:
+          severity: page
+          alert_type: not_ready
+        annotations:
+          summary: "/readyz has reported not ready for 2 minutes"
+          runbook: docs/runbooks/not_ready.md
+
+      - alert: HcgraphScrapeDown
+        expr: up{job="hcgraph-api"} == 0
+        for: 1m
+        labels:
+          severity: page
+          alert_type: not_ready
+        annotations:
+          summary: "Prometheus cannot scrape the API"
+          runbook: docs/runbooks/not_ready.md
+
+  - name: hcgraph-security-and-data
+    rules:
+      - alert: HcgraphKeyFlagged
+        expr: hcgraph_flagged_keys > 0
+        labels:
+          severity: ticket
+          alert_type: key_flagged
+        annotations:
+          summary: "{{ $value }} API key(s) flagged and throttled for repeated blocked requests"
+          runbook: docs/runbooks/key_flagged.md
+
+      - alert: HcgraphRateLimited
+        expr: increase(hcgraph_requests_refused_total[5m]) > 50
+        labels:
+          severity: ticket
+          alert_type: rate_limited
+        annotations:
+          summary: "Many requests refused by rate limits ({{ $labels.scope }})"
+          runbook: docs/runbooks/rate_limits_and_load_tests.md
+
+      - alert: HcgraphTenantOverBudget
+        expr: hcgraph_tenants_over_budget > 0
+        labels:
+          severity: ticket
+          alert_type: tenant_budget
+        annotations:
+          summary: "{{ $value }} tenant(s) used their daily model budget: answers are extractive"
+          runbook: docs/runbooks/tenant_budget.md
+
+      - alert: HcgraphRemediationWaiting
+        expr: hcgraph_remediations_pending > 0
+        for: 15m
+        labels:
+          severity: ticket
+          alert_type: remediation_pending
+        annotations:
+          summary: "A remediation dry run has waited 15 minutes for an operator's decision"
+          runbook: docs/runbooks/remediation_approval.md
+
+      - alert: HcgraphBackupStale
+        expr: hcgraph_backup_age_seconds > 7200
+        labels:
+          severity: ticket
+          alert_type: backup_stale
+        annotations:
+          summary: "The newest backup is {{ $value }} s old (RPO target 3,600 s)"
+          runbook: docs/runbooks/backup_restore.md

@@ -35,6 +35,15 @@ def entity_view(snapshot: GraphSnapshot, entity_id: str) -> dict[str, Any] | Non
     }
 
 
+def get_entity(snapshot: GraphSnapshot, entity_id: str) -> dict[str, Any]:
+    """The ``get_entity`` tool's result (the MCP server and its direct fallback share it)."""
+    view = entity_view(snapshot, entity_id)
+    if view is None:
+        return {"found": False, "entity_id": entity_id[:120]}
+    top = [edge_view(snapshot, e, 1) for e in snapshot.neighbors(entity_id)[:10]]
+    return {"found": True, **view, "top_edges": top}
+
+
 def edge_view(snapshot: GraphSnapshot, edge: Edge, hop: int = 0) -> dict[str, Any]:
     head = snapshot.entities.get(edge.head_id)
     tail = snapshot.entities.get(edge.tail_id)

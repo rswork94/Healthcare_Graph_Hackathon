@@ -10,7 +10,7 @@ UV := uv run
 	redteam redteam-live chaos-rca chaos-rca-live guard-bank golden-set eval eval-ablations eval-live kpi-report token-savings \
 	load-smoke load-k6 load-jmeter load-summary web serve demo
 .PHONY: regression eval-gate shadow sweep sweep-small redteam-mutate redteam-extended graph-versions reports \
-	kpi-history audit-export
+	kpi-history audit-export chaos backup backup-drill retention sbom
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-17s %s\n", $$1, $$2}'
@@ -224,3 +224,20 @@ kpi-history: ## KPI history and the version leaderboard from the stored evaluati
 
 audit-export: ## the audit log as a FHIR R4 Bundle (AuditEvent + Provenance): var/audit/audit-fhir.json
 	$(MOCK) $(UV) hcgraph audit-export --out var/audit/audit-fhir.json
+
+# --- M11 operations: chaos, backup, retention, SBOM; no model spend --------------------
+
+chaos: ## chaos tests, one per dependency (LLM, cache, graph store, each MCP server, telemetry sink): fallback and recovery, mock mode, no cost
+	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) pytest -m "not live" tests/chaos -q
+
+backup: ## back up var/, data/processed, data/snapshot, the extraction cache and the config state to var/backups
+	$(UV) hcgraph backup create
+
+backup-drill: ## restore drill on a scratch copy: back up, lose, restore, verify; measures RPO and RTO (docs/backup_drill.json); no cost
+	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) hcgraph backup drill
+
+retention: ## apply the var/ retention policy (ARGS=--dry-run to preview)
+	$(UV) hcgraph retention apply $(ARGS)
+
+sbom: ## CycloneDX 1.5 SBOM of the locked runtime dependencies (sbom/hcgraph.cdx.json)
+	$(UV) python scripts/sbom.py

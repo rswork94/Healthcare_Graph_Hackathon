@@ -21,6 +21,9 @@ import numpy as np
 
 from hcgraph.config import Settings, get_settings
 from hcgraph.logsetup import log
+from hcgraph.reliability.breaker import BreakerState, CircuitBreaker
+from hcgraph.reliability.dependency import Dependency, DependencyUnavailableError
+from hcgraph.storage.faults import FaultInjector, FaultKind, InjectedFaultError
 from hcgraph.storage.protocols import CacheBackend, Vector
 
 logger = logging.getLogger(__name__)
@@ -221,37 +224,65 @@ class RedisCache:
 
 
 class ResilientCache:
-    """Redis first; on any failure the call is served by the in-process cache instead.
+    """The primary cache first; on any failure the call is served by the in-process cache instead.
 
-    After a failure Redis is left alone for ``retry_after_s`` so a dead server
-    does not add its timeout to every request.
+    The primary is guarded by the ``cache`` dependency (M11): a circuit breaker, a
+    timeout (remote backends only) and its own pool. Once the breaker opens, the
+    primary is left alone until a single trial call succeeds, so a dead server
+    does not add its timeout to every request. ``faults`` lets the chaos endpoint
+    take the primary down (``redis_down``) to prove the fallback.
     """
 
-    def __init__(self, primary: CacheBackend, fallback: InProcessCache, retry_after_s: float = 5.0) -> None:
+    def __init__(
+        self,
+        primary: CacheBackend,
+        fallback: InProcessCache,
+        retry_after_s: float = 5.0,
+        *,
+        dependency: Dependency | None = None,
+        faults: FaultInjector | None = None,
+        remote: bool = True,
+    ) -> None:
         self.primary = primary
         self.fallback = fallback
-        self._retry_after_s = retry_after_s
-        self._down_until = 0.0
+        self.dependency = dependency or Dependency(
+            "cache",
+            breaker=CircuitBreaker("cache", failure_threshold=1, open_s=retry_after_s),
+            timeout_s=None,
+            max_concurrent=512,
+            max_wait_s=0.02,
+        )
+        self.faults = faults
+        self.remote = remote
         self.failures = 0
 
     @property
     def degraded(self) -> bool:
-        return time.monotonic() < self._down_until
+        return self.dependency.breaker.state is not BreakerState.CLOSED
+
+    async def _primary(self, name: str, *args: Any, **kwargs: Any) -> Any:
+        if self.faults is not None and self.faults.hit(FaultKind.REDIS_DOWN) is not None:
+            raise InjectedFaultError(FaultKind.REDIS_DOWN, "cache backend unreachable (injected)")
+        return await getattr(self.primary, name)(*args, **kwargs)
 
     async def _call(self, name: str, *args: Any, **kwargs: Any) -> Any:
-        if not self.degraded:
-            try:
-                return await getattr(self.primary, name)(*args, **kwargs)
-            except Exception as exc:
-                self.failures += 1
-                self._down_until = time.monotonic() + self._retry_after_s
-                log(
-                    logger,
-                    logging.WARNING,
-                    "cache backend failed; using the in-process cache",
-                    operation=name,
-                    error=type(exc).__name__,
-                )
+        try:
+            return await self.dependency.call(
+                lambda: self._primary(name, *args, **kwargs),
+                timeout_s=self.dependency.timeout_s if self.remote else None,
+            )
+        except DependencyUnavailableError:
+            pass
+        except Exception as exc:
+            self.failures += 1
+            log(
+                logger,
+                logging.WARNING,
+                "cache backend failed; using the in-process cache",
+                operation=name,
+                error=type(exc).__name__,
+            )
+        self.dependency.fell_back()
         return await getattr(self.fallback, name)(*args, **kwargs)
 
     async def get(self, key: str) -> bytes | None:
@@ -293,20 +324,33 @@ class ResilientCache:
 SEMANTIC_FILTER_FIELDS = ("tenant", "namespace", "entity_key", "max_hops", "mode")
 
 
-def build_cache_backend(settings: Settings | None = None) -> CacheBackend:
-    """Redis when ``HCGRAPH_REDIS_URL`` is set (with an in-process fallback), else in-process only."""
+def build_cache_backend(
+    settings: Settings | None = None,
+    *,
+    dependency: Dependency | None = None,
+    faults: FaultInjector | None = None,
+) -> CacheBackend:
+    """Redis when ``HCGRAPH_REDIS_URL`` is set (with an in-process fallback), else in-process only.
+
+    With a ``dependency`` (the engine passes its ``cache`` dependency) the backend is
+    always wrapped in ``ResilientCache``, also in-process: the chaos endpoint can then
+    take the primary down and the fallback path is the real one.
+    """
     cfg = settings or get_settings()
     local = InProcessCache()
-    if not cfg.redis_url:
+    primary: CacheBackend | None = None
+    if cfg.redis_url:
+        try:
+            primary = RedisCache(cfg.redis_url, dim=cfg.embedding_dim, filter_fields=SEMANTIC_FILTER_FIELDS)
+        except Exception as exc:
+            log(
+                logger,
+                logging.WARNING,
+                "redis client could not be built; using the in-process cache",
+                error=type(exc).__name__,
+            )
+    if primary is not None:
+        return ResilientCache(primary, local, dependency=dependency, faults=faults, remote=True)
+    if dependency is None:
         return local
-    try:
-        primary = RedisCache(cfg.redis_url, dim=cfg.embedding_dim, filter_fields=SEMANTIC_FILTER_FIELDS)
-    except Exception as exc:
-        log(
-            logger,
-            logging.WARNING,
-            "redis client could not be built; using the in-process cache",
-            error=type(exc).__name__,
-        )
-        return local
-    return ResilientCache(primary, local)
+    return ResilientCache(local, InProcessCache(), dependency=dependency, faults=faults, remote=False)

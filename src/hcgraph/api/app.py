@@ -5,10 +5,20 @@ streamable HTTP (``/mcp/terminology/``, ``/mcp/graph/``, ``/mcp/telemetry/``,
 bearer API keys with the ``mcp`` scope), the probes, and the built web UI at ``/``.
 The query engine is built here and started in the lifespan: MCP sessions,
 the trace writer, the embedding model and the SRE health-check loop.
+
+Hardening (M11): a streamed request-body limit, security headers (a strict CSP
+on API responses), CORS restricted to the configured origins, ``/readyz`` gated
+on the engine (model ready, graph snapshots loaded, not draining), 503 with
+``Retry-After`` for load shedding, a graceful drain at shutdown and the daily
+retention job.
 """
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import logging
+from collections import deque
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Annotated, Any
@@ -28,6 +38,7 @@ from hcgraph.api import (
     routes_ops,
     routes_query,
     routes_redteam,
+    routes_reliability,
 )
 from hcgraph.api.deps import AppState, State, not_killed, require
 from hcgraph.audit import AuditLog
@@ -41,8 +52,9 @@ from hcgraph.config import (
 )
 from hcgraph.graph.engine import QueryEngine
 from hcgraph.llm import CAPABILITY_TABLE_VERSION
-from hcgraph.logsetup import configure_logging
+from hcgraph.logsetup import configure_logging, log
 from hcgraph.prompts import prompt_identities
+from hcgraph.reliability.shedding import ShedError
 from hcgraph.schemas import SCHEMA_VERSION, Record
 from hcgraph.security import ApiKeyStore, Principal, Role, Scope
 from hcgraph.versioning import GUARD_RULES_VERSION, NO_GRAPH, git_sha
@@ -57,7 +69,84 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Cache-Control": "no-store",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    # Ignored by browsers over plain HTTP; enforced once the service is behind TLS.
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 }
+#: API responses are data, never documents: nothing may load or frame them.
+API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+#: Paths that serve HTML with their own assets (Swagger UI, the web app) keep their CSP choice.
+_HTML_PATHS = (f"{API_PREFIX}/docs",)
+
+logger = logging.getLogger(__name__)
+
+
+class BodySizeLimit:
+    """Refuse request bodies over ``max_bytes`` (413), whether or not Content-Length is sent.
+
+    A declared length over the limit is refused before the body is read (the server
+    never delivers more than the declared length). A body without a length (chunked)
+    is read here first, counted, and refused as soon as it passes the limit; under
+    the limit it is replayed to the app. Bodies are small (64 KB by default), so
+    buffering them costs nothing, and nothing is raised through the middleware stack
+    (an exception from ``receive`` would surface as a 400 from the body parser).
+    """
+
+    def __init__(self, app: Any, max_bytes: int) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        declared = dict(scope.get("headers") or []).get(b"content-length")
+        if declared is not None:
+            if not declared.isdigit() or int(declared) > self.max_bytes:
+                await self._reject(send)
+                return
+            await self.app(scope, receive, send)
+            return
+        if scope.get("method") in {"GET", "HEAD", "OPTIONS"}:
+            await self.app(scope, receive, send)
+            return
+        buffered: deque[Any] = deque()
+        received = 0
+        while True:
+            message = await receive()
+            buffered.append(message)
+            if message["type"] != "http.request":
+                break  # the client went away; the app sees the disconnect
+            received += len(message.get("body", b""))
+            if received > self.max_bytes:
+                await self._reject(send)
+                return
+            if not message.get("more_body", False):
+                break
+
+        async def replay() -> Any:
+            if buffered:
+                return buffered.popleft()
+            return await receive()
+
+        await self.app(scope, replay, send)
+
+    @staticmethod
+    async def _reject(send: Any) -> None:
+        body = b'{"detail":"request body too large"}'
+        await send(
+            {
+                "type": "http.response.start",
+                "status": status.HTTP_413_CONTENT_TOO_LARGE,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode()),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": body})
 
 
 class InfoResponse(Record):
@@ -95,14 +184,36 @@ def build_state(settings: Settings | None = None) -> AppState:
     cfg = settings or get_settings()
     hyperparameters = load_hyperparameters(cfg.hyperparameters_file)
     flags = load_flags(cfg.flags_file)
+    audit = AuditLog(cfg.var_dir / "audit" / "audit.jsonl")
+    engine = QueryEngine(cfg, hyperparameters, flags)
+    engine.audit = audit  # flags, budget alerts and remediation are audited
     return AppState(
         settings=cfg,
         hyperparameters=hyperparameters,
         flags=flags,
         keys=ApiKeyStore(cfg.api_keys_file),
-        audit=AuditLog(cfg.var_dir / "audit" / "audit.jsonl"),
-        engine=QueryEngine(cfg, hyperparameters, flags),
+        audit=audit,
+        engine=engine,
     )
+
+
+async def _retention_loop(cfg: Settings) -> None:
+    """Apply the retention policy once a day (``HCGRAPH_RETENTION_INTERVAL_S``; 0 switches it off)."""
+    from hcgraph.operations.retention import apply_retention
+
+    await asyncio.sleep(min(60.0, cfg.retention_interval_s))
+    while True:
+        try:
+            report = await asyncio.to_thread(apply_retention, cfg)
+            deleted = sum(
+                v.get("deleted_files", 0) + v.get("deleted_records", 0) + v.get("deleted_days", 0)
+                for v in report.values()
+                if isinstance(v, dict) and "policy" not in str(v)
+            )
+            log(logger, logging.INFO, "retention applied", deleted=deleted)
+        except Exception as exc:  # the loop must survive a bad run
+            log(logger, logging.ERROR, "retention failed", error=type(exc).__name__)
+        await asyncio.sleep(cfg.retention_interval_s)
 
 
 def _graph_version(state: AppState) -> str:
@@ -147,11 +258,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if state.engine is not None:
                 await state.engine.start(WARM_TENANTS)
                 stack.push_async_callback(state.engine.close)
+            retention: asyncio.Task[None] | None = None
+            if cfg.retention_interval_s > 0 and state.engine is not None and state.engine.run_background:
+                retention = asyncio.create_task(_retention_loop(cfg), name="retention")
             if cfg.demo_mode:
                 state.demo_keys = issue_demo_keys(state)
             state.ready = True
             yield
             state.ready = False
+            if retention is not None:
+                retention.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await retention
+            if state.engine is not None:
+                # Graceful drain: in-flight queries finish (up to drain_timeout_s) before close.
+                await state.engine.drain()
 
     app = FastAPI(
         title="hcgraph: Healthcare Graph RAG",
@@ -163,27 +284,40 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.hc = build_state(cfg)
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[cfg.web_origin],
-        allow_methods=["GET", "POST", "PUT", "DELETE"],
-        allow_headers=["X-API-Key", "Authorization", "Content-Type"],
-        allow_credentials=False,
-    )
-
     @app.middleware("http")
-    async def limits_and_headers(
+    async def security_headers(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        length = request.headers.get("content-length")
-        if length and length.isdigit() and int(length) > cfg.max_request_bytes:
-            return JSONResponse(
-                {"detail": "request body too large"}, status_code=status.HTTP_413_CONTENT_TOO_LARGE
-            )
         response = await call_next(request)
         for name, value in SECURITY_HEADERS.items():
             response.headers.setdefault(name, value)
+        path = request.url.path
+        if not path.startswith(_HTML_PATHS) and (
+            path.startswith((API_PREFIX, "/metrics", "/healthz", "/readyz", "/mcp/"))
+        ):
+            response.headers.setdefault("Content-Security-Policy", API_CSP)
         return response
+
+    # Strict CORS: only the configured web origin(s), never "*" (refused at start-up).
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cfg.cors_origins,
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["X-API-Key", "Authorization", "Content-Type", "X-HCGraph-Priority"],
+        expose_headers=["Retry-After"],
+        allow_credentials=False,
+        max_age=600,
+    )
+    # Outermost: an oversized body is refused before any other work.
+    app.add_middleware(BodySizeLimit, max_bytes=cfg.max_request_bytes)
+
+    @app.exception_handler(ShedError)
+    async def shed(request: Request, exc: ShedError) -> JSONResponse:
+        return JSONResponse(
+            {"detail": str(exc), "priority": exc.priority.value},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            headers={"Retry-After": str(exc.retry_after_s)},
+        )
 
     # --- unauthenticated probes ----------------------------------------------
     @app.get("/healthz", tags=["probes"])
@@ -191,10 +325,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok"}
 
     @app.get("/readyz", tags=["probes"])
-    async def readyz(state: State, response: Response) -> dict[str, str | bool]:
-        if not state.ready:
+    async def readyz(state: State, response: Response) -> dict[str, Any]:
+        """Ready when the app started, the engine is up (model ready, embedding model loaded,
+        the warm tenants' graph snapshots in memory) and the service is not draining."""
+        checks: dict[str, Any] = {"app_started": state.ready}
+        warmup = None
+        if state.engine is not None:
+            readiness = state.engine.readiness()
+            checks.update(readiness["checks"])
+            warmup = readiness["cache_warmup"]
+        ready = all(bool(v) for v in checks.values())
+        if not ready:
             response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        return {"ready": state.ready, "kill_switch": state.settings.kill_switch}
+            response.headers["Retry-After"] = "5"
+        return {
+            "ready": ready,
+            "kill_switch": state.settings.kill_switch,
+            "checks": checks,
+            "cache_warmup": warmup,
+        }
 
     # --- versioned API -------------------------------------------------------
     v1 = APIRouter(prefix=API_PREFIX, dependencies=[Depends(not_killed)])
@@ -239,7 +388,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             registry=list(HYPERPARAMETER_REGISTRY.values()),
         )
 
-    for module in (routes_query, routes_graph, routes_ops, routes_admin, routes_redteam):
+    for module in (routes_query, routes_graph, routes_ops, routes_admin, routes_redteam, routes_reliability):
         v1.include_router(module.router)
     for module in (routes_lifecycle, routes_improvement):  # M8, M9
         v1.include_router(module.router)

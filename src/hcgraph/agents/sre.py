@@ -14,8 +14,10 @@ and an RCA but does not move the ladder: fewer hops would not fix it.
 
 from __future__ import annotations
 
+import time
 import uuid
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -53,6 +55,8 @@ class SreController:
         self.last_sample: HealthSample | None = None
         self.last_alerts: list[Alert] = []
         self.ticks = 0
+        #: ``(level, monotonic deadline)`` while an approved routing change holds the ladder.
+        self.pinned: tuple[BreakerState, float] | None = None
 
     def _state_for(self, level: BreakerState, reason: str) -> SreState:
         hops = self.hyperparameters.max_hops
@@ -157,14 +161,42 @@ class SreController:
             )
         return alerts, critical
 
-    def tick(self, sample: HealthSample) -> tuple[list[Alert], str | None]:
-        """Evaluate one health sample. Returns the alerts and the ladder transition, if any."""
+    def pin(self, level: BreakerState, duration_s: float, reason: str) -> SreState:
+        """Hold the ladder at ``level`` or above for ``duration_s`` (an approved routing change)."""
+        self.pinned = (level, time.monotonic() + max(1.0, duration_s))
+        return self.set_level(max(level, self.state.state, key=_ORDER.index), f"pinned: {reason}")
+
+    def _pinned_level(self) -> BreakerState | None:
+        if self.pinned is None:
+            return None
+        level, until = self.pinned
+        if time.monotonic() >= until:
+            self.pinned = None
+            return None
+        return level
+
+    def tick(
+        self, sample: HealthSample, extra_alerts: Sequence[Alert] = ()
+    ) -> tuple[list[Alert], str | None]:
+        """Evaluate one health sample. Returns the alerts and the ladder transition, if any.
+
+        ``extra_alerts`` come from the SLO burn-rate check and the dependency breakers. An
+        alert of severity ``info`` (a slow, ticket-level burn) opens an incident but does not
+        move the ladder; neither does a low-faithfulness alert.
+        """
         self.ticks += 1
         self.last_sample = sample
         alerts, critical = self.alerts_for(sample)
+        alerts = [*alerts, *extra_alerts]
         self.last_alerts = alerts
-        ladder_alerts = [a for a in alerts if a.type is not AlertType.LOW_FAITHFULNESS]
+        ladder_alerts = [
+            a for a in alerts if a.type is not AlertType.LOW_FAITHFULNESS and a.severity != "info"
+        ]
         before = self.state.state
+        pinned = self._pinned_level()
+        if pinned is not None and not ladder_alerts:
+            self.healthy_ticks = 0
+            return alerts, None
         if ladder_alerts:
             self.healthy_ticks = 0
             reason = "; ".join(a.message for a in ladder_alerts)
@@ -193,6 +225,11 @@ class SreController:
             "last_sample": self.last_sample.model_dump(mode="json") if self.last_sample else None,
             "last_alerts": [a.model_dump(mode="json", exclude={"sample"}) for a in self.last_alerts],
             "transitions": list(self.transitions)[-20:],
+            "pinned": (
+                {"level": self.pinned[0].value, "remaining_s": round(self.pinned[1] - time.monotonic(), 1)}
+                if self._pinned_level() is not None and self.pinned is not None
+                else None
+            ),
         }
 
 

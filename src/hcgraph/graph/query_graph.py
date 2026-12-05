@@ -17,6 +17,13 @@ Three cycles:
 Short cuts: a guard refusal, a clarification, a cache hit and an abstention go
 straight to ``phi_scrub_out``, so every answer passes the output scrubber and is
 recorded by the observability node.
+
+Operations (M11): ``cache_lookup`` serves a stale answer at once and refreshes it
+in the background (stale-while-revalidate), answers a recent no-evidence question
+from the negative cache, and lets identical concurrent misses wait for one leader
+(single-flight). ``reason`` calls the model through the ``llm`` dependency (circuit
+breaker, bounded pool, ``chat <model>`` span) and answers extractively when the
+tenant's daily budget is used up. Every node runs in an ``hcgraph.node`` span.
 """
 
 from __future__ import annotations
@@ -38,8 +45,10 @@ from hcgraph.cache.layers import normalize_query
 from hcgraph.graph.costar import build_system_message, leaks_prompt
 from hcgraph.graph.state import QueryState
 from hcgraph.mcp_servers.hub import TERMINOLOGY, payload
+from hcgraph.reliability import tracing
+from hcgraph.reliability.dependency import LLM, Dependency, DependencyUnavailableError
 from hcgraph.retrieval.retriever import RetrievalRequest, RetrievalResult, Retriever
-from hcgraph.schemas import AnswerMode, BreakerState, Citation, McpCall, TraceEvent
+from hcgraph.schemas import AnswerMode, BreakerState, Citation, McpCall, SreState, TraceEvent
 from hcgraph.schemas.ontology import fact_sentence
 from hcgraph.security.phi import scrub_phi
 from hcgraph.storage.faults import FaultKind
@@ -222,7 +231,10 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
     def timed(name: str, fn: Node) -> Node:
         async def run(state: QueryState) -> dict[str, Any]:
             started = time.perf_counter()
-            update = dict(await fn(state) or {})
+            with tracing.span(f"hcgraph.node {name}", {"hcgraph.trace_id": state["trace_id"]}) as span:
+                update = dict(await fn(state) or {})
+                if span.is_recording() and update.get("_status", "ok") != "ok":
+                    span.set_attribute("hcgraph.node.status", str(update.get("_status")))
             duration = (time.perf_counter() - started) * 1000
             detail = update.pop("_detail", {})
             status = update.pop("_status", "ok")
@@ -428,10 +440,39 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             "namespace": namespace,
             "answer_cache_key": key,
         }
-        hit = await rt.caches.get_answer_exact(key)
+        internal = state.get("internal")
+        # A background refresh exists to replace the cached answer, so it skips the answer caches.
+        use_answers = internal != "revalidate"
+        hit = await rt.caches.get_answer_exact(key) if use_answers else None
         if hit is not None:
-            rt.caches.record_answer_lookup(True)
-            return {**base, **rt.cached_fields(hit, AnswerMode.CACHE_EXACT, 1.0), "_detail": {"hit": "exact"}}
+            return exact_hit(state, base, hit)
+        if use_answers:
+            negative = await rt.caches.get_negative(key)
+            if negative is not None:
+                return {
+                    **base,
+                    "answer": str(negative.get("answer", "")),
+                    "answer_mode": AnswerMode.ABSTAINED,
+                    "_detail": {"hit": "negative"},
+                }
+        if internal is None:
+            # Single-flight: one request per answer key does the work; identical concurrent
+            # misses wait for it, then read what it stored.
+            if rt.flights.lead(key):
+                rt.flight_keys[state["trace_id"]] = key
+            else:
+                waited = await rt.flights.wait(key, single_flight_wait_s(state))
+                hit = await rt.caches.get_answer_exact(key) if waited else None
+                if hit is not None:
+                    return exact_hit(state, base, hit, shared=True)
+                negative = await rt.caches.get_negative(key) if waited else None
+                if negative is not None:
+                    return {
+                        **base,
+                        "answer": str(negative.get("answer", "")),
+                        "answer_mode": AnswerMode.ABSTAINED,
+                        "_detail": {"hit": "negative", "single_flight": True},
+                    }
         started = time.perf_counter()
         vector = await rt.embed(state["standalone_query"])
         embed_ms = (time.perf_counter() - started) * 1000
@@ -441,7 +482,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             else {}
         )
         base.update(query_vector=vector, semantic_filters=filters, stage_ms={"embedding": embed_ms})
-        if filters and vector is not None:
+        if filters and vector is not None and use_answers:
             found = await rt.caches.find_answer_semantic(filters, vector, float(hp["cache_cosine_threshold"]))
             if found is not None:
                 rt.caches.record_answer_lookup(True)
@@ -453,6 +494,30 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                 }
         rt.caches.record_answer_lookup(False)
         return {**base, "_detail": {"hit": "miss"}}
+
+    def exact_hit(
+        state: QueryState, base: dict[str, Any], hit: dict[str, Any], *, shared: bool = False
+    ) -> dict[str, Any]:
+        rt.caches.record_answer_lookup(True)
+        stale = rt.is_stale(hit)
+        if stale:  # stale-while-revalidate: serve now, refresh in the background
+            rt.revalidate(state, base["answer_cache_key"])
+        detail: dict[str, Any] = {"hit": "exact", "stale": stale}
+        if shared:
+            detail["single_flight"] = True
+        return {
+            **base,
+            **rt.cached_fields(hit, AnswerMode.CACHE_EXACT, 1.0),
+            "cache_stale": stale,
+            "_detail": detail,
+        }
+
+    def single_flight_wait_s(state: QueryState) -> float:
+        deadline_ms = state.get("deadline_ms")
+        if deadline_ms:
+            elapsed_ms = (time.perf_counter() - state["started_at"]) * 1000
+            return max(0.2, (deadline_ms - elapsed_ms) / 1000)
+        return float(settings.llm_timeout_s)
 
     # --- hybrid_retrieve ----------------------------------------------------------
     async def hybrid_retrieve(state: QueryState) -> dict[str, Any]:
@@ -556,6 +621,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             update.update(
                 answer=extractive_answer([], "no evidence"),
                 answer_mode=AnswerMode.ABSTAINED,
+                no_evidence=True,
                 _detail={"decision": "abstain"},
             )
         else:
@@ -573,13 +639,55 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
     async def reason(state: QueryState) -> dict[str, Any]:
         sre = state["sre"]
         model_id = state["model_id"]
+        if state.get("internal") == "warmup":
+            return {
+                **extractive(state, "cache warm-up; no model is called", degraded=False),
+                "_detail": {"path": "extractive", "why": "warmup"},
+            }
         if sre.state is BreakerState.OPEN:
             return {
                 **extractive(state, "the circuit breaker is open, so no model was called"),
                 "_detail": {"path": "extractive", "why": "breaker_open"},
             }
+        tenant = state["hospital_tenant_id"]
+        spent, budget, exhausted = rt.limits.budget(tenant)
+        if exhausted:
+            rt.budget_exhausted(tenant, spent, budget)
+            why = (
+                "this hospital is set to extractive answers only (no language-model budget)"
+                if budget <= 0
+                else f"this hospital's daily language-model budget (USD {budget:.2f}) is used up; "
+                "answers are extractive until 00:00 UTC"
+            )
+            return {
+                **extractive(state, why),
+                "errors": ["budget: daily LLM budget exhausted"],
+                "_detail": {"path": "extractive", "why": "budget"},
+            }
+        llm = rt.deps[LLM]
+        if not llm.allow():
+            llm.fell_back()
+            return {
+                **extractive(state, "the language model is failing, so its circuit breaker is open"),
+                "errors": ["llm: breaker open"],
+                "_detail": {"path": "extractive", "why": "llm_breaker_open"},
+            }
+        try:
+            async with llm.slot():
+                return await call_model(state, sre, model_id, llm)
+        except DependencyUnavailableError:  # every pool slot is busy
+            llm.breaker.release_trial()
+            llm.fell_back()
+            return {
+                **extractive(state, "the language model's worker pool is full"),
+                "errors": ["llm: pool full"],
+                "_detail": {"path": "extractive", "why": "pool_full"},
+            }
+
+    async def call_model(state: QueryState, sre: SreState, model_id: str, llm: Dependency) -> dict[str, Any]:
         admission = rt.router.admit(model_id)
         if not admission.admitted:
+            llm.breaker.release_trial()
             return {
                 **extractive(state, f"{admission.reason}; served without the language model"),
                 "errors": [f"admission: {admission.reason}"],
@@ -626,37 +734,60 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         elapsed_ms = (time.perf_counter() - state["started_at"]) * 1000
 
         for attempt in range(2):
+            called = time.perf_counter()
+            task: asyncio.Future[Any] | None = None
             try:
-                fault = rt.faults.hit(FaultKind.LLM_429)
-                if fault is not None:
-                    raise RuntimeError("429 rate_limit_error: injected by the chaos endpoint")
-                latency = rt.faults.hit(FaultKind.LLM_LATENCY)
-                model = rt.router.chat(model_id)
-                runnable = model.bind_tools(rt.model_tools) if bind else model
-                call = runnable.ainvoke([system, *history])
-                if latency is not None:
-                    call = _after(latency.latency_ms, call)
-                task = asyncio.ensure_future(call)
-                if deadline_ms:
-                    remaining = max(0.2, (deadline_ms - elapsed_ms) / 1000)
+                with tracing.llm_span(model_id, max_tokens=settings.llm_max_tokens) as span:
                     try:
-                        ai = await asyncio.wait_for(asyncio.shield(task), timeout=remaining)
-                    except TimeoutError:
-                        rt.finish_late(task, state, model_id, mode)
-                        return {
-                            **extractive(
-                                state,
-                                "the elevated-load deadline passed; the model's answer will fill the cache",
-                            ),
-                            "late_answer": True,
-                            "llm_429s": llm_429s,
-                            "messages": new_messages,
-                            "_detail": {"path": "extractive", "why": "deadline"},
-                        }
-                else:
-                    ai = await task
+                        fault = rt.faults.hit(FaultKind.LLM_429)
+                        if fault is not None:
+                            raise RuntimeError("429 rate_limit_error: injected by the chaos endpoint")
+                        if rt.faults.hit(FaultKind.LLM_DOWN) is not None:
+                            raise ConnectionError("the language model is unreachable (injected)")
+                        latency = rt.faults.hit(FaultKind.LLM_LATENCY)
+                        model = rt.router.chat(model_id)
+                        runnable = model.bind_tools(rt.model_tools) if bind else model
+                        call = runnable.ainvoke([system, *history])
+                        if latency is not None:
+                            call = _after(latency.latency_ms, call)
+                        task = asyncio.ensure_future(call)
+                        if deadline_ms:
+                            remaining = max(0.2, (deadline_ms - elapsed_ms) / 1000)
+                            try:
+                                ai = await asyncio.wait_for(asyncio.shield(task), timeout=remaining)
+                            except TimeoutError:
+                                # Our own deadline, not the model failing: no breaker event.
+                                llm.breaker.release_trial()
+                                rt.finish_late(task, state, model_id, mode)
+                                tracing.record_error(span, "deadline")
+                                return {
+                                    **extractive(
+                                        state,
+                                        "the elevated-load deadline passed; "
+                                        "the model's answer will fill the cache",
+                                    ),
+                                    "late_answer": True,
+                                    "llm_429s": llm_429s,
+                                    "messages": new_messages,
+                                    "_detail": {"path": "extractive", "why": "deadline"},
+                                }
+                        else:
+                            ai = await task
+                    except Exception as exc:
+                        tracing.record_error(span, exc)
+                        raise
+                    if isinstance(ai, AIMessage):
+                        tracing.record_usage(span, response_model=model_id, usage=usage_of(ai))
+                llm.success((time.perf_counter() - called) * 1000)
                 break
+            except asyncio.CancelledError:
+                # The client went away: stop the model call too (the shielded task survives otherwise).
+                if task is not None and not task.done():
+                    task.cancel()
+                llm.breaker.release_trial()
+                raise
             except Exception as exc:  # the SRE ladder owns failure handling
+                llm.failure(exc, (time.perf_counter() - called) * 1000, timeout=isinstance(exc, TimeoutError))
                 if is_rate_limit(exc):
                     llm_429s += 1
                     if attempt == 0 and model_id != rt.router.model_id("fallback"):
@@ -701,7 +832,12 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         return update
 
     async def _after(delay_ms: int, call: Awaitable[Any]) -> Any:
-        await asyncio.sleep(delay_ms / 1000)
+        try:
+            await asyncio.sleep(delay_ms / 1000)
+        except asyncio.CancelledError:
+            if asyncio.iscoroutine(call):
+                call.close()  # cancelled before the call started: it never runs
+            raise
         return await call
 
     # --- tools --------------------------------------------------------------------
@@ -873,6 +1009,20 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
     # --- cache_store --------------------------------------------------------------
     async def cache_store(state: QueryState) -> dict[str, Any]:
         stored = False
+        negative = False
+        key = state.get("answer_cache_key")
+        if (
+            key
+            and state.get("no_evidence")
+            and state.get("answer_mode") is AnswerMode.ABSTAINED
+            and settings.negative_cache_ttl_s > 0
+        ):
+            await rt.caches.put_negative(
+                key,
+                {"answer": state.get("answer", ""), "origin_trace_id": state["trace_id"]},
+                settings.negative_cache_ttl_s,
+            )
+            negative = True
         if rt.cacheable(state):
             entry = rt.cache_entry(state)
             await rt.caches.put_answer_exact(state["answer_cache_key"], entry)
@@ -882,7 +1032,8 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                     state["semantic_filters"], vector, state["answer_cache_key"]
                 )
             stored = True
-        return {"_detail": {"stored": stored}}
+        rt.finish_flight(state["trace_id"])
+        return {"_detail": {"stored": stored, "negative": negative}}
 
     # --- observability ------------------------------------------------------------
     async def observability(state: QueryState) -> dict[str, Any]:

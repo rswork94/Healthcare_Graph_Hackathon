@@ -1,0 +1,16 @@
+# Questions run once after start-up to warm the embedding and subgraph caches.
+# Warm-up stops before the model: it never calls the LLM and costs nothing.
+# Each runs for the tenant shown; the answers are not cached (only retrieval is).
+questions:
+  - tenant: hosp_alpha
+    query: What prior authorization is required when clarithromycin is co-prescribed with apixaban?
+  - tenant: hosp_alpha
+    query: What INR monitoring does warfarin need when fluconazole is started?
+  - tenant: hosp_alpha
+    query: Which patients with CKD stage 4 need an apixaban dose reduction?
+  - tenant: hosp_alpha
+    query: What is the renal dose adjustment for metformin when eGFR is between 30 and 45?
+  - tenant: hosp_beta
+    query: Does dabigatran need prior authorization, and what step therapy applies?
+  - tenant: hosp_beta
+    query: Why should simvastatin not be combined with clarithromycin?

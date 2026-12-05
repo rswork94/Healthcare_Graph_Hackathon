@@ -157,11 +157,123 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_json: bool = True
 
+    # --- reliability (M11) ---------------------------------------------------
+    #: A dependency's circuit breaker opens after this many consecutive failures...
+    breaker_failure_threshold: int = Field(default=5, ge=1)
+    #: ...or when this share of its last ``breaker_window`` calls failed.
+    breaker_failure_rate: float = Field(default=0.5, gt=0.0, le=1.0)
+    breaker_window: int = Field(default=20, ge=2)
+    #: An open breaker refuses calls for this long, then lets one trial call through.
+    breaker_open_s: float = Field(default=10.0, gt=0.0)
+    #: Worker-pool sizes: one pool per dependency, so a slow one cannot starve the others.
+    llm_max_concurrency: int = Field(default=32, ge=1)
+    mcp_max_concurrency: int = Field(default=64, ge=1)
+    graph_store_max_concurrency: int = Field(default=16, ge=1)
+    #: Timeouts of the remote cache (Redis) and the graph store (in-process backends never wait).
+    cache_timeout_ms: int = Field(default=150, ge=1)
+    graph_store_timeout_ms: int = Field(default=2000, ge=1)
+    #: Queries in flight before interactive traffic is shed (batch at 50%, evaluation at 80%).
+    max_in_flight: int = Field(default=1024, ge=1)
+    shed_batch_share: float = Field(default=0.5, ge=0.0, le=1.0)
+    shed_evaluation_share: float = Field(default=0.8, ge=0.0, le=1.0)
+    #: Stale-while-revalidate: an answer older than this is served and refreshed in the background.
+    answer_cache_fresh_s: int = Field(default=5 * 3600, ge=0)
+    #: Short negative cache for "no evidence" abstentions.
+    negative_cache_ttl_s: int = Field(default=120, ge=0)
+    #: Warm the caches with these questions after start (retrieval only, never a model call).
+    cache_warmup: bool = True
+    warmup_questions_file: Path = REPO_ROOT / "config" / "warmup_questions.yaml"
+    #: Graceful drain: how long shutdown waits for in-flight queries.
+    drain_timeout_s: float = Field(default=20.0, ge=0.0)
+
+    # --- SLOs (M11) ------------------------------------------------------------
+    slo_availability: float = Field(default=0.995, gt=0.0, lt=1.0)
+    slo_latency: float = Field(default=0.95, gt=0.0, lt=1.0)
+    slo_faithfulness: float = Field(default=0.95, gt=0.0, lt=1.0)
+    slo_period_days: float = Field(default=7.0, gt=0.0)
+    #: >1 compresses every burn-rate window (60 turns an hour into a minute): demos and tests only.
+    slo_time_scale: float = Field(default=1.0, gt=0.0)
+    #: Fewest events in the short window before a burn-rate alert may fire.
+    slo_min_events: int = Field(default=10, ge=1)
+
+    # --- incidents and notification (M11) ---------------------------------------
+    #: Optional generic webhook for operational events (off when unset).
+    alert_webhook_url: str | None = None
+    alert_webhook_secret: SecretStr | None = None
+    alert_webhook_timeout_s: float = Field(default=3.0, gt=0.0)
+
+    # --- OpenTelemetry (M11) -----------------------------------------------------
+    otel_exporter: Literal["none", "console", "otlp"] = "none"
+    otel_endpoint: str = "http://127.0.0.1:4318/v1/traces"
+    otel_service_name: str = "hcgraph"
+
+    # --- security hardening (M11) ------------------------------------------------
+    #: Extra browser origins allowed by CORS, comma-separated (``web_origin`` is always allowed).
+    cors_extra_origins: str = ""
+    #: Default per-key rate limit (a key's own ``rate_limit_per_minute`` overrides it).
+    rate_limit_per_key_per_minute: int = Field(default=120, ge=0)
+    #: Default per-tenant rate limit and daily request quota (the tenant registry overrides them).
+    rate_limit_per_tenant_per_minute: int = Field(default=600, ge=0)
+    tenant_daily_request_quota: int = Field(default=50_000, ge=0)
+    #: Default per-tenant LLM budget per UTC day; past it the tenant gets extractive answers only.
+    tenant_budget_usd_per_day: float = Field(default=25.0, ge=0.0)
+    #: ``load_test`` lifts the per-key and per-tenant rate limits and request quotas so a
+    #: 1,000-VU run from a few demo keys measures the SRE ladder, not the limiter. Never in prod.
+    load_profile: Literal["standard", "load_test"] = "standard"
+    #: Repeated attacks: this many guard blocks from one key within the window flag the key...
+    attack_flag_threshold: int = Field(default=5, ge=1)
+    attack_window_s: int = Field(default=600, ge=1)
+    #: ...and throttle it to this rate for the cool-down.
+    attack_throttle_per_minute: int = Field(default=6, ge=1)
+    attack_cooldown_s: int = Field(default=900, ge=1)
+    #: Tenant registry (budgets, quotas, limits); defaults to ``var/tenants/registry.yaml``.
+    tenants_file: Path | None = None
+
+    # --- retention and backup (M11) ------------------------------------------------
+    retention_traces_days: int = Field(default=30, ge=1)
+    retention_incidents_days: int = Field(default=365, ge=1)
+    retention_spend_days: int = Field(default=90, ge=1)
+    retention_ingest_runs_days: int = Field(default=14, ge=1)
+    retention_exports_days: int = Field(default=30, ge=1)
+    retention_spool_days: int = Field(default=7, ge=1)
+    retention_redteam_candidates_days: int = Field(default=90, ge=1)
+    retention_metering_days: int = Field(default=400, ge=1)
+    #: The server applies the retention policy this often (0 = never; use ``hcgraph retention apply``).
+    retention_interval_s: float = Field(default=86400.0, ge=0.0)
+    #: Backups kept by ``hcgraph backup create`` (older ones are pruned).
+    backup_keep: int = Field(default=7, ge=1)
+    #: Defaults to ``var/backups``.
+    backup_dir: Path | None = None
+    #: Recovery targets the backup drill is measured against.
+    rpo_target_s: int = Field(default=3600, ge=1)
+    rto_target_s: int = Field(default=300, ge=1)
+
     @model_validator(mode="after")
     def _live_mode_needs_key(self) -> Settings:
         if not self.mock_llm and self.env == "prod" and self.anthropic_api_key is None:
             raise ValueError("HCGRAPH_ANTHROPIC_API_KEY is required when mock_llm is false in prod")
         return self
+
+    @model_validator(mode="after")
+    def _hardening_guards(self) -> Settings:
+        if self.load_profile == "load_test" and self.env == "prod":
+            raise ValueError("HCGRAPH_LOAD_PROFILE=load_test lifts rate limits and is refused in prod")
+        if "*" in self.cors_origins:
+            raise ValueError("CORS origins must be listed explicitly; '*' is refused")
+        return self
+
+    @property
+    def cors_origins(self) -> list[str]:
+        extra = [o.strip().rstrip("/") for o in self.cors_extra_origins.split(",") if o.strip()]
+        return list(dict.fromkeys([self.web_origin.rstrip("/"), *extra]))
+
+    @property
+    def tenants_path(self) -> Path:
+        return self.tenants_file or self.var_dir / "tenants" / "registry.yaml"
+
+    @property
+    def backups_path(self) -> Path:
+        return self.backup_dir or self.var_dir / "backups"
 
 
 @lru_cache(maxsize=1)
@@ -294,7 +406,8 @@ DEFAULT_FLAGS: dict[str, bool] = {
     "curation": False,
     "ask_the_graph": False,
     "chaos": False,
-    "prometheus_metrics": False,
+    # M11: /metrics for a local Prometheus (service-wide aggregates, no tenant data)
+    "prometheus_metrics": True,
 }
 
 
