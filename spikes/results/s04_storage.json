@@ -1,0 +1,117 @@
+{
+  "cosmos": {
+    "vector_policy_stored": {},
+    "vector_index_stored": [
+      {
+        "path": "/embedding",
+        "type": "diskANN"
+      }
+    ],
+    "upsert_600_items_s": 8.04,
+    "vector_query": {
+      "top_ids": [
+        "drug:rxnorm:4",
+        "drug:rxnorm:236",
+        "drug:rxnorm:304",
+        "drug:rxnorm:170",
+        "drug:rxnorm:328"
+      ],
+      "top_scores": [
+        0.9998,
+        0.0822,
+        0.0822,
+        0.0791,
+        0.0787
+      ],
+      "exact_top_ids": [
+        "drug:rxnorm:4",
+        "drug:rxnorm:236",
+        "drug:rxnorm:304",
+        "drug:rxnorm:170",
+        "drug:rxnorm:328"
+      ],
+      "agrees_with_exact": true,
+      "only_requested_tenant": true,
+      "request_charge_header": "1"
+    },
+    "vector_query_latency": {
+      "n": 35,
+      "p50_ms": 614.009,
+      "p95_ms": 630.86,
+      "max_ms": 636.048,
+      "mean_ms": 615.04
+    },
+    "point_read_latency": {
+      "n": 95,
+      "p50_ms": 4.935,
+      "p95_ms": 5.54,
+      "max_ms": 6.023,
+      "mean_ms": 4.906
+    },
+    "point_read_request_charge_header": "1",
+    "cross_tenant_point_read": "not found: CosmosResourceNotFoundError"
+  },
+  "cosmos_async": {
+    "available": true,
+    "point_read_latency": {
+      "n": 35,
+      "p50_ms": 2.61,
+      "p95_ms": 3.137,
+      "max_ms": 3.261,
+      "mean_ms": 2.64
+    },
+    "200_concurrent_reads_s": 0.206
+  },
+  "blob": {
+    "roundtrip_ok": true,
+    "bytes": 56000,
+    "upload_ms": 6.9,
+    "download_ms": 3.6,
+    "listed": [
+      "hosp_alpha/formulary_v1.pdf"
+    ],
+    "metadata": {
+      "doc_id": "DOC-FORM-A",
+      "version": "1"
+    }
+  },
+  "redis": {
+    "server_version": "8.12.1",
+    "knn_with_tenant_filter": {
+      "hits": [
+        [
+          "answer 10",
+          0.9998,
+          "hosp_alpha"
+        ],
+        [
+          "answer 390",
+          0.0781,
+          "hosp_alpha"
+        ],
+        [
+          "answer 270",
+          0.0648,
+          "hosp_alpha"
+        ]
+      ],
+      "top_is_expected": true,
+      "cosine_similarity_top": 0.9998
+    },
+    "other_tenant_cannot_see_it": true,
+    "knn_latency": {
+      "n": 200,
+      "p50_ms": 0.499,
+      "p95_ms": 0.6,
+      "max_ms": 16.579,
+      "mean_ms": 0.588
+    },
+    "get_latency": {
+      "n": 200,
+      "p50_ms": 0.293,
+      "p95_ms": 0.331,
+      "max_ms": 0.442,
+      "mean_ms": 0.297
+    }
+  }
+}

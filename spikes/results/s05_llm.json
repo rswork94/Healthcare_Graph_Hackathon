@@ -1,0 +1,162 @@
+{
+  "base_url_used": "https://api.anthropic.com",
+  "base_url_trap": {
+    "shell_exports_ANTHROPIC_BASE_URL": true,
+    "implicit_client_would_use_shell_value": true,
+    "explicit_client_uses_ours": true
+  },
+  "synthesis_claude-opus-5-5": {
+    "latency_ms_low_effort": [
+      10742,
+      9867,
+      9111
+    ],
+    "usage": {
+      "input_tokens": 2463,
+      "output_tokens": 1029,
+      "total_tokens": 3492,
+      "input_token_details": {
+        "cache_read": 0,
+        "cache_creation": 0,
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_token_details": {
+        "reasoning": 232
+      }
+    },
+    "stop_reason": "end_turn",
+    "response_metadata_keys": [
+      "container",
+      "diagnostics",
+      "finish_reason",
+      "finish_state",
+      "id",
+      "model",
+      "model_name",
+      "model_provider",
+      "normalized_finish_reason",
+      "stop_details",
+      "stop_reason",
+      "stop_sequence",
+      "usage"
+    ],
+    "content_block_types": [
+      "text",
+      "thinking"
+    ],
+    "citations_in_text": 11,
+    "answer_preview": "# Simvastatin + Clarithromycin: Protocol and Alternatives\n\n## Interaction path\nClarithromycin \u2192 CYP3A4 \u2192 simvastatin \u2192 rhabdomyolysis.\n\n- Clarithromycin inhibits CYP3A4. [Source: DOC-CYP-REF | e-1001]\n- Simvastatin is metabolized by CYP3A4. [Source: DOC-CYP-RE"
+  },
+  "synthesis_claude-sonnet-5-5": {
+    "latency_ms_low_effort": [
+      6864,
+      5212,
+      7073
+    ],
+    "usage": {
+      "input_tokens": 2463,
+      "output_tokens": 1032,
+      "total_tokens": 3495,
+      "input_token_details": {
+        "cache_read": 0,
+        "cache_creation": 0,
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_token_details": {
+        "reasoning": 399
+      }
+    },
+    "stop_reason": "end_turn",
+    "response_metadata_keys": [
+      "container",
+      "diagnostics",
+      "finish_reason",
+      "finish_state",
+      "id",
+      "model",
+      "model_name",
+      "model_provider",
+      "normalized_finish_reason",
+      "stop_details",
+      "stop_reason",
+      "stop_sequence",
+      "usage"
+    ],
+    "content_block_types": [
+      "text",
+      "thinking"
+    ],
+    "citations_in_text": 8,
+    "answer_preview": "**Interaction path**\n- Clarithromycin inhibits CYP3A4. [Source: DOC-CYP-REF | e-1001]\n- Simvastatin is metabolized by CYP3A4. [Source: DOC-CYP-REF | e-1002]\n- The simvastatin-clarithromycin pair is rated contraindicated. [Source: DOC-DDI-MATRIX | e-1003]\n- Sim"
+  },
+  "temperature_claude-opus-5-5": "rejected: AnthropicInvalidRequestError: 400 `temperature` may only be set to 1 when thinking is enabled or in adaptive mode. Please consult our documentation at https://platform.claude.com/docs/en/build-with-claude/extended-thinking (reques",
+  "temperature_claude-sonnet-5-5": "rejected: ValueError: `temperature` is not supported for claude-sonnet-5-5 at non-default values.",
+  "structured_json_schema": {
+    "ok": true,
+    "triples": [
+      "Clarithromycin -INHIBITS-> CYP3A4",
+      "Simvastatin -METABOLIZED_BY-> CYP3A4",
+      "Clarithromycin -INTERACTS_WITH-> Simvastatin",
+      "Clarithromycin + Simvastatin -CAUSES-> rhabdomyolysis"
+    ],
+    "latency_ms": 4712,
+    "parsing_error": null
+  },
+  "structured_function_calling": {
+    "ok": true,
+    "triples": [
+      "Clarithromycin -INHIBITS-> CYP3A4",
+      "Simvastatin -METABOLIZED_BY-> CYP3A4",
+      "Clarithromycin -INTERACTS_WITH-> Simvastatin",
+      "Clarithromycin + Simvastatin -CAUSES-> rhabdomyolysis"
+    ],
+    "latency_ms": 3373,
+    "parsing_error": null
+  },
+  "tool_binding_auto": {
+    "tool_calls": [
+      {
+        "name": "lookup_rxnorm",
+        "args": {
+          "name": "simvastatin"
+        }
+      }
+    ],
+    "latency_ms": 1688,
+    "stop_reason": "tool_use"
+  },
+  "prompt_caching": {
+    "runs": [
+      {
+        "latency_ms": 10047,
+        "input_tokens": 2463,
+        "cache_creation": 0,
+        "cache_read": 0
+      },
+      {
+        "latency_ms": 5873,
+        "input_tokens": 2446,
+        "cache_creation": 0,
+        "cache_read": 1822
+      }
+    ],
+    "second_call_read_from_cache": true
+  },
+  "streaming": {
+    "claude-opus-5-5": {
+      "first_event_ms": 1202,
+      "first_text_ms": 3785,
+      "total_ms": 10221,
+      "chunks": 189
+    },
+    "claude-sonnet-5-5": {
+      "first_event_ms": 1341,
+      "first_text_ms": 4905,
+      "total_ms": 7476,
+      "chunks": 170
+    }
+  },
+  "measured_spend_usd": 0.2545
+}

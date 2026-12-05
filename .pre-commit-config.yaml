@@ -1,0 +1,44 @@
+# Local hooks only: nothing is fetched from the network.
+# Install with `make install` (pre-commit and commit-msg stages).
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: local
+    hooks:
+      - id: no-dotenv
+        name: never commit a .env file
+        language: fail
+        entry: ".env files hold secrets and must not be committed"
+        files: '(^|/)\.env(\..+)?$'
+        exclude: '(^|/)\.env\.example$'
+
+      - id: ruff-check
+        name: ruff check
+        language: system
+        entry: uv run ruff check --fix
+        types: [python]
+
+      - id: ruff-format
+        name: ruff format
+        language: system
+        entry: uv run ruff format
+        types: [python]
+
+      - id: gitleaks
+        name: secret scan of staged changes
+        language: system
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        pass_filenames: false
+
+      - id: openapi-contract
+        name: OpenAPI contract is up to date
+        language: system
+        entry: env HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true uv run hcgraph openapi --check
+        pass_filenames: false
+        files: '^(src/hcgraph/(api|schemas|config)|openapi\.json)'
+
+      - id: conventional-commit
+        name: conventional commit message
+        language: system
+        entry: uv run python scripts/check_commit_msg.py
+        stages: [commit-msg]

@@ -1,0 +1,12 @@
+# Example of the key registry written by `hcgraph key create`.
+# The real file, config/api_keys.yaml, is git-ignored. It stores hashes only.
+keys:
+  - schema_version: 1
+    key_id: key_0123456789ab
+    key_hash: "<sha256 of the key>"
+    hospital_tenant_id: hosp_alpha
+    role: viewer
+    label: example
+    created_at: "2026-12-05T00:00:00Z"
+    revoked_at: null
+    rate_limit_per_minute: null

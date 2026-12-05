@@ -1,0 +1,61 @@
+# Runs the same gates as `make ci`. Costs no LLM spend: tests run in mock mode
+# with the network blocked. This workflow only runs once the repository is pushed
+# to GitHub.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HCGRAPH_ENV_FILE: ""
+      HCGRAPH_MOCK_LLM: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies (locked)
+        run: uv sync --locked --python 3.12
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Types
+        run: uv run mypy
+
+      - name: Architecture contracts
+        run: uv run lint-imports
+
+      - name: Tests
+        run: uv run pytest -m "not live"
+
+      - name: OpenAPI contract
+        run: uv run hcgraph openapi --check
+
+      - name: Dependency audit
+        run: uv run pip-audit --progress-spinner off
+
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

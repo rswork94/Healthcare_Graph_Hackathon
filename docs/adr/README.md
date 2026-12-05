@@ -1,0 +1,12 @@
+# Architecture decision records
+
+One short file per decision that would be expensive to reverse. Format: context, decision, consequences. Measurements behind them are in [../DECISIONS.md](../DECISIONS.md).
+
+| ADR | Decision |
+|---|---|
+| [0001](0001-local-first-with-emulators.md) | Real Azure SDK code against local emulators |
+| [0002](0002-claude-models-and-temperature.md) | Opus 5.5 primary, Sonnet 5.5 fallback, temperature logged as requested versus applied |
+| [0003](0003-in-memory-hot-path.md) | Serve from an in-memory snapshot; Cosmos DB is the durable store |
+| [0004](0004-mcp-tenant-from-context.md) | MCP servers run in-process, and the tenant never is a tool argument |
+| [0005](0005-version-everything.md) | Everything that can change an answer carries a version |
+| [0006](0006-latency-budget.md) | A deadline with an extractive fallback and cache backfill |

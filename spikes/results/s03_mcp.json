@@ -1,0 +1,58 @@
+{
+  "fastmcp_version": "4.2.7",
+  "in_process": {
+    "tools": [
+      "lookup_rxnorm"
+    ],
+    "schema_properties": [
+      "name"
+    ],
+    "tenant_is_not_an_argument": true,
+    "raw_output_type": "list",
+    "first_call": {
+      "name": "simvastatin",
+      "rxcui": "36567",
+      "tenant_seen": "hosp_alpha"
+    },
+    "call_latency": {
+      "n": 200,
+      "p50_ms": 0.846,
+      "p95_ms": 1.001,
+      "max_ms": 1.349,
+      "mean_ms": 0.867
+    },
+    "contextvar_isolated_under_concurrency": "200/200",
+    "no_tenant": "refused as tool output (handle_tool_error=<function _handle_mcp_tool_error at 0x10bce0720>): [{'type': 'text', 'text': \"Error calling tool 'lookup_rxnorm': no tenant in context\", 'id': 'lc_d876fad9-4cd3-4349-bd07-"
+  },
+  "tool_node": {
+    "type": "ToolMessage",
+    "content": {
+      "name": "simvastatin",
+      "rxcui": "36567",
+      "tenant_seen": "hosp_beta"
+    }
+  },
+  "http": {
+    "url_shape": "/mcp/terminology/",
+    "tenant_from_token": "hosp_beta",
+    "call_latency": {
+      "n": 50,
+      "p50_ms": 1.75,
+      "p95_ms": 2.173,
+      "max_ms": 2.359,
+      "mean_ms": 1.771
+    },
+    "no_token": "rejected: MCPError",
+    "bad_token": "rejected: MCPError"
+  },
+  "stdio": {
+    "tools": [
+      "lookup_icd10"
+    ],
+    "output": {
+      "code": "N18.3",
+      "description": "Chronic kidney disease, stage 3"
+    },
+    "round_trip_s": 0.56
+  }
+}

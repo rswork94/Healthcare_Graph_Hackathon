@@ -1,0 +1,127 @@
+[project]
+name = "hcgraph"
+version = "0.1.0"
+description = "Autonomous Healthcare Graph RAG with multi-agent SRE, observability and red teaming"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "langgraph>=1.2",
+    "langgraph-checkpoint-sqlite",
+    "langchain[mcp]>=1.5",
+    "langchain-core>=1.0",
+    "langchain-anthropic>=1.9",
+    "langchain-text-splitters>=1.2",
+    "fastmcp>=4.0.11",
+    "fastembed>=0.9",
+    "faiss-cpu>=1.16",
+    "networkx>=3.7",
+    "numpy",
+    "tiktoken",
+    "azure-cosmos>=4.17",
+    "azure-storage-blob",
+    "redis>=8.2",
+    "fastapi>=0.165",
+    "uvicorn[standard]",
+    "pydantic>=2",
+    "pydantic-settings",
+    "pyyaml",
+    "httpx",
+    "aiohttp>=3.14.5",
+]
+
+[project.scripts]
+hcgraph = "hcgraph.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "pytest-socket",
+    "hypothesis",
+    "ruff",
+    "mypy",
+    "import-linter",
+    "pip-audit",
+    "pre-commit",
+    "types-PyYAML",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hcgraph"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q --disable-socket --allow-unix-socket"
+markers = [
+    "live: needs the emulators or a real LLM; excluded from make test",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+extend-exclude = ["web", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "S", "ASYNC", "RUF"]
+ignore = [
+    "S101",   # assert is fine in tests and for invariants
+    "RUF012", # pydantic class attributes
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S311"]
+"spikes/**" = ["S", "E501", "B023", "RUF007", "ASYNC110", "SIM105"]
+"scripts/**" = ["S603", "S607"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/hcgraph"]
+strict = true
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["faiss.*", "fastembed.*", "networkx.*", "fastmcp.*", "redis.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+# Architecture contracts, checked by `make arch` (import-linter).
+[tool.importlinter]
+root_package = "hcgraph"
+
+[[tool.importlinter.contracts]]
+name = "Layers: cli > api > graph > agents > retrieval/tools > infrastructure > foundation"
+type = "layers"
+layers = [
+    "hcgraph.cli",
+    "hcgraph.api",
+    "hcgraph.improvement : hcgraph.curation",
+    "hcgraph.graph : hcgraph.pipelines",
+    "hcgraph.agents",
+    "hcgraph.retrieval : hcgraph.tools",
+    "hcgraph.mcp_servers",
+    "hcgraph.cache : hcgraph.storage : hcgraph.llm : hcgraph.audit : hcgraph.security",
+    "hcgraph.versioning",
+    "hcgraph.config : hcgraph.logsetup : hcgraph.prompts",
+    "hcgraph.schemas",
+]
+
+[[tool.importlinter.contracts]]
+name = "Schemas are pure data: no framework or I/O imports"
+type = "forbidden"
+source_modules = ["hcgraph.schemas"]
+forbidden_modules = [
+    "hcgraph.api",
+    "hcgraph.graph",
+    "hcgraph.storage",
+    "hcgraph.llm",
+    "hcgraph.cache",
+    "hcgraph.agents",
+]

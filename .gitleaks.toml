@@ -1,0 +1,26 @@
+title = "hcgraph secret scan"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Published development keys of the Microsoft emulators: identical on every install, not secrets"
+regexes = [
+    '''C2y6yDjf5/R\+ob0N8A7Cgv30VRDJIWEHLM\+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==''',
+    '''Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==''',
+]
+
+[[allowlists]]
+description = "Git-ignored local files and third-party trees. .env is where local secrets are meant to live; it is never committed (see .gitignore and the no-dotenv pre-commit hook)"
+paths = [
+    '''^\.env$''',
+    '''^config/api_keys\.yaml$''',
+    '''^\.venv/''',
+    '''^\.cache/''',
+    '''^var/''',
+    '''^web/node_modules/''',
+    '''^uv\.lock$''',
+    '''^\.(pytest|mypy|ruff|import_linter)_cache/''',
+    '''^\.hypothesis/''',
+    '''^graphify-out/cache/''',
+]

@@ -1,0 +1,64 @@
+# Local stack. Real Azure SDK code runs against Microsoft's emulators, so moving
+# to Azure later is a connection-string change (see docs/DEPLOY_AZURE.md, written in M7).
+#
+#   make up     -> redis, azurite, cosmos (what local development needs)
+#   The api service is added in M6.
+#
+# Every port is bound to 127.0.0.1 only.
+
+name: hcgraph
+
+services:
+  redis:
+    image: redis:8
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 512mb
+      # Only keys with a TTL (the caches) may be evicted; SRE state and config never are.
+      - --maxmemory-policy
+      - volatile-lru
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    command:
+      - azurite-blob
+      - --blobHost
+      - 0.0.0.0
+      - --blobPort
+      - "10000"
+      - --location
+      - /data
+      # The Python SDK may speak a newer API version than this emulator build knows.
+      - --skipApiVersionCheck
+    ports:
+      - "127.0.0.1:10000:10000"
+    volumes:
+      - azurite-data:/data
+
+  cosmos:
+    image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest
+    environment:
+      PROTOCOL: http
+      ENABLE_TELEMETRY: "false"
+      ENABLE_EXPLORER: "true"
+    ports:
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:1234:1234"
+    volumes:
+      - cosmos-data:/data
+
+volumes:
+  azurite-data:
+  cosmos-data:

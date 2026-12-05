@@ -1,0 +1,1403 @@
+{
+  "modules": [
+    {
+      "module": "hcgraph",
+      "path": "src/hcgraph/__init__.py",
+      "lines": 4,
+      "doc": "hcgraph: Autonomous Healthcare Graph RAG platform.",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.agents",
+      "path": "src/hcgraph/agents/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.api",
+      "path": "src/hcgraph/api/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.api.app",
+      "path": "src/hcgraph/api/app.py",
+      "lines": 189,
+      "doc": "FastAPI application factory.",
+      "imports": [
+        "hcgraph",
+        "hcgraph.api.deps",
+        "hcgraph.audit",
+        "hcgraph.config",
+        "hcgraph.llm",
+        "hcgraph.logsetup",
+        "hcgraph.prompts",
+        "hcgraph.schemas",
+        "hcgraph.security",
+        "hcgraph.versioning"
+      ],
+      "classes": [
+        {
+          "name": "InfoResponse",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "HyperparametersResponse",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "WhoAmIResponse",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "build_state(settings)",
+          "doc": ""
+        },
+        {
+          "signature": "create_app(settings)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.api.deps",
+      "path": "src/hcgraph/api/deps.py",
+      "lines": 80,
+      "doc": "Request dependencies: application state, authentication, scope checks, kill switch.",
+      "imports": [
+        "hcgraph.audit",
+        "hcgraph.config",
+        "hcgraph.security"
+      ],
+      "classes": [
+        {
+          "name": "AppState",
+          "bases": [],
+          "doc": "Built once in the app factory and attached to ``app.state.hc``.",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "get_state(request)",
+          "doc": ""
+        },
+        {
+          "signature": "get_principal(state, x_api_key, authorization)",
+          "doc": ""
+        },
+        {
+          "signature": "require(scope)",
+          "doc": "Dependency factory: the caller's role must grant ``scope``. Denials are audited."
+        },
+        {
+          "signature": "not_killed(state)",
+          "doc": "Kill switch: every guarded endpoint answers 503 while it is on."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.audit",
+      "path": "src/hcgraph/audit/__init__.py",
+      "lines": 4,
+      "doc": "",
+      "imports": [
+        "hcgraph.audit.log"
+      ],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.audit.log",
+      "path": "src/hcgraph/audit/log.py",
+      "lines": 130,
+      "doc": "Append-only, hash-chained audit log.",
+      "imports": [
+        "hcgraph.schemas"
+      ],
+      "classes": [
+        {
+          "name": "AuditEntry",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": [
+            "compute_hash(self)"
+          ]
+        },
+        {
+          "name": "ChainVerification",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "AuditLog",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "entries(self)",
+            "append(self, actor, action, target, role, hospital_tenant_id, outcome, detail, versions)",
+            "verify(self)"
+          ]
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.cache",
+      "path": "src/hcgraph/cache/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.cli",
+      "path": "src/hcgraph/cli.py",
+      "lines": 168,
+      "doc": "The ``hcgraph`` command.",
+      "imports": [
+        "hcgraph",
+        "hcgraph.api.app",
+        "hcgraph.audit",
+        "hcgraph.config",
+        "hcgraph.security",
+        "hcgraph.versioning"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "build_parser()",
+          "doc": ""
+        },
+        {
+          "signature": "main(argv)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.config",
+      "path": "src/hcgraph/config.py",
+      "lines": 261,
+      "doc": "Settings, the six-hyperparameter registry, and feature flags.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Settings",
+          "bases": [
+            "BaseSettings"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "HyperparameterSpec",
+          "bases": [
+            "BaseModel"
+          ],
+          "doc": "Registry entry: range, when it applies, and whether a request may override it.",
+          "methods": []
+        },
+        {
+          "name": "Hyperparameters",
+          "bases": [
+            "BaseModel"
+          ],
+          "doc": "Validated values. Ranges here must match ``HYPERPARAMETER_REGISTRY``.",
+          "methods": [
+            "snapshot_id(self)",
+            "with_overrides(self)"
+          ]
+        },
+        {
+          "name": "FeatureFlags",
+          "bases": [
+            "BaseModel"
+          ],
+          "doc": "",
+          "methods": [
+            "enabled(self, name)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "get_settings()",
+          "doc": "Process-wide settings. ``HCGRAPH_ENV_FILE`` picks the dotenv file; empty means none (tests)."
+        },
+        {
+          "signature": "load_hyperparameters(path)",
+          "doc": "Defaults, overlaid with ``config/hyperparameters.yaml`` when present."
+        },
+        {
+          "signature": "load_flags(path)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.curation",
+      "path": "src/hcgraph/curation/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.graph",
+      "path": "src/hcgraph/graph/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.graph.nodes",
+      "path": "src/hcgraph/graph/nodes/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.graph.state",
+      "path": "src/hcgraph/graph/state.py",
+      "lines": 180,
+      "doc": "State of the three LangGraph graphs.",
+      "imports": [
+        "hcgraph.schemas"
+      ],
+      "classes": [
+        {
+          "name": "RetrievedEdge",
+          "bases": [
+            "TypedDict"
+          ],
+          "doc": "An edge kept for the context, with what the reasoning node needs to cite it.",
+          "methods": []
+        },
+        {
+          "name": "QueryState",
+          "bases": [
+            "TypedDict"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "IngestState",
+          "bases": [
+            "TypedDict"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "OpsState",
+          "bases": [
+            "TypedDict"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.improvement",
+      "path": "src/hcgraph/improvement/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.llm",
+      "path": "src/hcgraph/llm/__init__.py",
+      "lines": 20,
+      "doc": "",
+      "imports": [
+        "hcgraph.llm.capabilities",
+        "hcgraph.llm.factory"
+      ],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.llm.capabilities",
+      "path": "src/hcgraph/llm/capabilities.py",
+      "lines": 93,
+      "doc": "What each model accepts. Measured in the M0 spike (docs/DECISIONS.md, spike 5).",
+      "imports": [],
+      "classes": [
+        {
+          "name": "ModelCapabilities",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "capabilities(model)",
+          "doc": ""
+        },
+        {
+          "signature": "applied_temperature(model, requested)",
+          "doc": "The temperature that will actually be sent (``None`` = not sent, provider default)."
+        },
+        {
+          "signature": "estimate_cost_usd(model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens)",
+          "doc": "Cost of one call. ``input_tokens`` is the provider total including cached tokens."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.llm.factory",
+      "path": "src/hcgraph/llm/factory.py",
+      "lines": 68,
+      "doc": "Builds chat models with explicit arguments only.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.llm.capabilities"
+      ],
+      "classes": [
+        {
+          "name": "LlmUnavailableError",
+          "bases": [
+            "RuntimeError"
+          ],
+          "doc": "Raised when a live model is requested but cannot be built (mock mode or no key).",
+          "methods": []
+        },
+        {
+          "name": "BuiltModel",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "build_chat_model(model_id, effort, requested_temperature, max_tokens, timeout_s, settings)",
+          "doc": "Construct a live chat model. Retries are off: the SRE ladder owns failure handling."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.logsetup",
+      "path": "src/hcgraph/logsetup.py",
+      "lines": 98,
+      "doc": "JSON logging with a redaction filter so PHI and secrets never reach logs.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "RedactionFilter",
+          "bases": [
+            "logging.Filter"
+          ],
+          "doc": "",
+          "methods": [
+            "filter(self, record)"
+          ]
+        },
+        {
+          "name": "JsonFormatter",
+          "bases": [
+            "logging.Formatter"
+          ],
+          "doc": "",
+          "methods": [
+            "format(self, record)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "redact(text)",
+          "doc": "Replace secrets and direct identifiers in ``text``."
+        },
+        {
+          "signature": "configure_logging(level, json_output)",
+          "doc": "Install one handler on the root logger. Safe to call more than once."
+        },
+        {
+          "signature": "log(logger, level, msg)",
+          "doc": "Structured log call: ``log(logger, logging.INFO, \"ingest done\", docs=28)``."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.mcp_servers",
+      "path": "src/hcgraph/mcp_servers/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.pipelines",
+      "path": "src/hcgraph/pipelines/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.prompts",
+      "path": "src/hcgraph/prompts.py",
+      "lines": 70,
+      "doc": "Versioned prompt files: ``prompts/<name>.v<N>.md``.",
+      "imports": [
+        "hcgraph.config"
+      ],
+      "classes": [
+        {
+          "name": "Prompt",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "identity(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "load_prompt(name, version, prompts_dir)",
+          "doc": "Load ``name`` at ``version`` (latest when omitted)."
+        },
+        {
+          "signature": "prompt_identities(prompts_dir)",
+          "doc": "Latest identity of every prompt, for the version tuple."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.retrieval",
+      "path": "src/hcgraph/retrieval/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.schemas",
+      "path": "src/hcgraph/schemas/__init__.py",
+      "lines": 110,
+      "doc": "Frozen contracts. Pure data: no I/O and no framework imports (enforced by import-linter).",
+      "imports": [
+        "hcgraph.schemas.answer",
+        "hcgraph.schemas.common",
+        "hcgraph.schemas.kg",
+        "hcgraph.schemas.ops",
+        "hcgraph.schemas.trace"
+      ],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.schemas.answer",
+      "path": "src/hcgraph/schemas/answer.py",
+      "lines": 146,
+      "doc": "Query API contract: request, structured answer, citations and provenance.",
+      "imports": [
+        "hcgraph.schemas.common"
+      ],
+      "classes": [
+        {
+          "name": "AnswerMode",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "CitationKind",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "Citation",
+          "bases": [
+            "Record"
+          ],
+          "doc": "Rendered in answers exactly as ``[Source: Doc_ID | Node/Edge_ID]``.",
+          "methods": [
+            "render(self)"
+          ]
+        },
+        {
+          "name": "EvidenceHop",
+          "bases": [
+            "Record"
+          ],
+          "doc": "One hop of the evidence path shown under an answer.",
+          "methods": []
+        },
+        {
+          "name": "StructuredAnswer",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "ProvenanceRecord",
+          "bases": [
+            "Record"
+          ],
+          "doc": "Everything needed to explain or replay an answer.",
+          "methods": []
+        },
+        {
+          "name": "QueryOverrides",
+          "bases": [
+            "Record"
+          ],
+          "doc": "Per-request hyperparameter overrides; each is range-checked against the registry.",
+          "methods": []
+        },
+        {
+          "name": "RetrievalMode",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "QueryRequest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "TraceEvent",
+          "bases": [
+            "Record"
+          ],
+          "doc": "One step of the request's path through the LangGraph DAG, for the UI.",
+          "methods": []
+        },
+        {
+          "name": "ResponseMetrics",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "QueryResponse",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.schemas.common",
+      "path": "src/hcgraph/schemas/common.py",
+      "lines": 33,
+      "doc": "Base types shared by every stored or transmitted record.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Record",
+          "bases": [
+            "BaseModel"
+          ],
+          "doc": "Base for every contract model: versioned, and unknown fields are rejected.",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "utcnow()",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.schemas.kg",
+      "path": "src/hcgraph/schemas/kg.py",
+      "lines": 187,
+      "doc": "Knowledge-graph records: documents, chunks, triples, entities, edges, communities.",
+      "imports": [
+        "hcgraph.schemas.common"
+      ],
+      "classes": [
+        {
+          "name": "NodeType",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "RelationType",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "DocumentStatus",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "DocumentFormat",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "ChunkKind",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "EmbeddingLevel",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "The three embedding levels of Step 4.",
+          "methods": []
+        },
+        {
+          "name": "DocumentRecord",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "Chunk",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "Triple",
+          "bases": [
+            "Record"
+          ],
+          "doc": "One extracted fact. ``provenance`` is the Chunk_ID, as the case study requires.",
+          "methods": []
+        },
+        {
+          "name": "Entity",
+          "bases": [
+            "Record"
+          ],
+          "doc": "A canonical node, e.g. ``drug:rxnorm:11289`` or ``cond:icd10:N18.3``.",
+          "methods": []
+        },
+        {
+          "name": "Edge",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "Community",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "ComponentVersions",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "IngestManifest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "One per ingest run; stored in Blob next to the graph snapshot.",
+          "methods": []
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.schemas.ops",
+      "path": "src/hcgraph/schemas/ops.py",
+      "lines": 95,
+      "doc": "SRE, incident and RCA records.",
+      "imports": [
+        "hcgraph.schemas.common"
+      ],
+      "classes": [
+        {
+          "name": "BreakerState",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "The degrade ladder: normal -> elevated -> open.",
+          "methods": []
+        },
+        {
+          "name": "AlertType",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "IncidentStatus",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "SreState",
+          "bases": [
+            "Record"
+          ],
+          "doc": "Shared across workers (Redis); read by ``sre_gate`` on every request.",
+          "methods": []
+        },
+        {
+          "name": "HealthSample",
+          "bases": [
+            "Record"
+          ],
+          "doc": "What ``sre_health_check`` computes on each tick.",
+          "methods": []
+        },
+        {
+          "name": "Alert",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "RemediationStep",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "Incident",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.schemas.trace",
+      "path": "src/hcgraph/schemas/trace.py",
+      "lines": 138,
+      "doc": "The per-query telemetry trace written by the Observability agent.",
+      "imports": [
+        "hcgraph.schemas.answer",
+        "hcgraph.schemas.common"
+      ],
+      "classes": [
+        {
+          "name": "StageLatency",
+          "bases": [
+            "Record"
+          ],
+          "doc": "Milliseconds per stage. A stage that did not run stays at 0.",
+          "methods": []
+        },
+        {
+          "name": "McpCall",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "TokenAccounting",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "CacheStats",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "QualityScores",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "SreSnapshot",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "GraphQueryPlan",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "LoopCounts",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "VersionTuple",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "QueryTrace",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.security",
+      "path": "src/hcgraph/security/__init__.py",
+      "lines": 17,
+      "doc": "",
+      "imports": [
+        "hcgraph.security.keys",
+        "hcgraph.security.roles"
+      ],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.security.keys",
+      "path": "src/hcgraph/security/keys.py",
+      "lines": 135,
+      "doc": "API keys: generation, hashed storage, lookup, revocation.",
+      "imports": [
+        "hcgraph.schemas",
+        "hcgraph.security.roles"
+      ],
+      "classes": [
+        {
+          "name": "ApiKeyRecord",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": [
+            "active(self)"
+          ]
+        },
+        {
+          "name": "Principal",
+          "bases": [
+            "Record"
+          ],
+          "doc": "Who is calling, resolved from a key. Passed to every handler.",
+          "methods": []
+        },
+        {
+          "name": "ApiKeyStore",
+          "bases": [],
+          "doc": "File-backed key registry. Small and read-mostly, so it is loaded whole.",
+          "methods": [
+            "reload(self)",
+            "create(self, hospital_tenant_id, role, label, rate_limit_per_minute)",
+            "revoke(self, key_id)",
+            "rotate(self, key_id)",
+            "authenticate(self, presented)",
+            "list(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "hash_key(key)",
+          "doc": ""
+        },
+        {
+          "signature": "generate_key()",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.security.roles",
+      "path": "src/hcgraph/security/roles.py",
+      "lines": 68,
+      "doc": "Roles and scopes carried by API keys.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Role",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "Scope",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "scopes_for(role)",
+          "doc": ""
+        },
+        {
+          "signature": "has_scope(role, scope)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.storage",
+      "path": "src/hcgraph/storage/__init__.py",
+      "lines": 4,
+      "doc": "",
+      "imports": [
+        "hcgraph.storage.protocols"
+      ],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.storage.protocols",
+      "path": "src/hcgraph/storage/protocols.py",
+      "lines": 170,
+      "doc": "Storage contracts. Three implementations satisfy them:",
+      "imports": [
+        "hcgraph.schemas"
+      ],
+      "classes": [
+        {
+          "name": "BlobStore",
+          "bases": [
+            "Protocol"
+          ],
+          "doc": "Raw documents and graph snapshots (Step 6, Azure Blob Storage).",
+          "methods": [
+            "async put(self, container, name, data, metadata)",
+            "async get(self, container, name)",
+            "async exists(self, container, name)",
+            "async list(self, container, prefix)",
+            "async metadata(self, container, name)",
+            "async delete(self, container, name)"
+          ]
+        },
+        {
+          "name": "GraphStore",
+          "bases": [
+            "Protocol"
+          ],
+          "doc": "Adjacency lists and vectors (Step 6, Azure Cosmos DB, partitioned by hospital_tenant_id).",
+          "methods": [
+            "async upsert_documents(self, hospital_tenant_id, documents)",
+            "async upsert_chunks(self, hospital_tenant_id, chunks, vectors)",
+            "async upsert_entities(self, hospital_tenant_id, entities, vectors)",
+            "async upsert_edges(self, hospital_tenant_id, edges)",
+            "async upsert_communities(self, hospital_tenant_id, communities, vectors)",
+            "async write_manifest(self, manifest)",
+            "async get_entity(self, hospital_tenant_id, entity_id)",
+            "async get_chunks(self, hospital_tenant_id, chunk_ids)",
+            "async get_document(self, hospital_tenant_id, doc_id)",
+            "async adjacency(self, hospital_tenant_id, entity_id)",
+            "async vector_search(self, hospital_tenant_id, level, vector, k)",
+            "async all_entities(self, hospital_tenant_id)",
+            "async all_edges(self, hospital_tenant_id)",
+            "async all_chunks(self, hospital_tenant_id)",
+            "async all_communities(self, hospital_tenant_id)",
+            "async all_documents(self, hospital_tenant_id)",
+            "async all_vectors(self, hospital_tenant_id, level)",
+            "async latest_manifest(self)",
+            "async purge_tenant(self, hospital_tenant_id)",
+            "async last_request_charge(self)"
+          ]
+        },
+        {
+          "name": "TelemetryStore",
+          "bases": [
+            "Protocol"
+          ],
+          "doc": "Traces and incidents (queried by mcp-telemetry-store and the dashboards).",
+          "methods": [
+            "async write_traces(self, traces)",
+            "async get_trace(self, trace_id)",
+            "async query_traces(self, hospital_tenant_id, since, until, answer_mode, errors_only, limit)",
+            "async write_incident(self, incident)",
+            "async get_incident(self, incident_id)",
+            "async list_incidents(self, status, limit)"
+          ]
+        },
+        {
+          "name": "CacheBackend",
+          "bases": [
+            "Protocol"
+          ],
+          "doc": "Key-value plus vector lookup (Redis; an in-process fallback implements the same contract).",
+          "methods": [
+            "async get(self, key)",
+            "async set(self, key, value, ttl_s)",
+            "async delete(self, key)",
+            "async incr(self, key, amount, ttl_s)",
+            "async vector_put(self, index, key, vector, fields, ttl_s)",
+            "async vector_search(self, index, vector, filters, k)",
+            "async ping(self)"
+          ]
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.tools",
+      "path": "src/hcgraph/tools/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.versioning",
+      "path": "src/hcgraph/versioning/__init__.py",
+      "lines": 11,
+      "doc": "",
+      "imports": [
+        "hcgraph.versioning.registry"
+      ],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.versioning.registry",
+      "path": "src/hcgraph/versioning/registry.py",
+      "lines": 76,
+      "doc": "The version tuple: everything that can change an answer, in one place.",
+      "imports": [
+        "hcgraph",
+        "hcgraph.config",
+        "hcgraph.prompts",
+        "hcgraph.schemas"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "git_sha()",
+          "doc": "Short commit SHA, or ``unknown`` outside a git checkout (for example in the image)."
+        },
+        {
+          "signature": "version_tuple(model, graph_version, hyperparameters)",
+          "doc": ""
+        },
+        {
+          "signature": "provenance(trace_id, versions)",
+          "doc": ""
+        },
+        {
+          "signature": "cache_namespace(versions, tenant)",
+          "doc": "Prefix for cache keys. A new graph, prompt or model version retires old entries."
+        }
+      ]
+    }
+  ],
+  "import_edges": [
+    [
+      "hcgraph.api.app",
+      "hcgraph"
+    ],
+    [
+      "hcgraph.api.app",
+      "hcgraph.api.deps"
+    ],
+    [
+      "hcgraph.api.app",
+      "hcgraph.audit"
+    ],
+    [
+      "hcgraph.api.app",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.api.app",
+      "hcgraph.llm"
+    ],
+    [
+      "hcgraph.api.app",
+      "hcgraph.logsetup"
+    ],
+    [
+      "hcgraph.api.app",
+      "hcgraph.prompts"
+    ],
+    [
+      "hcgraph.api.app",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.api.app",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.api.app",
+      "hcgraph.versioning"
+    ],
+    [
+      "hcgraph.api.deps",
+      "hcgraph.audit"
+    ],
+    [
+      "hcgraph.api.deps",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.api.deps",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.audit",
+      "hcgraph.audit.log"
+    ],
+    [
+      "hcgraph.audit.log",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.api.app"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.audit"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.versioning"
+    ],
+    [
+      "hcgraph.graph.state",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.llm",
+      "hcgraph.llm.capabilities"
+    ],
+    [
+      "hcgraph.llm",
+      "hcgraph.llm.factory"
+    ],
+    [
+      "hcgraph.llm.factory",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.llm.factory",
+      "hcgraph.llm.capabilities"
+    ],
+    [
+      "hcgraph.prompts",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.schemas",
+      "hcgraph.schemas.answer"
+    ],
+    [
+      "hcgraph.schemas",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.schemas",
+      "hcgraph.schemas.kg"
+    ],
+    [
+      "hcgraph.schemas",
+      "hcgraph.schemas.ops"
+    ],
+    [
+      "hcgraph.schemas",
+      "hcgraph.schemas.trace"
+    ],
+    [
+      "hcgraph.schemas.answer",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.schemas.kg",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.schemas.ops",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.schemas.trace",
+      "hcgraph.schemas.answer"
+    ],
+    [
+      "hcgraph.schemas.trace",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.security",
+      "hcgraph.security.keys"
+    ],
+    [
+      "hcgraph.security",
+      "hcgraph.security.roles"
+    ],
+    [
+      "hcgraph.security.keys",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.security.keys",
+      "hcgraph.security.roles"
+    ],
+    [
+      "hcgraph.storage",
+      "hcgraph.storage.protocols"
+    ],
+    [
+      "hcgraph.storage.protocols",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.versioning",
+      "hcgraph.versioning.registry"
+    ],
+    [
+      "hcgraph.versioning.registry",
+      "hcgraph"
+    ],
+    [
+      "hcgraph.versioning.registry",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.versioning.registry",
+      "hcgraph.prompts"
+    ],
+    [
+      "hcgraph.versioning.registry",
+      "hcgraph.schemas"
+    ]
+  ]
+}

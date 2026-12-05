@@ -1,0 +1,24 @@
+# The six configurable hyperparameters of the case study.
+# Ranges are enforced in src/hcgraph/config.py (Hyperparameters).
+# Per-request overrides are allowed for max_hops, prune_top_k_edges and rrf_k.
+
+# 1. Semantic chunk size and overlap (tokens). Ingest-time: changing these needs a re-ingest.
+chunk_size_tokens: 500
+chunk_overlap_tokens: 50
+
+# 2. Graph traversal hop radius. Range 1-3. The SRE agent throttles it to 1 under load.
+max_hops: 2
+
+# 3. Subgraph pruning: highest-weight edges kept per seed entity.
+prune_top_k_edges: 15
+
+# 4. Hybrid RRF smoothing constant.
+rrf_k: 60
+
+# 5. Temperature. Recorded as requested; Claude Opus 5.5 and Sonnet 5.5 do not accept a
+#    custom value, so traces also record what was applied (see docs/DECISIONS.md).
+synthesis_temperature: 0.0
+extraction_temperature: 0.1
+
+# 6. Semantic cache cosine threshold.
+cache_cosine_threshold: 0.94

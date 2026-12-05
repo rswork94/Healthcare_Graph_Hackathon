@@ -1,0 +1,260 @@
+"""Settings, the six-hyperparameter registry, and feature flags.
+
+Every environment variable is prefixed ``HCGRAPH_`` on purpose: the developer
+shell may export ``ANTHROPIC_BASE_URL`` for other tools, and this application
+must never pick that up implicitly. SDK clients are always constructed with
+explicit arguments taken from ``Settings``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Literal
+
+import yaml
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Published, fixed development credentials of the Microsoft emulators. They are
+# not secrets: every Azurite and Cosmos emulator install uses the same values.
+COSMOS_EMULATOR_KEY = (
+    "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw=="
+)
+AZURITE_CONNECTION_STRING = (
+    "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;"
+    "AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;"
+    "BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;"
+)
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="HCGRAPH_",
+        env_file=str(REPO_ROOT / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    env: Literal["dev", "test", "prod"] = "dev"
+
+    # --- LLM -----------------------------------------------------------------
+    #: Mock mode: no network, deterministic rule-based "LLM". Costs nothing.
+    mock_llm: bool = False
+    anthropic_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("HCGRAPH_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY"),
+    )
+    #: Deliberately NOT aliased to ANTHROPIC_BASE_URL (see module docstring).
+    anthropic_base_url: str = "https://api.anthropic.com"
+    llm_primary_model: str = "claude-opus-5-5"
+    llm_fallback_model: str = "claude-sonnet-5-5"
+    llm_guard_model: str = "claude-sonnet-5-5"
+    llm_effort_synthesis: Literal["low", "medium", "high"] = "low"
+    llm_effort_extraction: Literal["low", "medium", "high"] = "low"
+    llm_max_tokens: int = 1500
+    llm_timeout_s: float = 30.0
+    #: Hard spend cap enforced by the admission bucket.
+    llm_budget_usd_per_hour: float = 5.0
+
+    # --- storage -------------------------------------------------------------
+    #: "local" = files under data/processed (tests, zero Docker);
+    #: "azure" = Azure SDKs against the emulators, or real Azure by changing endpoints.
+    storage_backend: Literal["local", "azure"] = "local"
+    cosmos_endpoint: str = "http://127.0.0.1:8081"
+    cosmos_key: SecretStr = SecretStr(COSMOS_EMULATOR_KEY)
+    cosmos_database: str = "hcgraph"
+    blob_connection_string: SecretStr = SecretStr(AZURITE_CONNECTION_STRING)
+    blob_container_raw: str = "raw-docs"
+    blob_container_snapshots: str = "graph-snapshots"
+    redis_url: str | None = None  # None -> in-process fallback
+
+    # --- embeddings ----------------------------------------------------------
+    embedding_model: str = "BAAI/bge-base-en-v1.5"
+    embedding_dim: int = 768
+    embedding_cache_dir: Path = REPO_ROOT / ".cache" / "fastembed"
+    embedding_threads: int = 4
+
+    # --- API -----------------------------------------------------------------
+    api_host: str = "127.0.0.1"
+    api_port: int = 8100
+    web_origin: str = "http://127.0.0.1:5174"
+    api_keys_file: Path = REPO_ROOT / "config" / "api_keys.yaml"
+    mcp_bearer_token: SecretStr | None = None
+    max_request_bytes: int = 64_000
+
+    # --- paths ---------------------------------------------------------------
+    data_dir: Path = REPO_ROOT / "data"
+    var_dir: Path = REPO_ROOT / "var"
+    prompts_dir: Path = REPO_ROOT / "prompts"
+    hyperparameters_file: Path = REPO_ROOT / "config" / "hyperparameters.yaml"
+    flags_file: Path = REPO_ROOT / "config" / "flags.yaml"
+
+    # --- operations ----------------------------------------------------------
+    #: Kill switch: when true the API answers 503 for every query endpoint.
+    kill_switch: bool = False
+    log_level: str = "INFO"
+    log_json: bool = True
+
+    @model_validator(mode="after")
+    def _live_mode_needs_key(self) -> Settings:
+        if not self.mock_llm and self.env == "prod" and self.anthropic_api_key is None:
+            raise ValueError("HCGRAPH_ANTHROPIC_API_KEY is required when mock_llm is false in prod")
+        return self
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Process-wide settings. ``HCGRAPH_ENV_FILE`` picks the dotenv file; empty means none (tests)."""
+    env_file = os.environ.get("HCGRAPH_ENV_FILE", str(REPO_ROOT / ".env"))
+    return Settings(_env_file=env_file or None)
+
+
+# ----------------------------------------------------------------------------
+# The six hyperparameters of the case study
+# ----------------------------------------------------------------------------
+
+
+class HyperparameterSpec(BaseModel):
+    """Registry entry: range, when it applies, and whether a request may override it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    default: float | int
+    minimum: float | int
+    maximum: float | int
+    applies: Literal["ingest", "query"]
+    per_request: bool = False
+    note: str = ""
+
+
+class Hyperparameters(BaseModel):
+    """Validated values. Ranges here must match ``HYPERPARAMETER_REGISTRY``."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    # 1. chunking
+    chunk_size_tokens: int = Field(default=500, ge=200, le=800)
+    chunk_overlap_tokens: int = Field(default=50, ge=0, le=100)
+    # 2. traversal radius
+    max_hops: int = Field(default=2, ge=1, le=3)
+    # 3. subgraph pruning
+    prune_top_k_edges: int = Field(default=15, ge=5, le=50)
+    # 4. reciprocal rank fusion
+    rrf_k: int = Field(default=60, ge=1, le=200)
+    # 5. temperature (requested; see docs/DECISIONS.md for what Claude applies)
+    synthesis_temperature: float = Field(default=0.0, ge=0.0, le=1.0)
+    extraction_temperature: float = Field(default=0.1, ge=0.0, le=1.0)
+    # 6. semantic cache
+    cache_cosine_threshold: float = Field(default=0.94, ge=0.80, le=0.99)
+
+    # The ranges guarantee overlap (<= 100) is always smaller than the chunk size (>= 200).
+
+    def snapshot_id(self) -> str:
+        """Stable ID of this exact configuration, recorded in every trace."""
+        payload = json.dumps(self.model_dump(), sort_keys=True).encode()
+        return "cfg-" + hashlib.sha256(payload).hexdigest()[:12]
+
+    def with_overrides(self, **overrides: float | int | None) -> Hyperparameters:
+        """Apply per-request overrides. Only registry entries marked ``per_request`` are allowed."""
+        clean = {k: v for k, v in overrides.items() if v is not None}
+        illegal = [k for k in clean if not HYPERPARAMETER_REGISTRY[k].per_request]
+        if illegal:
+            raise ValueError(f"not overridable per request: {', '.join(sorted(illegal))}")
+        return Hyperparameters.model_validate({**self.model_dump(), **clean})
+
+
+def _spec(name: str, applies: Literal["ingest", "query"], per_request: bool, note: str) -> HyperparameterSpec:
+    field = Hyperparameters.model_fields[name]
+    bounds: dict[str, float | int] = {}
+    for meta in field.metadata:
+        for attr in ("ge", "le"):
+            if hasattr(meta, attr):
+                bounds[attr] = getattr(meta, attr)
+    return HyperparameterSpec(
+        name=name,
+        default=field.default,
+        minimum=bounds["ge"],
+        maximum=bounds["le"],
+        applies=applies,
+        per_request=per_request,
+        note=note,
+    )
+
+
+HYPERPARAMETER_REGISTRY: dict[str, HyperparameterSpec] = {
+    s.name: s
+    for s in (
+        _spec("chunk_size_tokens", "ingest", False, "Changing it needs a re-ingest"),
+        _spec("chunk_overlap_tokens", "ingest", False, "Changing it needs a re-ingest"),
+        _spec("max_hops", "query", True, "SRE agent throttles to 1 under load"),
+        _spec("prune_top_k_edges", "query", True, "Per seed entity, by edge weight"),
+        _spec("rrf_k", "query", True, "Rank fusion constant"),
+        _spec("synthesis_temperature", "query", False, "Requested versus applied is logged"),
+        _spec("extraction_temperature", "ingest", False, "Requested versus applied is logged"),
+        _spec("cache_cosine_threshold", "query", False, "Semantic answer cache"),
+    )
+}
+
+
+def _read_yaml(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {}
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(loaded, dict):
+        raise ValueError(f"{path} must contain a mapping")
+    return loaded
+
+
+def load_hyperparameters(path: Path | None = None) -> Hyperparameters:
+    """Defaults, overlaid with ``config/hyperparameters.yaml`` when present."""
+    target = path or get_settings().hyperparameters_file
+    return Hyperparameters.model_validate(_read_yaml(target))
+
+
+# ----------------------------------------------------------------------------
+# Feature flags (every Tier 2 feature sits behind one)
+# ----------------------------------------------------------------------------
+
+DEFAULT_FLAGS: dict[str, bool] = {
+    # Tier 1 retrieval options, switched by the M4 ablation
+    "lexical_rank": True,
+    "path_retrieval": True,
+    "global_mode": True,
+    # Tier 2 (M8-M11); off until their milestone lands
+    "answer_streaming": False,
+    "feedback": False,
+    "shadow_challenger": False,
+    "graph_promotion": False,
+    "as_of_queries": False,
+    "curation": False,
+    "ask_the_graph": False,
+    "chaos": False,
+    "prometheus_metrics": False,
+}
+
+
+class FeatureFlags(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    values: dict[str, bool] = Field(default_factory=lambda: dict(DEFAULT_FLAGS))
+
+    def enabled(self, name: str) -> bool:
+        if name not in DEFAULT_FLAGS:
+            raise KeyError(f"unknown feature flag: {name}")
+        return self.values.get(name, DEFAULT_FLAGS[name])
+
+
+def load_flags(path: Path | None = None) -> FeatureFlags:
+    target = path or get_settings().flags_file
+    overrides = _read_yaml(target)
+    unknown = set(overrides) - set(DEFAULT_FLAGS)
+    if unknown:
+        raise ValueError(f"unknown feature flags in {target}: {', '.join(sorted(unknown))}")
+    return FeatureFlags(values={**DEFAULT_FLAGS, **{k: bool(v) for k, v in overrides.items()}})

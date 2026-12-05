@@ -1,0 +1,84 @@
+{
+  "langgraph_version": "see uv.lock",
+  "cycle": {
+    "hops": 2,
+    "visited": [
+      "retrieve@1",
+      "sufficiency_check",
+      "retrieve@2",
+      "sufficiency_check",
+      "reason"
+    ],
+    "looped": true
+  },
+  "streaming": {
+    "events": [
+      "custom:event",
+      "updates:retrieve",
+      "updates:sufficiency_check",
+      "custom:event",
+      "updates:retrieve",
+      "updates:sufficiency_check",
+      "updates:reason"
+    ],
+    "has_custom": true
+  },
+  "interrupt": {
+    "paused": true,
+    "payload": {
+      "question": "Flush the answer cache?",
+      "action": "flush_cache"
+    },
+    "approved_after_resume": true,
+    "checkpoints_in_history": 8,
+    "history_next_nodes": [
+      [
+        "__start__"
+      ],
+      [
+        "retrieve"
+      ],
+      [
+        "sufficiency_check"
+      ],
+      [
+        "retrieve"
+      ],
+      [
+        "sufficiency_check"
+      ],
+      [
+        "reason"
+      ],
+      [
+        "approval"
+      ],
+      []
+    ]
+  },
+  "sqlite_checkpointer": {
+    "ok": true,
+    "file_bytes": 4096
+  },
+  "subgraph": {
+    "report": "evidence for latency_spike -> report written"
+  },
+  "mermaid_available": true,
+  "overhead_12_nodes": {
+    "no_checkpointer": {
+      "n": 200,
+      "p50_ms": 2.184,
+      "p95_ms": 2.412,
+      "max_ms": 2.526,
+      "mean_ms": 2.216
+    },
+    "in_memory_checkpointer": {
+      "n": 200,
+      "p50_ms": 2.723,
+      "p95_ms": 2.969,
+      "max_ms": 23.507,
+      "mean_ms": 2.853
+    }
+  },
+  "node_timeout": "enforced: NodeTimeoutError"
+}

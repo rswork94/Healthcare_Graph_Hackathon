@@ -1,0 +1,59 @@
+{
+  "model": "BAAI/bge-base-en-v1.5",
+  "load_s": 0.46,
+  "artifact": {
+    "sources": {
+      "hf": "Qdrant/bge-base-en-v1.5-onnx-Q",
+      "url": null,
+      "_deprecated_tar_struct": true
+    },
+    "model_file": "model_optimized.onnx",
+    "size_in_GB": 0.21,
+    "dim": 768
+  },
+  "dim": 768,
+  "norms_min_max": [
+    1.0,
+    1.0
+  ],
+  "query_embed_differs_from_passage_embed": false,
+  "top_passage_for_query": "Clarithromycin is a strong CYP3A4 inhibitor and raises simva",
+  "top_similarity": 0.7879,
+  "single_query_latency": {
+    "n": 50,
+    "p50_ms": 12.855,
+    "p95_ms": 14.014,
+    "max_ms": 14.277,
+    "mean_ms": 12.916
+  },
+  "batch_128_passages_ms": 3497.9,
+  "passages_per_second": 36.6,
+  "token_counts": {
+    "tiktoken_cl100k": 696,
+    "bge_wordpiece_truncated": 512,
+    "bge_wordpiece_untruncated_copy": 680,
+    "tokenizer_truncation": "{'max_length': 512, 'stride': 0, 'strategy': 'longest_first', 'direction': 'right'}",
+    "model_tokenizer_still_truncates": true
+  },
+  "faiss_hnsw": {
+    "version": "1.16.1",
+    "vectors": 5000,
+    "build_ms": 2442.9,
+    "recall_at_10_vs_exact_ef256": 0.9965,
+    "recall_at_10_by_efSearch_random_vectors": {
+      "64": 0.85,
+      "256": 0.9965,
+      "1024": 1.0
+    },
+    "search_latency": {
+      "n": 200,
+      "p50_ms": 0.8,
+      "p95_ms": 1.017,
+      "max_ms": 1.211,
+      "mean_ms": 0.809
+    },
+    "ids_preserved": true,
+    "persist_roundtrip_ok": true,
+    "index_file_mb": 16.76
+  }
+}

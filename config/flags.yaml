@@ -1,0 +1,3 @@
+# Feature flag overrides. Defaults live in src/hcgraph/config.py (DEFAULT_FLAGS);
+# list only what differs. Unknown names are rejected at start-up.
+{}
