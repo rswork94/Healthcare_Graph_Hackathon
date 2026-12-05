@@ -62,8 +62,12 @@ def test_query_answers_with_citations_and_records_a_trace(app: FastAPI, client: 
     # Another tenant's auditor cannot open it.
     other = key(app, Role.AUDITOR, "hosp_beta")
     assert client.get(f"{API_PREFIX}/traces/{body['trace_id']}", headers=other).status_code == 404
+    # M8: the replay is answered afresh from the trace's pinned versions (never from the cache)
+    # and rebuilds the identical context and prompt.
     replayed = client.post(f"{API_PREFIX}/replay/{body['trace_id']}", headers=operator).json()
-    assert replayed["replay"]["answer_mode"] == "cache_exact" and replayed["same_citations"] is True
+    assert replayed["replay"]["answer_mode"] == "llm_primary" and replayed["same_citations"] is True
+    assert replayed["same_context"] is True and replayed["same_prompt"] is True, replayed["notes"]
+    assert replayed["pinned"]["graph_version"] == body["provenance"]["graph_version"]
 
 
 def test_bad_overrides_are_rejected(app: FastAPI, client: TestClient) -> None:
@@ -168,9 +172,20 @@ def test_config_and_flags_are_validated_and_audited(app: FastAPI, client: TestCl
 
 def test_demo_keys_work_from_this_machine(client: TestClient) -> None:
     keys = client.get(f"{API_PREFIX}/demo/keys").json()["keys"]
-    assert set(keys) == {"alpha_viewer", "alpha_operator", "alpha_admin", "beta_viewer"}
+    assert set(keys) == {
+        "alpha_viewer",
+        "alpha_operator",
+        "alpha_admin",
+        "alpha_curator",
+        "alpha_auditor",
+        "beta_viewer",
+    }
     who = client.get(f"{API_PREFIX}/whoami", headers={"X-API-Key": keys["beta_viewer"]}).json()
     assert who["hospital_tenant_id"] == "hosp_beta"
+    curator = client.get(f"{API_PREFIX}/whoami", headers={"X-API-Key": keys["alpha_curator"]}).json()
+    auditor = client.get(f"{API_PREFIX}/whoami", headers={"X-API-Key": keys["alpha_auditor"]}).json()
+    assert curator["role"] == "curator" and "curation:write" in curator["scopes"]
+    assert auditor["role"] == "auditor" and "audit:read" in auditor["scopes"]
 
 
 def _rpc(

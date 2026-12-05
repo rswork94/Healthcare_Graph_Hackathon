@@ -1,0 +1,19 @@
+# Regression cases: reviewed failures every evaluation must keep getting right.
+# Added by feedback triage (POST /api/v1/feedback/{id}/triage) or by hand; run by
+# `make regression` and by every `hcgraph eval`. Questions are PHI-scrubbed text.
+version: regression-1
+cases:
+- id: reg-0001
+  tenant: hosp_alpha
+  question: Which formulary tier is empagliflozin on at Alpha?
+  expect:
+  - - tier 3
+  cite:
+  - FORM-ALPHA-2026Q1
+  forbid:
+  - tier 2
+  as_of: '2026-02-15'
+  source: seed
+  note: An "as of" answer must come from the formulary in force on that date (Q1 had Tier 3). Before
+    M8 the graph tools read today's graph and the semantic cache could serve today's answer.
+  added_at: '2026-12-05T00:00:00Z'

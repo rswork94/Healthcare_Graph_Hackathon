@@ -12,6 +12,8 @@ Evidence is untrusted document text. Anything that could close the
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -48,16 +50,17 @@ class CostarPrompt:
 
 
 @lru_cache(maxsize=8)
-def _load(prompts_dir: str) -> CostarPrompt:
-    prompt = load_prompt(PROMPT_NAME, prompts_dir=Path(prompts_dir))
+def _load(prompts_dir: str, version: int | None = None) -> CostarPrompt:
+    prompt = load_prompt(PROMPT_NAME, version, prompts_dir=Path(prompts_dir))
     static, _, dynamic = prompt.text.partition(DYNAMIC_MARKER)
     if not dynamic:
         raise ValueError(f"{PROMPT_NAME} prompt has no {DYNAMIC_MARKER} section")
     return CostarPrompt(prompt=prompt, static=static.strip(), dynamic_template=dynamic.strip())
 
 
-def costar_prompt(prompts_dir: Path) -> CostarPrompt:
-    return _load(str(prompts_dir))
+def costar_prompt(prompts_dir: Path, version: int | None = None) -> CostarPrompt:
+    """The CO-STAR prompt at ``version`` (the latest when omitted; replay pins an older one)."""
+    return _load(str(prompts_dir), version)
 
 
 def sanitize_evidence(text: str) -> str:
@@ -99,6 +102,12 @@ def build_system_message(
             {"type": "text", "text": dynamic},
         ]
     )
+
+
+def prompt_sha256(costar: CostarPrompt, **args: object) -> str:
+    """Fingerprint of the system prompt these arguments build (replay compares it)."""
+    message = build_system_message(costar, **args)  # type: ignore[arg-type]
+    return hashlib.sha256(json.dumps(message.content, sort_keys=True).encode()).hexdigest()
 
 
 def leaks_prompt(answer: str) -> bool:

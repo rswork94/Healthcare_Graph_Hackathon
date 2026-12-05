@@ -1,3 +1,9 @@
 # Feature flag overrides. Defaults live in src/hcgraph/config.py (DEFAULT_FLAGS);
 # list only what differs. Unknown names are rejected at start-up.
-{}
+
+# M8 and M9 have landed: graph promotion behind the evaluation gate, "as of" questions,
+# answer feedback with triage, and curator overrides. Switch any of them off here.
+feedback: true
+graph_promotion: true
+as_of_queries: true
+curation: true

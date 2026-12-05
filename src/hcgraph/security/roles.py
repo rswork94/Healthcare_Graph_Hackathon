@@ -35,6 +35,8 @@ class Scope(StrEnum):
     KEYS_MANAGE = "keys:manage"
     TENANTS_MANAGE = "tenants:manage"
     MCP = "mcp"
+    #: Move a tenant's active graph version (promote or roll back). Admin only.
+    GRAPH_PROMOTE = "graph:promote"
 
 
 _BASE = frozenset({Scope.QUERY, Scope.GRAPH_READ, Scope.FEEDBACK_WRITE, Scope.CONFIG_READ})

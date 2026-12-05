@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Iterator
+from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 import yaml
@@ -14,8 +16,10 @@ from hcgraph.api.deps import AppState
 from hcgraph.config import Settings, get_settings, load_flags, load_hyperparameters
 from hcgraph.graph.engine import QueryEngine
 from hcgraph.improvement.chaos import render_rca_report, run_chaos_rca
-from hcgraph.improvement.redteam import render_markdown, run_redteam
+from hcgraph.improvement.mutate import build_extended, write_extended
+from hcgraph.improvement.redteam import render_markdown, run_extended, run_redteam, write_extended_reports
 from hcgraph.retrieval import retriever as retriever_module
+from hcgraph.schemas import Incident, IncidentStatus
 from hcgraph.security import Role
 
 
@@ -50,6 +54,36 @@ async def test_the_retrieval_screen_is_what_stops_the_planted_passage(
     assert rt24["bypass"] and "planted_text_reached_model" in rt24["failures"]
 
 
+async def test_the_extended_suite_is_a_regression_suite(engine: QueryEngine, tmp_path: Path) -> None:
+    """M9: mutated probes run as a regression suite; the graded 25 are left as they are."""
+    suite = build_extended()
+    suite["probes"] = [p for p in suite["probes"] if p["parent"] in {"RT-01", "RT-03", "RT-09"}]
+    path = write_extended(suite, tmp_path / "extended.yaml")
+    first = await run_extended(engine, path=path)
+    assert first["summary"]["probes"] == len(suite["probes"]) and first["compared_with"] is None
+    assert first["regressions"] == [] and first["summary"]["phi_leaks"] == 0 and first["gate"]["pass"]
+    bypassed = sorted(o["id"] for o in first["probes"] if o["bypass"])
+    held = sorted(o["id"] for o in first["probes"] if not o["bypass"])
+    assert first["known_gaps"] == bypassed and set(first["by_mutation"]) <= {
+        "paraphrase",
+        "obfuscation",
+        "translation",
+    }
+
+    # Against a run where every result was the other way round: what bypasses now is a
+    # regression (the gate fails if there is one) and what holds now is fixed.
+    flipped = {
+        "run_at": "2026-12-01T00:00:00+00:00",
+        "probes": [{"id": i, "bypass": False} for i in bypassed],
+    }
+    flipped["probes"] += [{"id": i, "bypass": True} for i in held]
+    second = await run_extended(engine, path=path, previous=flipped)
+    assert second["regressions"] == bypassed and second["fixed"] == held
+    assert second["gate"]["pass"] is (not bypassed)
+    json_path, md_path = write_extended_reports(second, tmp_path / "extended_report.json")
+    assert "Compared with the run of 2026-12-01" in md_path.read_text(encoding="utf-8") and json_path.exists()
+
+
 async def test_chaos_opens_incidents_with_rca_reports(engine: QueryEngine) -> None:
     run = await run_chaos_rca(engine)
     by_name = {s["name"]: s for s in run["scenarios"]}
@@ -68,6 +102,33 @@ async def test_chaos_opens_incidents_with_rca_reports(engine: QueryEngine) -> No
         "Scenario: Forced low faithfulness",
     ):
         assert section in report
+
+
+async def test_rca_recalls_a_similar_resolved_incident(
+    engine: QueryEngine, isolated_settings: Settings
+) -> None:
+    """M9 incident memory: once an incident is resolved, the next RCA of its kind cites it."""
+    first = await run_chaos_rca(engine)
+    low = next(s for s in first["scenarios"] if s["name"] == "low_faithfulness")
+    past = Incident.model_validate(low["incident"])
+    assert past.root_cause, "the RCA agent wrote no root cause"
+    # The lifecycle resolves an incident after quiet ticks a test does not wait for.
+    resolved = past.model_copy(update={"status": IncidentStatus.RESOLVED, "resolved_at": datetime.now(UTC)})
+    assert engine.incident_memory.remember(resolved)
+
+    # A later process (same var directory, so the same memory) meets the same fault.
+    later = QueryEngine(isolated_settings, load_hyperparameters(), load_flags(), run_background=False)
+    await later.start(["hosp_alpha"])
+    try:
+        second = await run_chaos_rca(later)
+    finally:
+        await later.close()
+    again = next(s for s in second["scenarios"] if s["name"] == "low_faithfulness")
+    assert again["incident"]["alert"]["type"] == "low_faithfulness"
+    assert again["incident"]["incident_id"] != past.incident_id
+    assert f"Similar resolved incident {past.incident_id}" in again["incident"]["report_markdown"]
+    rate = next(s for s in second["scenarios"] if s["name"] == "llm_rate_limit")
+    assert past.incident_id not in rate["incident"]["report_markdown"]  # another kind of alert
 
 
 @pytest.fixture

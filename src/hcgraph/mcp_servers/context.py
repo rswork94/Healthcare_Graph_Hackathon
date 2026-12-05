@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextvars
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from datetime import date
 from typing import Any
 
 from fastmcp.server.auth import AccessToken, TokenVerifier
@@ -20,6 +21,8 @@ from fastmcp.server.dependencies import get_access_token
 from hcgraph.security import Principal, Scope, has_scope
 
 _TENANT: contextvars.ContextVar[str | None] = contextvars.ContextVar("hcgraph_mcp_tenant", default=None)
+#: The "as of" date of the request being answered. Graph tools read the graph as it stood then.
+_AS_OF: contextvars.ContextVar[date | None] = contextvars.ContextVar("hcgraph_mcp_as_of", default=None)
 
 MCP_SCOPE = "mcp"
 
@@ -36,6 +39,21 @@ def tenant_scope(hospital_tenant_id: str) -> Iterator[None]:
         yield
     finally:
         _TENANT.reset(token)
+
+
+@contextmanager
+def as_of_scope(as_of: date | None) -> Iterator[None]:
+    """Run in-process MCP calls against the graph as it stood on ``as_of`` (``None``: today)."""
+    token = _AS_OF.set(as_of)
+    try:
+        yield
+    finally:
+        _AS_OF.reset(token)
+
+
+def current_as_of() -> date | None:
+    """The request's "as of" date. Over HTTP there is none: tools read today's graph."""
+    return _AS_OF.get()
 
 
 def set_tenant(hospital_tenant_id: str | None) -> contextvars.Token[str | None]:

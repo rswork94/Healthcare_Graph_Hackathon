@@ -87,6 +87,9 @@ def build_ops_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, An
             if changed:
                 await rt.telemetry.write_incident(incident)
                 rt.add_event("incident", f"{incident.incident_id} {incident.status.value}")
+                if incident.status is IncidentStatus.RESOLVED:
+                    # Incident learning (M9): a resolved incident becomes memory later RCAs retrieve.
+                    rt.incident_memory.remember(incident)
         return {}
 
     async def open_incident(state: OpsState) -> dict[str, Any]:
@@ -128,7 +131,8 @@ def build_ops_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, An
     async def correlate(state: OpsState) -> dict[str, Any]:
         incident = state["incident"]
         assert incident is not None
-        return {"correlations": rca.correlate(incident.alert, _evidence(state["evidence"]))}
+        findings = rca.correlate(incident.alert, _evidence(state["evidence"]))
+        return {"correlations": [*findings, *rt.incident_memory.findings(incident.alert)]}
 
     async def hypothesize(state: OpsState) -> dict[str, Any]:
         incident = state["incident"]

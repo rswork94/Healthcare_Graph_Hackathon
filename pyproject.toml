@@ -113,6 +113,7 @@ name = "Layers: cli > api > graph > agents > retrieval/tools > infrastructure > 
 type = "layers"
 layers = [
     "hcgraph.cli",
+    "hcgraph.lifecycle_cli",
     "hcgraph.api",
     "hcgraph.improvement : hcgraph.curation",
     "hcgraph.graph : hcgraph.pipelines",

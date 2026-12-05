@@ -6,7 +6,7 @@ PHI-scrubbed text and a hash.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import Field
 
@@ -109,6 +109,22 @@ class VersionTuple(Record):
     guard_rules: str = ""
 
 
+class TraceFingerprint(Record):
+    """What a replay must rebuild identically: hashes and prompt arguments, never query text.
+
+    ``prompt_sha256`` is the hash of the first system prompt of the request (the CO-STAR
+    template filled with ``prompt_args`` and the retrieved context as evidence).
+    Added in M8; traces written before it have no fingerprint.
+    """
+
+    as_of: date | None = None
+    graph_version: str = ""
+    costar: str = ""
+    context_sha256: str | None = None
+    prompt_sha256: str | None = None
+    prompt_args: dict[str, str | int] = Field(default_factory=dict)
+
+
 class QueryTrace(Record):
     trace_id: str
     timestamp: datetime = Field(default_factory=utcnow)
@@ -138,3 +154,4 @@ class QueryTrace(Record):
     plan: GraphQueryPlan = Field(default_factory=GraphQueryPlan)
     loops: LoopCounts = Field(default_factory=LoopCounts)
     errors: list[str] = Field(default_factory=list)
+    fingerprint: TraceFingerprint | None = None
