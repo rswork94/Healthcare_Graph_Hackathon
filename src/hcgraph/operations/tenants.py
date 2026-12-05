@@ -121,7 +121,10 @@ def create_tenant(
         action="tenant.created",
         target=tenant,
         hospital_tenant_id=tenant,
-        detail={"roles": list(roles), "budget_usd_per_day": budget_usd_per_day},
+        detail={
+            "roles": ",".join(roles),
+            "budget_usd_per_day": "default" if budget_usd_per_day is None else budget_usd_per_day,
+        },
     )
     return {"tenant": record.model_dump(mode="json"), "keys": keys}
 
@@ -237,6 +240,12 @@ def purge_tenant(
         action="tenant.purged",
         target=tenant,
         hospital_tenant_id=tenant,
-        detail={k: v for k, v in report.items() if k != "tenant"},
+        detail={  # audit details are scalars
+            "keys_revoked": report["keys_revoked"],
+            "partitions_deleted": ",".join(removed),
+            "trace_rows_deleted": trace_rows,
+            "feedback_rows_deleted": report["feedback_rows_deleted"],
+            "exported": bool(report.get("export")),
+        },
     )
     return report

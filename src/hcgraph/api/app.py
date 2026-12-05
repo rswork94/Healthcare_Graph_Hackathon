@@ -18,11 +18,12 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+from collections import deque
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -85,8 +86,12 @@ logger = logging.getLogger(__name__)
 class BodySizeLimit:
     """Refuse request bodies over ``max_bytes`` (413), whether or not Content-Length is sent.
 
-    A declared length over the limit is refused before the body is read; a chunked
-    body is counted as it streams and refused once it passes the limit.
+    A declared length over the limit is refused before the body is read (the server
+    never delivers more than the declared length). A body without a length (chunked)
+    is read here first, counted, and refused as soon as it passes the limit; under
+    the limit it is replayed to the app. Bodies are small (64 KB by default), so
+    buffering them costs nothing, and nothing is raised through the middleware stack
+    (an exception from ``receive`` would surface as a 400 from the body parser).
     """
 
     def __init__(self, app: Any, max_bytes: int) -> None:
@@ -98,33 +103,35 @@ class BodySizeLimit:
             await self.app(scope, receive, send)
             return
         declared = dict(scope.get("headers") or []).get(b"content-length")
-        if declared is not None and (not declared.isdigit() or int(declared) > self.max_bytes):
-            await self._reject(send)
+        if declared is not None:
+            if not declared.isdigit() or int(declared) > self.max_bytes:
+                await self._reject(send)
+                return
+            await self.app(scope, receive, send)
             return
+        if scope.get("method") in {"GET", "HEAD", "OPTIONS"}:
+            await self.app(scope, receive, send)
+            return
+        buffered: deque[Any] = deque()
         received = 0
-        started = False
-
-        async def limited_receive() -> Any:
-            nonlocal received
+        while True:
             message = await receive()
-            if message["type"] == "http.request":
-                received += len(message.get("body", b""))
-                if received > self.max_bytes:
-                    raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "request body too large")
-            return message
+            buffered.append(message)
+            if message["type"] != "http.request":
+                break  # the client went away; the app sees the disconnect
+            received += len(message.get("body", b""))
+            if received > self.max_bytes:
+                await self._reject(send)
+                return
+            if not message.get("more_body", False):
+                break
 
-        async def tracking_send(message: Any) -> None:
-            nonlocal started
-            if message["type"] == "http.response.start":
-                started = True
-            await send(message)
+        async def replay() -> Any:
+            if buffered:
+                return buffered.popleft()
+            return await receive()
 
-        try:
-            await self.app(scope, limited_receive, tracking_send)
-        except HTTPException as exc:
-            if exc.status_code != status.HTTP_413_CONTENT_TOO_LARGE or started:
-                raise
-            await self._reject(send)
+        await self.app(scope, replay, send)
 
     @staticmethod
     async def _reject(send: Any) -> None:

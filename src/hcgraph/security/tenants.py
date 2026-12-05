@@ -91,6 +91,7 @@ class TenantRegistry:
     ) -> TenantRecord:
         if hospital_tenant_id == SHARED_TENANT:
             raise ValueError("'shared' is the shared library, not a hospital tenant")
+        self.refresh()  # never overwrite a tenant another process added
         existing = self._records.get(hospital_tenant_id)
         if existing is not None and existing.status == "active":
             raise ValueError(f"tenant {hospital_tenant_id} already exists")
@@ -106,6 +107,7 @@ class TenantRegistry:
         return record
 
     def update(self, hospital_tenant_id: str, **changes: object) -> TenantRecord:
+        self.refresh()
         current = self._records.get(hospital_tenant_id) or TenantRecord(hospital_tenant_id=hospital_tenant_id)
         record = TenantRecord.model_validate({**current.model_dump(), **changes})
         self._records[hospital_tenant_id] = record

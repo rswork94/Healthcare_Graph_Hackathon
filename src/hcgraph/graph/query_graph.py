@@ -828,7 +828,12 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         return update
 
     async def _after(delay_ms: int, call: Awaitable[Any]) -> Any:
-        await asyncio.sleep(delay_ms / 1000)
+        try:
+            await asyncio.sleep(delay_ms / 1000)
+        except asyncio.CancelledError:
+            if asyncio.iscoroutine(call):
+                call.close()  # cancelled before the call started: it never runs
+            raise
         return await call
 
     # --- tools --------------------------------------------------------------------

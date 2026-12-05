@@ -281,8 +281,7 @@ class McpHub:
                     snapshot, args["source_id"], args["target_id"], args.get("max_length", 4)
                 )
             if tool == "get_entity":
-                view = graph_service.entity_view(snapshot, args["entity_id"])
-                return {"found": view is not None, **(view or {})}
+                return graph_service.get_entity(snapshot, args["entity_id"])
         if server == TELEMETRY:
             if tool == "query_metrics":
                 return telemetry_store.query_metrics(

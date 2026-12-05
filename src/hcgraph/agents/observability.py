@@ -64,6 +64,7 @@ class ObservabilityAgent:
         self.in_flight = 0
         self._random = random.Random(5)  # noqa: S311 - sampling, not security
         self._task: asyncio.Task[None] | None = None
+        self._writing = False
 
     def record(
         self, trace: QueryTrace, response: QueryResponse | None = None, extra: dict[str, Any] | None = None
@@ -157,10 +158,13 @@ class ObservabilityAgent:
             batch = [await self.queue.get()]
             while not self.queue.empty() and len(batch) < 500:
                 batch.append(self.queue.get_nowait())
+            self._writing = True
             try:
                 await self.write(batch)
             except Exception as exc:
                 log(logger, logging.ERROR, "trace write failed", error=type(exc).__name__, traces=len(batch))
+            finally:
+                self._writing = False
 
     def start(self) -> None:
         if self._task is None:
@@ -168,7 +172,8 @@ class ObservabilityAgent:
 
     async def flush(self, timeout_s: float = 5.0) -> None:
         deadline = asyncio.get_running_loop().time() + timeout_s
-        while not self.queue.empty() and asyncio.get_running_loop().time() < deadline:  # noqa: ASYNC110
+        # Until the queue is empty and the batch being written (or spooled) is done.
+        while (not self.queue.empty() or self._writing) and asyncio.get_running_loop().time() < deadline:  # noqa: ASYNC110
             await asyncio.sleep(0.02)
         if self._task is None and not self.queue.empty():
             batch = []

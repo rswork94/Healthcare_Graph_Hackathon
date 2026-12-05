@@ -180,12 +180,7 @@ class GraphService:
     async def get_entity(self, tenant: str, entity_id: str) -> dict[str, Any]:
         if await self._use_store():
             self._store_ok()
-        snapshot = await self._snapshot(tenant)
-        view = graph_service.entity_view(snapshot, entity_id)
-        if view is None:
-            return {"found": False, "entity_id": entity_id[:120]}
-        top = [graph_service.edge_view(snapshot, e, 1) for e in snapshot.neighbors(entity_id)[:10]]
-        return {"found": True, **view, "top_edges": top}
+        return graph_service.get_entity(await self._snapshot(tenant), entity_id)
 
     async def find_paths(
         self, tenant: str, source_id: str, target_id: str, max_length: int

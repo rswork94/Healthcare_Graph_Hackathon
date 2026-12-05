@@ -117,6 +117,7 @@ class ApiKeyStore:
         priority: Literal["interactive", "evaluation", "batch"] = "interactive",
     ) -> tuple[str, ApiKeyRecord]:
         """Returns ``(plaintext key, record)``. The plaintext is not stored anywhere."""
+        self.refresh()  # never overwrite a key another process added
         key = generate_key()
         record = ApiKeyRecord(
             key_id="key_" + secrets.token_hex(6),
@@ -132,6 +133,7 @@ class ApiKeyStore:
         return key, record
 
     def revoke(self, key_id: str) -> ApiKeyRecord:
+        self.refresh()
         record = self._records[key_id]
         record.revoked_at = utcnow()
         self._save()
