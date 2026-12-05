@@ -34,6 +34,7 @@ import {
   Tabs,
   Toggle,
 } from "../components/ui";
+import { TenantsAndLimits } from "../components/ops/Reliability";
 import { downloadBlob, downloadText } from "../lib/download";
 import { formatAgo, formatDateTime, formatInt, formatScore, humanize, isNum, middleTruncate } from "../lib/format";
 import { buildHash, navigate, useRoute } from "../lib/router";
@@ -41,7 +42,7 @@ import { useSession } from "../state/session";
 import { toast } from "../state/store";
 import { useApi } from "../state/useApi";
 
-type TabId = "feedback" | "curation" | "versions" | "hyper" | "flags" | "history" | "audit" | "reports";
+type TabId = "feedback" | "curation" | "versions" | "hyper" | "flags" | "history" | "audit" | "reports" | "tenants";
 
 const TABS: { value: TabId; label: string; icon: IconName }[] = [
   { value: "feedback", label: "Feedback", icon: "thumbUp" },
@@ -52,6 +53,7 @@ const TABS: { value: TabId; label: string; icon: IconName }[] = [
   { value: "history", label: "Config history", icon: "history" },
   { value: "audit", label: "Audit log", icon: "lock" },
   { value: "reports", label: "Gap and drift", icon: "file" },
+  { value: "tenants", label: "Tenants and limits", icon: "user" },
 ];
 
 export default function Admin() {
@@ -63,7 +65,7 @@ export default function Admin() {
       <PageHeader
         title="Curation and admin"
         icon="sliders"
-        description="Close the loop: triage feedback, review low-confidence triples, promote or roll back graph versions, tune settings, and audit every change."
+        description="Close the loop: triage feedback, review low-confidence triples, promote or roll back graph versions, tune settings, watch tenant budgets and limits, and audit every change."
       />
       <Card>
         <div className="px-2 pt-1" data-tour="admin-tabs">
@@ -78,6 +80,7 @@ export default function Admin() {
           {tab === "history" ? <HistoryTab /> : null}
           {tab === "audit" ? <AuditTab /> : null}
           {tab === "reports" ? <ReportsTab /> : null}
+          {tab === "tenants" ? <TenantsAndLimits /> : null}
         </div>
       </Card>
     </div>

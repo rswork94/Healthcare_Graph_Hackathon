@@ -1,4 +1,7 @@
-/** Screen 4: KPIs against targets, live telemetry, the SRE ladder, incidents with RCA, and chaos drills. */
+/**
+ * Screen 4: KPIs against targets, live telemetry, dependency breakers and SLO burn rates, the SRE ladder,
+ * incidents with RCA and their lifecycle, remediation that needs approval, and chaos drills.
+ */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { describeError } from "../api/client";
 import { api } from "../api/endpoints";
@@ -6,6 +9,7 @@ import type { FaultKind, Incident, Kpis, SreDescribe, TelemetryPoint, TelemetryS
 import { axisStyle, EChart, usePalette, type ChartPalette, type EChartOption } from "../components/EChart";
 import { Icon, type IconName } from "../components/Icon";
 import { Markdown } from "../components/Markdown";
+import { DependencyBoard, IncidentLifecyclePanel, Remediations, SloBoard } from "../components/ops/Reliability";
 import {
   Badge,
   Button,
@@ -51,7 +55,7 @@ export default function Operations() {
     <PageHeader
       title="Operations"
       icon="activity"
-      description="Case-study KPIs against their targets, live telemetry, the SRE degrade ladder, incidents with root-cause reports, and chaos drills."
+      description="Case-study KPIs against their targets, live telemetry, dependency breakers and SLO burn rates, the SRE degrade ladder, incidents with root-cause reports, approved remediation, and chaos drills."
       actions={<Segmented label="Time window" value={windowKey} onChange={setWindowKey} options={WINDOWS} />}
     />
   );
@@ -73,7 +77,10 @@ export default function Operations() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-4">
           <TelemetryCharts windowS={windowS} />
+          <DependencyBoard />
+          <SloBoard />
           <Incidents />
+          <Remediations />
           <ChaosTheatre />
         </div>
         <aside className="min-w-0 space-y-4">
@@ -755,9 +762,13 @@ function IncidentDrawer({ incident, onClose }: { incident: Incident | null; onCl
               ["Root cause", inc.root_cause],
             ]}
           />
+          <div>
+            <SectionTitle>Lifecycle</SectionTitle>
+            <IncidentLifecyclePanel incidentId={inc.incident_id} />
+          </div>
           {inc.remediation.length ? (
             <div>
-              <SectionTitle>Remediation</SectionTitle>
+              <SectionTitle>Remediation steps from the RCA</SectionTitle>
               <ul className="space-y-1.5">
                 {inc.remediation.map((step, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm">
@@ -861,10 +872,42 @@ const FAULTS: Record<string, FaultMeta> = {
   redis_down: {
     label: "Cache down",
     icon: "x",
-    what: "Marks the shared cache as unreachable.",
-    expect: "The local build uses the in-process cache, so this fault has no effect here; it exists for the Azure Redis deployment.",
+    what: "Every read and write of the shared cache backend fails.",
+    expect: "The cache breaker opens and answers are served from the in-process cache; the breaker closes again after the fault.",
     opts: { rate: 1, duration_s: 30 },
+    concurrency: 2,
+  },
+  llm_down: {
+    label: "Model down",
+    icon: "stop",
+    what: "Every model call fails (connection refused).",
+    expect: "The LLM breaker opens; answers are cited extractive answers until the trial call succeeds.",
+    opts: { rate: 1, duration_s: 45 },
+    concurrency: 2,
+  },
+  mcp_down: {
+    label: "MCP servers down",
+    icon: "layers",
+    what: "Every MCP server refuses calls.",
+    expect: "Each MCP breaker opens and the tools are served by the direct in-process fallback with the same shape.",
+    opts: { rate: 1, duration_s: 45 },
+    concurrency: 2,
+  },
+  graph_store_down: {
+    label: "Graph store down",
+    icon: "database",
+    what: "The graph store cannot be read.",
+    expect: "Loaded snapshots keep serving; a partition that must load comes from the bundled snapshot and is re-read once the breaker closes.",
+    opts: { rate: 1, duration_s: 45 },
     concurrency: 1,
+  },
+  telemetry_down: {
+    label: "Telemetry sink down",
+    icon: "activity",
+    what: "Trace writes fail.",
+    expect: "Traces are spooled to disk and replayed when the sink recovers; answers are unaffected.",
+    opts: { rate: 1, duration_s: 30 },
+    concurrency: 2,
   },
 };
 

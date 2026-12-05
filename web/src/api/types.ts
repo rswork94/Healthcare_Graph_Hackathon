@@ -699,3 +699,144 @@ export interface SectionReport {
   generated_at: string;
   sections: ReportSection[];
 }
+
+// --- reliability (M11) -------------------------------------------------------------------------------
+
+export interface BurnRate {
+  long: number;
+  short: number;
+  factor: number;
+  severity: "page" | "ticket";
+}
+
+export interface SloStatus {
+  objective: number;
+  description: string;
+  period_s: number;
+  good: number;
+  total: number;
+  sli: number | null;
+  error_budget_remaining: number | null;
+  burn_rates: Record<string, BurnRate>;
+}
+
+export interface SloReport {
+  time_scale: number;
+  slos: Record<string, SloStatus>;
+  firing: {
+    slo: string;
+    alert_type: string;
+    window: string;
+    severity: string;
+    factor: number;
+    burn_long: number;
+    burn_short: number;
+    events_short: number;
+    message: string;
+  }[];
+  windows: { window: string; burn_rate_factor: number; severity: string }[];
+}
+
+export interface DependencyStatus {
+  name: string;
+  breaker: {
+    state: "closed" | "open" | "half_open";
+    consecutive_failures: number;
+    recent_failure_rate: number;
+    retry_in_s: number;
+    opened_total: number;
+    short_circuits: number;
+    last_error: string;
+    transitions: { at?: string; from?: string; to?: string; reason?: string }[];
+  };
+  timeout_s: number | null;
+  pool: { max_concurrent: number; in_use: number; peak: number; rejected: number; threads: number };
+  calls: number;
+  failures: number;
+  timeouts: number;
+  fallbacks: number;
+  mean_latency_ms: number;
+  max_latency_ms: number;
+}
+
+export interface DependenciesReport {
+  dependencies: Record<string, DependencyStatus>;
+  mcp: { calls: number; timeouts: number; retries: number; direct: number; bypassed: number };
+  shedder: {
+    capacity: number;
+    in_flight: number;
+    peak: number;
+    limits: Record<string, number>;
+    admitted: Record<string, number>;
+    shed: Record<string, number>;
+  };
+  singleflight: { in_flight: number; leaders: number; joined: number };
+  readiness: { ready: boolean; checks: Record<string, boolean>; cache_warmup: string };
+  webhook: { enabled: boolean; signed: boolean; sent: number; failed: number; recent: unknown[] };
+}
+
+export type RemediationAction = "flush_cache" | "rollback_graph" | "change_routing";
+
+export interface Remediation {
+  proposal_id: string;
+  action: RemediationAction;
+  params: Record<string, unknown>;
+  rationale: string;
+  incident_id: string | null;
+  status: "proposed" | "rejected" | "executed" | "failed";
+  dry_run: Record<string, unknown>;
+  proposed_by: string;
+  proposed_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  note: string;
+  result: Record<string, unknown>;
+}
+
+export interface LifecycleEvent {
+  incident_id: string;
+  from: string | null;
+  to: string;
+  at: string;
+  actor: string;
+  note: string;
+  evidence: Record<string, unknown>;
+}
+
+export interface IncidentLifecycle {
+  incident_id: string;
+  status: string;
+  history: LifecycleEvent[];
+  recovery_checks: Record<string, unknown> | null;
+  remediations: Remediation[];
+}
+
+export interface TenantUsage {
+  usage: Record<string, Record<string, { requests: number; llm_calls: number; input_tokens: number; output_tokens: number; usd: number }>>;
+  today: Record<
+    string,
+    {
+      spent_today_usd: number;
+      budget_usd_per_day: number;
+      extractive_only: boolean;
+      rate_limit_per_minute: number;
+      daily_request_quota: number;
+      status: string;
+    }
+  >;
+  load_profile: string;
+}
+
+export interface SecurityLimits {
+  load_profile: string;
+  defaults: Record<string, number>;
+  refused: Record<string, number>;
+  flagged_keys: {
+    key_id: string;
+    times_flagged: number;
+    categories: Record<string, number>;
+    last_flagged: number;
+    blocks_in_window: number;
+    throttled: boolean;
+  }[];
+}

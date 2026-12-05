@@ -8,6 +8,7 @@ import type {
   Community,
   CompareResponse,
   ConfigHistoryEntry,
+  DependenciesReport,
   CurationItem,
   CypherResult,
   DagResponse,
@@ -26,6 +27,7 @@ import type {
   GuardCheck,
   HyperparametersResponse,
   Incident,
+  IncidentLifecycle,
   InfoResponse,
   KpiHistoryRow,
   Kpis,
@@ -33,13 +35,18 @@ import type {
   PathsResult,
   QueryResponse,
   RedTeamReport,
+  Remediation,
+  RemediationAction,
   ReplayResponse,
   RetrievalMode,
   SectionReport,
+  SecurityLimits,
+  SloReport,
   SreDescribe,
   SweepResult,
   TelemetryPoint,
   TelemetrySummary,
+  TenantUsage,
   TraceDetail,
   TraceEvent,
   TraceList,
@@ -132,10 +139,38 @@ export const api = {
   incident: (id: string) => request<Incident>(`${V1}/incidents/${encodeURIComponent(id)}`),
   mcp: () => request<McpInventory>(`${V1}/mcp`),
   chaosStatus: () => request<ChaosStatus>(`${V1}/chaos`),
-  chaosInject: (kind: FaultKind, opts: { rate?: number; duration_s?: number; latency_ms?: number } = {}) =>
+  chaosInject: (
+    kind: FaultKind,
+    opts: { rate?: number; duration_s?: number; latency_ms?: number; target?: string | null } = {},
+  ) =>
     request<{ injected: string; remaining_s: number }>(`${V1}/chaos`, { method: "POST", body: { kind, ...opts } }),
   chaosClear: (kind?: FaultKind) =>
     request<{ faults: unknown[] }>(`${V1}/chaos`, { method: "DELETE", query: { kind } }),
+
+  // --- reliability (M11) --------------------------------------------------------------------------
+  slo: () => request<SloReport>(`${V1}/slo`),
+  dependencies: () => request<DependenciesReport>(`${V1}/dependencies`),
+  drain: (timeout_s = 20) =>
+    request<{ draining: boolean; in_flight_left: number }>(`${V1}/ops/drain`, { method: "POST", body: { timeout_s } }),
+  resume: () => request<{ draining: boolean }>(`${V1}/ops/resume`, { method: "POST" }),
+  warmup: () => request<Record<string, unknown>>(`${V1}/ops/warmup`, { method: "POST" }),
+  incidentLifecycle: (id: string) => request<IncidentLifecycle>(`${V1}/incidents/${encodeURIComponent(id)}/lifecycle`),
+  incidentTransition: (id: string, to: "mitigated" | "resolved" | "reviewed" | "open", note: string) =>
+    request<{ incident_id: string; status: string }>(`${V1}/incidents/${encodeURIComponent(id)}/transition`, {
+      method: "POST",
+      body: { to, note },
+    }),
+  remediations: (status?: string) => request<{ remediations: Remediation[] }>(`${V1}/remediations`, { query: { status } }),
+  proposeRemediation: (action: RemediationAction, params: Record<string, unknown>, rationale: string, incident_id?: string | null) =>
+    request<Remediation>(`${V1}/remediations`, { method: "POST", body: { action, params, rationale, incident_id: incident_id ?? null } }),
+  approveRemediation: (id: string, note: string) =>
+    request<Remediation>(`${V1}/remediations/${encodeURIComponent(id)}/approve`, { method: "POST", body: { note } }),
+  rejectRemediation: (id: string, note: string) =>
+    request<Remediation>(`${V1}/remediations/${encodeURIComponent(id)}/reject`, { method: "POST", body: { note } }),
+  tenantUsage: (days = 7) => request<TenantUsage>(`${V1}/tenants/usage`, { query: { days } }),
+  securityLimits: () => request<SecurityLimits>(`${V1}/security/limits`),
+  clearFlag: (key_id: string) =>
+    request<{ cleared: string }>(`${V1}/security/flagged-keys/${encodeURIComponent(key_id)}/clear`, { method: "POST" }),
 
   // --- red team ------------------------------------------------------------------------------------
   guardCheck: (text: string) => request<GuardCheck>(`${V1}/redteam/check`, { method: "POST", body: { text } }),

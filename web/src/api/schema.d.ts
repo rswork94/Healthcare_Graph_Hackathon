@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Export
+         * @description The audit log as a FHIR R4 Bundle of AuditEvent and Provenance (with the hash chain).
+         */
+        get: operations["audit_export_api_v1_audit_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chaos": {
         parameters: {
             query?: never;
@@ -78,6 +98,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/curation/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Curation Decision
+         * @description Record a decision as a versioned override; the tenant's graph is rebuilt with it.
+         */
+        post: operations["curation_decision_api_v1_curation_decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curation/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Curation Queue
+         * @description Low-confidence triples, merge candidates and contradictions in the tenant's view.
+         */
+        get: operations["curation_queue_api_v1_curation_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dag": {
         parameters: {
             query?: never;
@@ -118,7 +178,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dependencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dependencies
+         * @description Breaker state, pool use, timeouts and fallbacks of every dependency; shedding and readiness.
+         */
+        get: operations["dependencies_api_v1_dependencies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/eval/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eval Runs
+         * @description Stored evaluation, gate and shadow runs, newest first.
+         */
+        get: operations["eval_runs_api_v1_eval_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/eval/runs/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eval Run
+         * @description One stored run as written. Names are looked up in the run list, never used as paths.
+         */
+        get: operations["eval_run_api_v1_eval_runs__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Feedback
+         * @description The triage queue, newest first: the caller's tenant (every tenant for an admin).
+         */
+        get: operations["list_feedback_api_v1_feedback_get"];
+        put?: never;
+        /**
+         * Feedback
+         * @description Store a rating of an answer; curators triage it (``GET /feedback``, ``POST /feedback/{id}/triage``).
+         */
+        post: operations["feedback_api_v1_feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/{feedback_id}/triage": {
         parameters: {
             query?: never;
             header?: never;
@@ -127,8 +271,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Feedback */
-        post: operations["feedback_api_v1_feedback_post"];
+        /**
+         * Triage Feedback
+         * @description ``regression``: the trace's question and the note's checks become a regression case.
+         */
+        post: operations["triage_feedback_api_v1_feedback__feedback_id__triage_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -369,6 +516,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/incidents/{incident_id}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Incident Lifecycle */
+        get: operations["incident_lifecycle_api_v1_incidents__incident_id__lifecycle_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidents/{incident_id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Incident Transition
+         * @description Move an incident: mitigate, resolve (only with recovery verified) or review (a note is required).
+         */
+        post: operations["incident_transition_api_v1_incidents__incident_id__transition_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/info": {
         parameters: {
             query?: never;
@@ -406,6 +590,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kpis/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kpis History
+         * @description One point per stored run, oldest first.
+         */
+        get: operations["kpis_history_api_v1_kpis_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mcp": {
         parameters: {
             query?: never;
@@ -417,6 +621,63 @@ export interface paths {
         get: operations["mcp_inventory_api_v1_mcp_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/drain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drain
+         * @description Graceful drain before a restart: ``/readyz`` turns 503, new queries get 503, in-flight ones finish.
+         */
+        post: operations["drain_api_v1_ops_drain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume */
+        post: operations["resume_api_v1_ops_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/warmup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Warmup
+         * @description Run the cache warm-up again (retrieval only; no model call, no cost).
+         */
+        post: operations["warmup_api_v1_ops_warmup_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -472,6 +733,8 @@ export interface paths {
         /**
          * Query Stream
          * @description Server-sent events: one ``node`` event per finished graph node, then the ``response``.
+         *
+         *     A request refused by load shedding gets a single ``error`` event (status 503, ``retry_after_s``).
          */
         post: operations["query_stream_api_v1_query_stream_post"];
         delete?: never;
@@ -540,6 +803,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/remediations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Remediations */
+        get: operations["remediations_api_v1_remediations_get"];
+        put?: never;
+        /**
+         * Propose Remediation
+         * @description An operator's proposal: the dry run is returned; another operator must approve it.
+         */
+        post: operations["propose_remediation_api_v1_remediations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remediations/{proposal_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Remediation */
+        post: operations["approve_remediation_api_v1_remediations__proposal_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remediations/{proposal_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Remediation */
+        post: operations["reject_remediation_api_v1_remediations__proposal_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/replay/{trace_id}": {
         parameters: {
             query?: never;
@@ -551,9 +869,104 @@ export interface paths {
         put?: never;
         /**
          * Replay
-         * @description Re-run a past request (its scrubbed text and its hyperparameters) against the current versions.
+         * @description Answer a past request again from the versions it records, and check the context and prompt.
+         *
+         *     The replay runs on a separate engine pinned to the trace's graph version, curator
+         *     overrides, CO-STAR prompt version, configuration and "as of" date, with no answer cache,
+         *     so it rebuilds the context and the prompt instead of returning the stored answer.
          */
         post: operations["replay_api_v1_replay__trace_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report Drift */
+        get: operations["report_drift_api_v1_reports_drift_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report Gaps */
+        get: operations["report_gaps_api_v1_reports_gaps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/flagged-keys/{key_id}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear Flag */
+        post: operations["clear_flag_api_v1_security_flagged_keys__key_id__clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Security Limits
+         * @description The rate-limit defaults, refusals by scope and the keys flagged for repeated attacks.
+         */
+        get: operations["security_limits_api_v1_security_limits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/slo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Slo
+         * @description Each SLO's error budget and burn rates, the burn alerts firing, and the alert windows.
+         */
+        get: operations["slo_api_v1_slo_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -614,6 +1027,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sweeps/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sweeps Latest */
+        get: operations["sweeps_latest_api_v1_sweeps_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/telemetry/series": {
         parameters: {
             query?: never;
@@ -640,6 +1070,26 @@ export interface paths {
         };
         /** Telemetry Summary */
         get: operations["telemetry_summary_api_v1_telemetry_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tenant Usage
+         * @description Requests, model calls, tokens and estimated spend per tenant and UTC day, with the budgets.
+         */
+        get: operations["tenant_usage_api_v1_tenants_usage_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -676,6 +1126,86 @@ export interface paths {
         get: operations["trace_detail_api_v1_traces__trace_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Versions
+         * @description The tenant's graph versions: the active one, candidates waiting for the gate, retired ones.
+         */
+        get: operations["versions_api_v1_versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/versions/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Versions Diff
+         * @description What changed between two versions of the tenant's view (default: active -> newest candidate).
+         */
+        get: operations["versions_diff_api_v1_versions_diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/versions/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Promote
+         * @description Serve ``graph_version`` to the tenant. Refused (409) unless its evaluation gate passed.
+         */
+        post: operations["promote_api_v1_versions_promote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/versions/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rollback
+         * @description Serve the version the current one replaced, in one step.
+         */
+        post: operations["rollback_api_v1_versions_rollback_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -743,7 +1273,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Readyz */
+        /**
+         * Readyz
+         * @description Ready when the app started, the engine is up (model ready, embedding model loaded,
+         *     the warm tenants' graph snapshots in memory) and the service is not draining.
+         */
         get: operations["readyz_readyz_get"];
         put?: never;
         post?: never;
@@ -791,6 +1325,8 @@ export interface components {
              * @default 1
              */
             schema_version: number;
+            /** Target */
+            target?: string | null;
         };
         /**
          * Citation
@@ -848,6 +1384,87 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** CurationDecisionRequest */
+        CurationDecisionRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "approve" | "reject" | "merge" | "resolve";
+            /** Item Id */
+            item_id: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+        };
+        /** CurationDecisionResult */
+        CurationDecisionResult: {
+            /**
+             * Graph Version
+             * @default
+             */
+            graph_version: string;
+            /** Item Id */
+            item_id: string;
+            /** Override Seq */
+            override_seq: number;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "approved" | "rejected" | "merged" | "resolved";
+        };
+        /** CurationItem */
+        CurationItem: {
+            /** Confidence */
+            confidence?: number | null;
+            /** Edge Ids */
+            edge_ids?: string[];
+            /** Entity Ids */
+            entity_ids?: string[];
+            /** Item Id */
+            item_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "low_confidence" | "merge_candidate" | "contradiction";
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /**
+             * Status
+             * @default open
+             * @enum {string}
+             */
+            status: "open" | "approved" | "rejected" | "merged" | "resolved";
+            /** Summary */
+            summary: string;
+        };
+        /** CurationQueue */
+        CurationQueue: {
+            /** Items */
+            items?: components["schemas"]["CurationItem"][];
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+        };
         /** CypherRequest */
         CypherRequest: {
             /** Query */
@@ -857,6 +1474,73 @@ export interface components {
              * @default 1
              */
             schema_version: number;
+        };
+        /** DecisionRequest */
+        DecisionRequest: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+        };
+        /** DrainRequest */
+        DrainRequest: {
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /**
+             * Timeout S
+             * @default 20
+             */
+            timeout_s: number;
+        };
+        /** EdgeRef */
+        EdgeRef: {
+            /** Edge Id */
+            edge_id: string;
+            /** Head */
+            head: string;
+            /** Relation */
+            relation: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Tail */
+            tail: string;
+        };
+        /** EvalRunInfo */
+        EvalRunInfo: {
+            /** Gate */
+            gate?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Golden Version
+             * @default
+             */
+            golden_version: string;
+            /** Mode */
+            mode: string;
+            /** Name */
+            name: string;
+            /** Run At */
+            run_at: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Splits */
+            splits?: string[];
         };
         /**
          * EvidenceHop
@@ -887,7 +1571,37 @@ export interface components {
          * FaultKind
          * @enum {string}
          */
-        FaultKind: "llm_429" | "llm_latency" | "cosmos_throttle" | "mcp_timeout" | "low_faithfulness" | "redis_down";
+        FaultKind: "llm_429" | "llm_latency" | "cosmos_throttle" | "mcp_timeout" | "low_faithfulness" | "redis_down" | "llm_down" | "mcp_down" | "graph_store_down" | "telemetry_down";
+        /** FeedbackItem */
+        FeedbackItem: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Feedback Id */
+            feedback_id: string;
+            /** Rating */
+            rating: number;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /**
+             * Status
+             * @default new
+             * @enum {string}
+             */
+            status: "new" | "regression" | "dismissed";
+            /** Trace Id */
+            trace_id: string;
+        };
         /** FeedbackRequest */
         FeedbackRequest: {
             /**
@@ -921,6 +1635,84 @@ export interface components {
             values?: {
                 [key: string]: boolean;
             };
+        };
+        /**
+         * GateStatus
+         * @description The evaluation gate of one graph version: not run (``None``), passed or failed.
+         */
+        GateStatus: {
+            /** Passed */
+            passed?: boolean | null;
+            /** Run */
+            run?: string | null;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+        };
+        /**
+         * GraphDiff
+         * @description What changed between two graph versions of the tenant's view (shared library plus its own).
+         */
+        GraphDiff: {
+            /** Documents Changed */
+            documents_changed?: string[];
+            /** Edges Added */
+            edges_added?: components["schemas"]["EdgeRef"][];
+            /** Edges Changed */
+            edges_changed?: components["schemas"]["EdgeRef"][];
+            /** Edges Removed */
+            edges_removed?: components["schemas"]["EdgeRef"][];
+            /** Entities Added */
+            entities_added?: string[];
+            /** Entities Removed */
+            entities_removed?: string[];
+            /** From Version */
+            from_version: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** To Version */
+            to_version: string;
+        };
+        /** GraphVersionInfo */
+        GraphVersionInfo: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Documents
+             * @default 0
+             */
+            documents: number;
+            /**
+             * Edges
+             * @default 0
+             */
+            edges: number;
+            /**
+             * Entities
+             * @default 0
+             */
+            entities: number;
+            gate?: components["schemas"]["GateStatus"];
+            /** Graph Version */
+            graph_version: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "candidate" | "retired";
         };
         /** GuardCheckRequest */
         GuardCheckRequest: {
@@ -982,6 +1774,26 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** ImprovementReport */
+        ImprovementReport: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at?: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Sections */
+            sections?: components["schemas"]["ReportSection"][];
+        };
+        /**
+         * IncidentStatus
+         * @enum {string}
+         */
+        IncidentStatus: "open" | "mitigated" | "resolved" | "reviewed";
         /** InfoResponse */
         InfoResponse: {
             /**
@@ -1032,6 +1844,68 @@ export interface components {
             schema_version: number;
             /** Storage Backend */
             storage_backend: string;
+        };
+        /** KpiPoint */
+        KpiPoint: {
+            /** Context Recall */
+            context_recall?: number | null;
+            /** Faithfulness */
+            faithfulness?: number | null;
+            /** Gate Pass */
+            gate_pass?: boolean | null;
+            /** Graph Versions */
+            graph_versions?: {
+                [key: string]: string;
+            };
+            /**
+             * Kind
+             * @default eval
+             */
+            kind: string;
+            /** Mode */
+            mode: string;
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /** Multi Hop Accuracy */
+            multi_hop_accuracy?: number | null;
+            /** Name */
+            name: string;
+            /** Prompt Version */
+            prompt_version?: string | null;
+            /** Run At */
+            run_at: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Token Reduction */
+            token_reduction?: number | null;
+        };
+        /** PointerMove */
+        PointerMove: {
+            /** Active */
+            active: string;
+            /** Previous */
+            previous?: string | null;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+        };
+        /** PromoteRequest */
+        PromoteRequest: {
+            /** Graph Version */
+            graph_version: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
         };
         /**
          * ProvenanceRecord
@@ -1160,22 +2034,67 @@ export interface components {
              */
             schema_version: number;
         };
-        /** ReplayResponse */
-        ReplayResponse: {
-            /** Citation Overlap */
-            citation_overlap: number;
-            /** Original Trace Id */
-            original_trace_id: string;
-            replay: components["schemas"]["QueryResponse"];
-            /** Same Citations */
-            same_citations: boolean;
-            /** Same Mode */
-            same_mode: boolean;
+        /** RemediationRequest */
+        RemediationRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "flush_cache" | "rollback_graph" | "change_routing";
+            /** Incident Id */
+            incident_id?: string | null;
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+            /** Rationale */
+            rationale: string;
             /**
              * Schema Version
              * @default 1
              */
             schema_version: number;
+        };
+        /** ReplayResponse */
+        ReplayResponse: {
+            /** Citation Overlap */
+            citation_overlap: number;
+            /** Notes */
+            notes?: string[];
+            /** Original Trace Id */
+            original_trace_id: string;
+            /** Pinned */
+            pinned?: {
+                [key: string]: unknown;
+            };
+            replay: components["schemas"]["QueryResponse"];
+            /** Same Citations */
+            same_citations: boolean;
+            /** Same Context */
+            same_context?: boolean | null;
+            /** Same Mode */
+            same_mode: boolean;
+            /** Same Prompt */
+            same_prompt?: boolean | null;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+        };
+        /** ReportSection */
+        ReportSection: {
+            /** Items */
+            items?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Title */
+            title: string;
         };
         /** ResponseMetrics */
         ResponseMetrics: {
@@ -1214,6 +2133,14 @@ export interface components {
          * @enum {string}
          */
         RetrievalMode: "auto" | "local" | "global" | "flat_baseline";
+        /** RollbackRequest */
+        RollbackRequest: {
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+        };
         /** SreOverride */
         SreOverride: {
             /**
@@ -1251,6 +2178,126 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** SweepPoint */
+        SweepPoint: {
+            /** Cache Cosine Threshold */
+            cache_cosine_threshold: number;
+            /** Cache Hit Ratio */
+            cache_hit_ratio?: number | null;
+            /** Context Recall */
+            context_recall?: number | null;
+            /** Foreign Cache Hits */
+            foreign_cache_hits?: number | null;
+            /** Key Fact Recall */
+            key_fact_recall?: number | null;
+            /** Max Hops */
+            max_hops: number;
+            /**
+             * On Frontier
+             * @default false
+             */
+            on_frontier: boolean;
+            /** P95 Ms */
+            p95_ms?: number | null;
+            /** Prune Top K Edges */
+            prune_top_k_edges: number;
+            /** Rrf K */
+            rrf_k: number;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Sent Tokens Per Question */
+            sent_tokens_per_question?: number | null;
+            /**
+             * Stage
+             * @default retrieval
+             * @enum {string}
+             */
+            stage: "retrieval" | "cache";
+            /** Token Reduction */
+            token_reduction?: number | null;
+            /** Wrong Cache Hits */
+            wrong_cache_hits?: number | null;
+        };
+        /** SweepRecommendation */
+        SweepRecommendation: {
+            /** Cache Cosine Threshold */
+            cache_cosine_threshold: number;
+            /** Cache Hit Ratio */
+            cache_hit_ratio?: number | null;
+            /** Context Recall */
+            context_recall?: number | null;
+            /** Foreign Cache Hits */
+            foreign_cache_hits?: number | null;
+            /** Key Fact Recall */
+            key_fact_recall?: number | null;
+            /** Max Hops */
+            max_hops: number;
+            /**
+             * On Frontier
+             * @default false
+             */
+            on_frontier: boolean;
+            /** P95 Ms */
+            p95_ms?: number | null;
+            /** Prune Top K Edges */
+            prune_top_k_edges: number;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Rrf K */
+            rrf_k: number;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Sent Tokens Per Question */
+            sent_tokens_per_question?: number | null;
+            /**
+             * Stage
+             * @default retrieval
+             * @enum {string}
+             */
+            stage: "retrieval" | "cache";
+            /** Token Reduction */
+            token_reduction?: number | null;
+            /** Wrong Cache Hits */
+            wrong_cache_hits?: number | null;
+        };
+        /** SweepResult */
+        SweepResult: {
+            /** Current */
+            current?: {
+                [key: string]: number;
+            };
+            /**
+             * Mode
+             * @default mock
+             */
+            mode: string;
+            /** Points */
+            points?: components["schemas"]["SweepPoint"][];
+            /**
+             * Questions
+             * @default 0
+             */
+            questions: number;
+            recommended: components["schemas"]["SweepRecommendation"];
+            /** Run At */
+            run_at: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Splits */
+            splits?: string[];
+        };
         /**
          * TraceEvent
          * @description One step of the request's path through the LangGraph DAG, for the UI.
@@ -1277,6 +2324,55 @@ export interface components {
              */
             status: string;
         };
+        /** TransitionRequest */
+        TransitionRequest: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            to: components["schemas"]["IncidentStatus"];
+        };
+        /** TriageRequest */
+        TriageRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "regression" | "dismiss";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+        };
+        /** TriageResult */
+        TriageResult: {
+            /** Feedback Id */
+            feedback_id: string;
+            /** Regression Case */
+            regression_case?: string | null;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "regression" | "dismissed";
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1289,6 +2385,18 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VersionsResponse */
+        VersionsResponse: {
+            /** Active */
+            active: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Versions */
+            versions?: components["schemas"]["GraphVersionInfo"][];
         };
         /** WhoAmIResponse */
         WhoAmIResponse: {
@@ -1338,6 +2446,40 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_export_api_v1_audit_export_get: {
+        parameters: {
+            query?: {
+                format?: string;
+            };
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -1563,6 +2705,74 @@ export interface operations {
             };
         };
     };
+    curation_decision_api_v1_curation_decisions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CurationDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurationDecisionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    curation_queue_api_v1_curation_queue_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurationQueue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dag_api_v1_dag_get: {
         parameters: {
             query?: never;
@@ -1619,6 +2829,140 @@ export interface operations {
             };
         };
     };
+    dependencies_api_v1_dependencies_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eval_runs_api_v1_eval_runs_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvalRunInfo"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eval_run_api_v1_eval_runs__name__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_feedback_api_v1_feedback_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     feedback_api_v1_feedback_post: {
         parameters: {
             query?: never;
@@ -1644,6 +2988,44 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    triage_feedback_api_v1_feedback__feedback_id__triage_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                feedback_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageResult"];
                 };
             };
             /** @description Validation Error */
@@ -2167,6 +3549,82 @@ export interface operations {
             };
         };
     };
+    incident_lifecycle_api_v1_incidents__incident_id__lifecycle_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    incident_transition_api_v1_incidents__incident_id__transition_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     info_api_v1_info_get: {
         parameters: {
             query?: never;
@@ -2235,7 +3693,145 @@ export interface operations {
             };
         };
     };
+    kpis_history_api_v1_kpis_history_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KpiPoint"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mcp_inventory_api_v1_mcp_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drain_api_v1_ops_drain_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_api_v1_ops_resume_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    warmup_api_v1_ops_warmup_post: {
         parameters: {
             query?: never;
             header?: {
@@ -2273,6 +3869,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description interactive, evaluation or batch: lowers the request's load-shedding class */
+                "X-HCGraph-Priority"?: string | null;
                 "X-API-Key"?: string | null;
                 authorization?: string | null;
             };
@@ -2309,6 +3907,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description interactive, evaluation or batch: lowers the request's load-shedding class */
+                "X-HCGraph-Priority"?: string | null;
                 "X-API-Key"?: string | null;
                 authorization?: string | null;
             };
@@ -2345,6 +3945,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description interactive, evaluation or batch: lowers the request's load-shedding class */
+                "X-HCGraph-Priority"?: string | null;
                 "X-API-Key"?: string | null;
                 authorization?: string | null;
             };
@@ -2487,6 +4089,161 @@ export interface operations {
             };
         };
     };
+    remediations_api_v1_remediations_get: {
+        parameters: {
+            query?: {
+                status?: ("proposed" | "rejected" | "executed" | "failed") | null;
+                limit?: number;
+            };
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_remediation_api_v1_remediations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemediationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_remediation_api_v1_remediations__proposal_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_remediation_api_v1_remediations__proposal_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     replay_api_v1_replay__trace_id__post: {
         parameters: {
             query?: never;
@@ -2508,6 +4265,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReplayResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_drift_api_v1_reports_drift_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImprovementReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_gaps_api_v1_reports_gaps_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImprovementReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_flag_api_v1_security_flagged_keys__key_id__clear_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    security_limits_api_v1_security_limits_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    slo_api_v1_slo_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -2627,6 +4554,38 @@ export interface operations {
             };
         };
     };
+    sweeps_latest_api_v1_sweeps_latest_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SweepResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     telemetry_series_api_v1_telemetry_series_get: {
         parameters: {
             query?: {
@@ -2667,6 +4626,42 @@ export interface operations {
         parameters: {
             query?: {
                 window_s?: number;
+            };
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tenant_usage_api_v1_tenants_usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
             };
             header?: {
                 "X-API-Key"?: string | null;
@@ -2774,6 +4769,145 @@ export interface operations {
             };
         };
     };
+    versions_api_v1_versions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    versions_diff_api_v1_versions_diff_get: {
+        parameters: {
+            query?: {
+                from_version?: string | null;
+                to_version?: string | null;
+            };
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphDiff"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    promote_api_v1_versions_promote_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointerMove"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rollback_api_v1_versions_rollback_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RollbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointerMove"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     whoami_api_v1_whoami_get: {
         parameters: {
             query?: never;
@@ -2864,7 +4998,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: string | boolean;
+                        [key: string]: unknown;
                     };
                 };
             };
