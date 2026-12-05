@@ -7,10 +7,11 @@ UV := uv run
 
 .PHONY: help install warmup corpus verify-codes ingest ingest-mock ingest-replay ingest-estimate test test-azure \
 	lint fmt typecheck arch audit secrets openapi map graph ci spikes spikes-paid clean \
-	redteam redteam-live chaos-rca chaos-rca-live guard-bank golden-set eval eval-ablations eval-live kpi-report
+	redteam redteam-live chaos-rca chaos-rca-live guard-bank golden-set eval eval-ablations eval-live kpi-report token-savings \
+	load-smoke load-k6 load-jmeter load-summary
 
 help: ## list the targets
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
 
 install: ## create the virtualenv and install dependencies (locked)
 	uv sync --python 3.12
@@ -80,6 +81,8 @@ graph: ## rebuild the Graphify code graph (AST only, no LLM); needs the graphify
 ci: lint typecheck arch test audit secrets ## everything a change must pass; costs no LLM spend
 	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) hcgraph openapi --check
 	$(UV) python scripts/generate_corpus.py --check
+	$(UV) python scripts/build_golden_set.py --check
+	$(UV) python tests/load/build_queries.py --check
 	@echo "ci: all gates passed"
 
 spikes: ## re-run the free M0 spikes (spike 4 needs the Azure emulators; history only)
@@ -124,3 +127,48 @@ eval-live: ## the golden test split answered by Claude Opus 5.5, then the cached
 
 kpi-report: ## write docs/KPI_REPORT.md from the committed eval, red-team and load-test results
 	$(UV) hcgraph kpi-report
+
+token-savings: ## tokens an assistant reads for five code questions, with and without the codebase indexes; no model
+	HCGRAPH_ENV_FILE= $(UV) python scripts/measure_codebase_tokens.py
+
+# --- load tests (M6): run against an API you started; see tests/load/README.md ----------
+LOAD_HOST ?= 127.0.0.1
+LOAD_PORT ?= 8100
+LOAD_URL = http://$(LOAD_HOST):$(LOAD_PORT)
+LOAD_OUT := tests/load/results
+LOAD_SCRATCH ?= /tmp/hcgraph-load
+ENDURANCE_SECONDS ?= 1800
+LOAD_NOTE ?= mock model
+
+load-smoke: ## k6 and JMeter at about 10 VUs for 30 s each against a running API, with the collector; writes to LOAD_SCRATCH/smoke
+	mkdir -p $(LOAD_SCRATCH)/smoke
+	$(UV) python tests/load/collector.py --base-url $(LOAD_URL) --interval 2 --quiet \
+		--out $(LOAD_SCRATCH)/smoke/collector_timeline.jsonl & pid=$$!; \
+	k6 run -e BASE_URL=$(LOAD_URL) -e STAGE_TARGETS=2,5,10 -e STAGE_DURATIONS=3s,3s,3s,3s,4s,12s,2s \
+		-e SRE_POLL_S=2 -e RESULTS_DIR=$(LOAD_SCRATCH)/smoke tests/load/k6_stress_test.js; \
+	jmeter -n -f -t tests/load/jmeter_plan.jmx -Jhost=$(LOAD_HOST) -Jport=$(LOAD_PORT) -Jpeak_threads=10 \
+		-Jramp_seconds=5 -Jpeak_hold_seconds=20 -Jendurance_threads=5 -Jendurance_ramp_seconds=2 \
+		-Jendurance_seconds=10 -l $(LOAD_SCRATCH)/smoke/jmeter.jtl -e -o $(LOAD_SCRATCH)/smoke/jmeter_html \
+		-j $(LOAD_SCRATCH)/smoke/jmeter.log; \
+	kill $$pid; wait $$pid
+	$(UV) python tests/load/summarize.py --k6 $(LOAD_SCRATCH)/smoke/k6_summary.json \
+		--jmeter $(LOAD_SCRATCH)/smoke/jmeter.jtl --timeline $(LOAD_SCRATCH)/smoke/collector_timeline.jsonl \
+		--out $(LOAD_SCRATCH)/smoke/summary.json --note "smoke"
+
+load-k6: ## k6 stress test 50 -> 500 -> 1,000 VUs (16 min) with the collector; writes tests/load/results
+	$(UV) python tests/load/collector.py --base-url $(LOAD_URL) --quiet \
+		--out $(LOAD_OUT)/collector_timeline_k6.jsonl & pid=$$!; \
+	k6 run -e BASE_URL=$(LOAD_URL) tests/load/k6_stress_test.js; status=$$?; kill $$pid; wait $$pid; exit $$status
+
+load-jmeter: ## JMeter: 1,000-thread peak, then ENDURANCE_SECONDS of endurance, with the collector; writes tests/load/results
+	mkdir -p $(LOAD_SCRATCH)
+	$(UV) python tests/load/collector.py --base-url $(LOAD_URL) --quiet \
+		--out $(LOAD_OUT)/collector_timeline_jmeter.jsonl & pid=$$!; \
+	jmeter -n -f -t tests/load/jmeter_plan.jmx -Jhost=$(LOAD_HOST) -Jport=$(LOAD_PORT) \
+		-Jendurance_seconds=$(ENDURANCE_SECONDS) -l $(LOAD_OUT)/jmeter.jtl -e -o $(LOAD_OUT)/jmeter_html \
+		-j $(LOAD_SCRATCH)/jmeter.log; status=$$?; kill $$pid; wait $$pid; exit $$status
+
+load-summary: ## merge k6, JMeter and collector outputs into tests/load/results/summary.json
+	$(UV) python tests/load/summarize.py --k6 $(LOAD_OUT)/k6_summary.json --jmeter $(LOAD_OUT)/jmeter.jtl \
+		--timeline $(LOAD_OUT)/collector_timeline_k6.jsonl $(LOAD_OUT)/collector_timeline_jmeter.jsonl \
+		--out $(LOAD_OUT)/summary.json --note "$(LOAD_NOTE)"
