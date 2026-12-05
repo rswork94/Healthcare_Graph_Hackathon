@@ -185,13 +185,49 @@ class Rollups:
         bucket.in_flight_peak = max(bucket.in_flight_peak, in_flight)
 
     def _window(self, window_s: int, now: float | None = None) -> list[_Bucket]:
+        """The buckets overlapping the window, oldest first. Walks back from the newest bucket and
+        stops at the window's start, so a short window does not scan six hours of buckets."""
         end = now if now is not None else time.time()
-        return [b for b in self._buckets if end - window_s <= b.start + BUCKET_S and b.start <= end]
+        found: list[_Bucket] = []
+        for bucket in reversed(self._buckets):
+            if bucket.start > end:
+                continue
+            if end - window_s > bucket.start + BUCKET_S:
+                break
+            found.append(bucket)
+        found.reverse()
+        return found
+
+    def light(self, window_s: int = 60, now: float | None = None) -> dict[str, Any]:
+        """Counts and means only, no percentiles: cheap enough to read on every request.
+
+        ``summary`` reports the same fields with the same arithmetic, so the two never disagree.
+        """
+        return self._light(self._window(window_s, now), window_s)
+
+    @staticmethod
+    def _light(buckets: Sequence[_Bucket], window_s: int) -> dict[str, Any]:
+        requests = sum(b.requests for b in buckets)
+        modes: Counter[str] = Counter()
+        for bucket in buckets:
+            modes.update(bucket.modes)
+        answered = requests - modes.get("refused", 0)
+        cache_hits = sum(modes[m] for m in CACHE_MODES)
+        faith_n = sum(b.faith_n for b in buckets)
+        recall_n = sum(b.recall_n for b in buckets)
+        return {
+            "requests": requests,
+            "throughput_rps": round(requests / window_s, 3) if window_s else 0.0,
+            "cache_hit_ratio": round(cache_hits / answered, 4) if answered > 0 else 0.0,
+            "faithfulness": round(sum(b.faith_sum for b in buckets) / faith_n, 4) if faith_n else None,
+            "context_recall": round(sum(b.recall_sum for b in buckets) / recall_n, 4) if recall_n else None,
+        }
 
     def summary(self, window_s: int = 60, now: float | None = None) -> dict[str, Any]:
         """Everything the dashboards and the SRE agent read, over the last ``window_s`` seconds."""
         buckets = self._window(window_s, now)
-        requests = sum(b.requests for b in buckets)
+        light = self._light(buckets, window_s)
+        requests = light["requests"]
         latencies = [v for b in buckets for v in b.latency.values]
         cache_latencies = [v for b in buckets for v in b.cache_latency.values]
         modes: Counter[str] = Counter()
@@ -202,17 +238,14 @@ class Rollups:
         stage_names = sorted({name for b in buckets for name in b.stages})
         faith_n = sum(b.faith_n for b in buckets)
         coverage_n = sum(b.coverage_n for b in buckets)
-        recall_n = sum(b.recall_n for b in buckets)
         baseline = sum(b.baseline_tokens for b in buckets)
         sent = sum(b.sent_tokens for b in buckets)
         pruned_baseline = sum(b.pruned_baseline_tokens for b in buckets)
         pruned_sent = sum(b.pruned_sent_tokens for b in buckets)
-        cache_hits = sum(modes[m] for m in CACHE_MODES)
-        answered = requests - modes.get("refused", 0)
         return {
             "window_s": window_s,
             "requests": requests,
-            "throughput_rps": round(requests / window_s, 3) if window_s else 0.0,
+            "throughput_rps": light["throughput_rps"],
             "errors": sum(b.errors for b in buckets),
             "error_rate": round(sum(b.errors for b in buckets) / requests, 4) if requests else 0.0,
             "p50_ms": round(percentile(latencies, 50), 2),
@@ -228,18 +261,18 @@ class Rollups:
             "answer_modes": dict(modes),
             "tenants": dict(tenants),
             "guard_blocks": sum(b.guard_blocks for b in buckets),
-            "cache_hit_ratio": round(cache_hits / answered, 4) if answered > 0 else 0.0,
+            "cache_hit_ratio": light["cache_hit_ratio"],
             "llm_429s": sum(b.llm_429s for b in buckets),
             "cosmos_throttles": sum(b.cosmos_throttles for b in buckets),
             "cosmos_ru_charge": round(sum(b.cosmos_ru for b in buckets), 2),
             "mcp_calls": sum(b.mcp_calls for b in buckets),
             "mcp_timeouts": sum(b.mcp_timeouts for b in buckets),
-            "faithfulness": round(sum(b.faith_sum for b in buckets) / faith_n, 4) if faith_n else None,
+            "faithfulness": light["faithfulness"],
             "faithfulness_samples": faith_n,
             "citation_coverage": round(sum(b.coverage_sum for b in buckets) / coverage_n, 4)
             if coverage_n
             else None,
-            "context_recall": round(sum(b.recall_sum for b in buckets) / recall_n, 4) if recall_n else None,
+            "context_recall": light["context_recall"],
             "baseline_context_tokens": baseline,
             "sent_context_tokens": sent,
             "token_reduction_pct": round(100.0 * (1 - sent / baseline), 2) if baseline else 0.0,

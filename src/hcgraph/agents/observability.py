@@ -91,7 +91,7 @@ class ObservabilityAgent:
     def _keep(self, trace: QueryTrace) -> bool:
         if trace.errors or trace.answer_mode.value not in {"cache_exact", "cache_semantic"}:
             return True
-        rate = self.telemetry.rollups.summary(10)["throughput_rps"]
+        rate = self.telemetry.rollups.light(10)["throughput_rps"]
         if rate < self.settings.trace_full_below_rps:
             return True
         return self._random.random() < self.settings.trace_sample_rate

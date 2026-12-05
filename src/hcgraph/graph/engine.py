@@ -1316,7 +1316,7 @@ class QueryEngine:
         if llm_mode and model_used and model_used != MOCK_MODEL_ID:
             with contextlib.suppress(KeyError):
                 applied = applied_temperature(model_used, requested_temperature)
-        rolling = self.telemetry.rollups.summary(300)
+        rolling = self.telemetry.rollups.light(300)  # per request: counts and means, no percentiles
         trace = QueryTrace(
             trace_id=state["trace_id"],
             hospital_tenant_id=state["hospital_tenant_id"],
