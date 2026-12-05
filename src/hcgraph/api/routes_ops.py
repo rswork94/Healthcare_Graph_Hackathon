@@ -47,6 +47,8 @@ class ChaosRequest(Record):
     rate: float = Field(default=1.0, ge=0.0, le=1.0)
     duration_s: float = Field(default=60.0, ge=1.0, le=900.0)
     latency_ms: int = Field(default=0, ge=0, le=30_000)
+    #: One MCP server for ``mcp_timeout`` / ``mcp_down`` (terminology, graph or telemetry); all when empty.
+    target: str | None = Field(default=None, max_length=64)
 
 
 def _report(path: str) -> dict[str, Any] | None:
@@ -178,10 +180,12 @@ async def chaos_status(state: State, _: ChaosCaller) -> dict[str, Any]:
 async def chaos_inject(body: ChaosRequest, state: State, principal: ChaosCaller) -> dict[str, Any]:
     engine = state.require_engine()
     fault = engine.faults.inject(
-        body.kind, rate=body.rate, duration_s=body.duration_s, latency_ms=body.latency_ms
+        body.kind, rate=body.rate, duration_s=body.duration_s, latency_ms=body.latency_ms, target=body.target
     )
     engine.add_event(
-        "chaos", f"{body.kind.value} rate={body.rate} for {body.duration_s:.0f}s latency={body.latency_ms}ms"
+        "chaos",
+        f"{body.kind.value} rate={body.rate} for {body.duration_s:.0f}s latency={body.latency_ms}ms"
+        + (f" target={body.target}" if body.target else ""),
     )
     state.audit.append(
         actor=principal.key_id,
@@ -258,5 +262,8 @@ metrics_router = APIRouter(tags=["operations"])
 )
 async def metrics(state: State) -> str:
     """Prometheus text format, service-wide aggregates only (no tenant data)."""
+    from hcgraph.api.routes_reliability import operations_metrics
+
     engine = state.require_engine()
-    return prometheus_text(engine.telemetry.rollups.summary(300), engine.describe())
+    text = prometheus_text(engine.telemetry.rollups.summary(300), engine.describe())
+    return text + "\n".join(operations_metrics(engine, state)) + "\n"

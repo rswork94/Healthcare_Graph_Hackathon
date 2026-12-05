@@ -232,6 +232,8 @@ class Settings(BaseSettings):
     retention_spool_days: int = Field(default=7, ge=1)
     retention_redteam_candidates_days: int = Field(default=90, ge=1)
     retention_metering_days: int = Field(default=400, ge=1)
+    #: The server applies the retention policy this often (0 = never; use ``hcgraph retention apply``).
+    retention_interval_s: float = Field(default=86400.0, ge=0.0)
     #: Backups kept by ``hcgraph backup create`` (older ones are pruned).
     backup_keep: int = Field(default=7, ge=1)
     #: Defaults to ``var/backups``.

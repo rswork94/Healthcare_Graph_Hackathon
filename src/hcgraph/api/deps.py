@@ -1,7 +1,9 @@
-"""Request dependencies: application state, authentication, scope checks, kill switch."""
+"""Request dependencies: application state, authentication, scope checks, kill switch,
+and query admission (rate limits, quotas, the repeated-attack throttle, the priority class)."""
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Annotated, Any
@@ -10,6 +12,7 @@ from fastapi import Depends, Header, HTTPException, Request, status
 
 from hcgraph.audit import AuditLog
 from hcgraph.config import FeatureFlags, Hyperparameters, Settings
+from hcgraph.reliability.shedding import Priority
 from hcgraph.security import ApiKeyStore, Principal, Role, Scope, has_scope
 
 if TYPE_CHECKING:
@@ -96,6 +99,50 @@ def require_flag(name: str) -> Callable[[AppState], None]:
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"feature {name!r} is switched off")
 
     return checker
+
+
+@dataclass(frozen=True)
+class Admission:
+    principal: Principal
+    priority: Priority
+
+
+def admit_query(
+    state: State,
+    principal: Annotated[Principal, Depends(require(Scope.QUERY))],
+    x_priority: Annotated[
+        str | None,
+        Header(
+            alias="X-HCGraph-Priority",
+            description="interactive, evaluation or batch: lowers the request's load-shedding class",
+        ),
+    ] = None,
+) -> Admission:
+    """Before any work: draining, the attack throttle, the key and tenant rate limits and the
+    daily quota (429 with ``Retry-After``), then the request's priority class."""
+    engine = state.require_engine()
+    if engine.draining:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "the service is draining for a restart; retry shortly",
+            headers={"Retry-After": "5"},
+        )
+    record = state.keys.get(principal.key_id)
+    decision = engine.limits.check(
+        principal.key_id, principal.hospital_tenant_id, record.rate_limit_per_minute if record else None
+    )
+    if not decision.allowed:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            decision.detail,
+            headers={"Retry-After": str(math.ceil(decision.retry_after_s))},
+        )
+    engine.meter.count_request(principal.hospital_tenant_id)
+    ceiling = Priority(record.priority) if record else Priority.INTERACTIVE
+    return Admission(principal, Priority.resolve(x_priority, ceiling))
+
+
+Admitted = Annotated[Admission, Depends(admit_query)]
 
 
 def not_killed(state: State) -> None:

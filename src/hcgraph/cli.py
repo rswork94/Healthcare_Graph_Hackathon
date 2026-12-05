@@ -1,8 +1,9 @@
 """The ``hcgraph`` command.
 
 Commands: version, serve, openapi, key (create | list | revoke | rotate),
-audit verify, ingest, warmup, redteam, chaos-rca. Query, eval, sweep, graph and
-tenant commands are added by their milestones.
+audit verify, ingest, warmup, redteam, chaos-rca, eval, kpi-report, and (M11)
+tenant (create | export | purge), backup (create | list | verify | restore | drill)
+and retention apply.
 """
 
 from __future__ import annotations
@@ -39,6 +40,8 @@ def _cmd_serve(args: argparse.Namespace) -> int:
         port=args.port or cfg.api_port,
         workers=args.workers,
         log_config=None,
+        # Graceful drain: on SIGTERM, in-flight requests get this long to finish.
+        timeout_graceful_shutdown=max(1, int(cfg.drain_timeout_s)),
     )
     return 0
 
@@ -70,13 +73,19 @@ def _cmd_key(args: argparse.Namespace) -> int:
     audit = AuditLog(cfg.var_dir / "audit" / "audit.jsonl")
 
     if args.key_command == "create":
-        key, record = store.create(hospital_tenant_id=args.tenant, role=Role(args.role), label=args.label)
+        key, record = store.create(
+            hospital_tenant_id=args.tenant,
+            role=Role(args.role),
+            label=args.label,
+            rate_limit_per_minute=args.rate_limit,
+            priority=args.priority,
+        )
         audit.append(
             actor="cli",
             action="key.created",
             target=record.key_id,
             hospital_tenant_id=args.tenant,
-            detail={"role": args.role},
+            detail={"role": args.role, "rate_limit_per_minute": args.rate_limit, "priority": args.priority},
         )
         print(f"key id : {record.key_id}\ntenant : {record.hospital_tenant_id}\nrole   : {record.role.value}")
         print(f"key    : {key}\n\nThis key is shown once and is not stored. Only its hash is kept.")
@@ -110,6 +119,100 @@ def _cmd_key(args: argparse.Namespace) -> int:
         print("\nShown once; not stored.")
         return 0
     return 2
+
+
+def _cmd_tenant(args: argparse.Namespace) -> int:
+    from hcgraph.operations import tenants
+
+    cfg = get_settings()
+    try:
+        if args.tenant_command == "create":
+            created = tenants.create_tenant(
+                cfg,
+                args.tenant,
+                name=args.name,
+                budget_usd_per_day=args.budget,
+                daily_request_quota=args.quota,
+                rate_limit_per_minute=args.rate_limit,
+                roles=tuple(r.strip() for r in args.roles.split(",") if r.strip()),
+            )
+            print(f"tenant {args.tenant} registered")
+            for role, key in created["keys"].items():
+                print(f"{role:<9} key id {key['key_id']}  key {key['key']}")
+            print("\nThe keys are shown once and are not stored (only their hashes).")
+            print(
+                f"Next: put the hospital's documents under data/raw/{args.tenant}/, run "
+                "`make ingest-estimate` to see the cost, then `make ingest`."
+            )
+            return 0
+        if args.tenant_command == "export":
+            exported = tenants.export_tenant(cfg, args.tenant, out_dir=Path(args.out) if args.out else None)
+            print(f"wrote {exported['archive']}  {json.dumps(exported['counts'])}")
+            return 0
+        if args.tenant_command == "purge":
+            report = tenants.purge_tenant(
+                cfg, args.tenant, confirm=args.confirm or "", export_first=not args.no_export
+            )
+            print(json.dumps(report, indent=1))
+            return 0
+    except ValueError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 1
+    return 2
+
+
+def _cmd_backup(args: argparse.Namespace) -> int:
+    from hcgraph.operations import backup
+
+    cfg = get_settings()
+    try:
+        if args.backup_command == "create":
+            manifest = backup.create_backup(cfg, label=args.label)
+            totals = manifest["totals"]
+            print(
+                f"{manifest['backup_id']}: {totals['files']} files, {totals['bytes']} bytes "
+                f"({manifest['archive_bytes']} compressed) in {manifest['duration_ms']} ms"
+            )
+            return 0
+        if args.backup_command == "list":
+            for item in backup.list_backups(cfg):
+                files = item["totals"]["files"]
+                print(f"{item['backup_id']}  {item['taken_at']}  {files} files  {item['label']}")
+            return 0
+        if args.backup_command == "verify":
+            result = backup.verify_backup(cfg, args.backup_id)
+            print(json.dumps(result, indent=1))
+            return 0 if result["ok"] else 1
+        if args.backup_command == "restore":
+            target = Path(args.target) if args.target else None
+            if target is None and not args.yes:
+                print(
+                    "An in-place restore replaces var/, data/processed/, data/snapshot/ and the config "
+                    "state (the current files are moved aside first). "
+                    "Stop the server, then re-run with --yes.",
+                    file=sys.stderr,
+                )
+                return 1
+            print(json.dumps(backup.restore_backup(cfg, args.backup_id, target_root=target), indent=1))
+            return 0
+        if args.backup_command == "drill":
+            report = backup.drill(cfg, report_path=Path(args.report))
+            print(
+                json.dumps({k: report[k] for k in ("backup_id", "checks", "rpo", "rto", "passed")}, indent=1)
+            )
+            print(f"report: {args.report}")
+            return 0 if report["passed"] else 1
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"backup: {exc}", file=sys.stderr)
+        return 1
+    return 2
+
+
+def _cmd_retention(args: argparse.Namespace) -> int:
+    from hcgraph.operations.retention import apply_retention
+
+    print(json.dumps(apply_retention(get_settings(), dry_run=args.dry_run), indent=1))
+    return 0
 
 
 def _cmd_audit(args: argparse.Namespace) -> int:
@@ -374,6 +477,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--role", required=True, choices=["viewer", "auditor", "curator", "operator", "admin"]
     )
     create.add_argument("--label", default="")
+    create.add_argument("--rate-limit", type=int, default=None, help="requests per minute for this key")
+    create.add_argument(
+        "--priority",
+        default="interactive",
+        choices=["interactive", "evaluation", "batch"],
+        help="load-shedding class of the key's requests",
+    )
     key_sub.add_parser("list")
     for name in ("revoke", "rotate"):
         action = key_sub.add_parser(name)
@@ -405,6 +515,47 @@ def build_parser() -> argparse.ArgumentParser:
     kpi = sub.add_parser("kpi-report", help="write docs/KPI_REPORT.md from the committed results")
     kpi.add_argument("--out", default=str(REPO_ROOT / "docs" / "KPI_REPORT.md"))
     kpi.set_defaults(func=_cmd_kpi_report)
+
+    tenant = sub.add_parser("tenant", help="onboard, export or offboard a hospital tenant")
+    tenant_sub = tenant.add_subparsers(dest="tenant_command", required=True)
+    tenant_create = tenant_sub.add_parser("create", help="register a tenant and issue its first keys")
+    tenant_create.add_argument("tenant")
+    tenant_create.add_argument("--name", default="")
+    tenant_create.add_argument(
+        "--budget", type=float, default=None, help="LLM USD per day (0: extractive only)"
+    )
+    tenant_create.add_argument("--quota", type=int, default=None, help="requests per UTC day")
+    tenant_create.add_argument("--rate-limit", type=int, default=None, help="requests per minute")
+    tenant_create.add_argument("--roles", default="viewer,operator", help="keys to issue, comma-separated")
+    tenant_export = tenant_sub.add_parser("export", help="everything held about a tenant, in one archive")
+    tenant_export.add_argument("tenant")
+    tenant_export.add_argument("--out", default=None)
+    tenant_purge = tenant_sub.add_parser("purge", help="offboard a tenant and delete its data")
+    tenant_purge.add_argument("tenant")
+    tenant_purge.add_argument("--confirm", help="repeat the tenant ID to confirm")
+    tenant_purge.add_argument("--no-export", action="store_true", help="skip the export taken first")
+    tenant.set_defaults(func=_cmd_tenant)
+
+    backup = sub.add_parser("backup", help="back up, verify and restore the local state; run the drill")
+    backup_sub = backup.add_subparsers(dest="backup_command", required=True)
+    backup_create = backup_sub.add_parser("create")
+    backup_create.add_argument("--label", default="")
+    backup_sub.add_parser("list")
+    backup_verify = backup_sub.add_parser("verify")
+    backup_verify.add_argument("backup_id", nargs="?", default="latest")
+    backup_restore = backup_sub.add_parser("restore")
+    backup_restore.add_argument("backup_id", nargs="?", default="latest")
+    backup_restore.add_argument("--target", help="restore under this directory instead of in place")
+    backup_restore.add_argument("--yes", action="store_true", help="confirm an in-place restore")
+    backup_drill = backup_sub.add_parser("drill", help="back up, lose, restore and measure RPO/RTO")
+    backup_drill.add_argument("--report", default=str(REPO_ROOT / "docs" / "backup_drill.json"))
+    backup.set_defaults(func=_cmd_backup)
+
+    retention = sub.add_parser("retention", help="apply the data retention policy to var/")
+    retention_sub = retention.add_subparsers(dest="retention_command", required=True)
+    retention_apply = retention_sub.add_parser("apply")
+    retention_apply.add_argument("--dry-run", action="store_true", help="report without deleting")
+    retention.set_defaults(func=_cmd_retention)
 
     audit = sub.add_parser("audit", help="audit log tools")
     audit_sub = audit.add_subparsers(dest="audit_command", required=True)

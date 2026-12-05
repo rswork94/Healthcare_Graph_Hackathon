@@ -1389,6 +1389,8 @@ class QueryEngine:
         )
         if state.get("internal"):
             return
+        if state.get("guard_verdict") == "block":
+            self._blocked(trace.api_key_id, trace.hospital_tenant_id, str(state.get("guard_category", "")))
         mode = trace.answer_mode
         self.slo.record("availability", not request_failed(trace.errors))
         if mode not in {AnswerMode.REFUSED, AnswerMode.CLARIFICATION}:
@@ -1396,6 +1398,26 @@ class QueryEngine:
         faithfulness = trace.quality.faithfulness
         if faithfulness is not None and (llm_mode or "draft_faithfulness" in state):
             self.slo.record("faithfulness", faithfulness >= self.settings.faithfulness_target)
+
+    def _blocked(self, key_id: str, tenant: str, category: str) -> None:
+        """A request the guard blocked. Repeated blocks flag the key and throttle it."""
+        if not key_id or self.limits.attacks.record_block(key_id, category) is False:
+            return
+        self.add_event("security", f"key {key_id} flagged for repeated blocked requests ({category})")
+        if self.audit is not None:
+            self.audit.append(
+                actor="guard",
+                role="system",
+                hospital_tenant_id=tenant,
+                action="key.flagged",
+                target=key_id,
+                outcome="flagged",
+                detail={
+                    "category": category,
+                    "throttle_per_minute": self.settings.attack_throttle_per_minute,
+                },
+            )
+        self.notify("key.flagged", {"key_id": key_id, "tenant": tenant, "category": category})
 
     def _followups(self, state: QueryState) -> list[str]:
         if state.get("answer_mode") in {AnswerMode.REFUSED, AnswerMode.CLARIFICATION}:
