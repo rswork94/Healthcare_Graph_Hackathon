@@ -27,6 +27,8 @@ dependencies = [
     "pyyaml",
     "httpx",
     "aiohttp>=3.14.5",
+    "python-docx>=1.2.0",
+    "pdfplumber>=0.11.11",
 ]
 
 [project.scripts]
@@ -44,6 +46,7 @@ dev = [
     "pip-audit",
     "pre-commit",
     "types-PyYAML",
+    "reportlab>=5.1.3",
 ]
 
 [build-system]
@@ -59,7 +62,8 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-q --disable-socket --allow-unix-socket"
 markers = [
-    "live: needs the emulators or a real LLM; excluded from make test",
+    "live: calls a real LLM and costs money; excluded from make test",
+    "emulator: needs `make up` (Redis, Azurite, Cosmos emulator); run with make test-emulators",
 ]
 
 [tool.ruff]
@@ -107,7 +111,7 @@ layers = [
     "hcgraph.agents",
     "hcgraph.retrieval : hcgraph.tools",
     "hcgraph.mcp_servers",
-    "hcgraph.cache : hcgraph.storage : hcgraph.llm : hcgraph.audit : hcgraph.security",
+    "hcgraph.cache : hcgraph.storage : hcgraph.llm : hcgraph.audit : hcgraph.security : hcgraph.terminology",
     "hcgraph.versioning",
     "hcgraph.config : hcgraph.logsetup : hcgraph.prompts",
     "hcgraph.schemas",

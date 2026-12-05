@@ -1,0 +1,3791 @@
+{
+  "resourceType": "Bundle",
+  "id": "FHIR-MEDKNOW-012",
+  "type": "collection",
+  "meta": {
+    "tag": [
+      {
+        "system": "urn:hcgraph:corpus",
+        "code": "synthetic",
+        "display": "SYNTHETIC DOCUMENT. Written for a software demonstration. It is not clinical, legal or billing guidance and must not be used for patient care."
+      }
+    ]
+  },
+  "identifier": {
+    "system": "urn:hcgraph:doc-id",
+    "value": "FHIR-MEDKNOW-012"
+  },
+  "entry": [
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-warfarin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-warfarin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "11289",
+              "display": "warfarin"
+            }
+          ],
+          "text": "warfarin"
+        },
+        "synonym": [
+          "Coumadin",
+          "Jantoven"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "vitamin K antagonists"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-apixaban",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-apixaban",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1364430",
+              "display": "apixaban"
+            }
+          ],
+          "text": "apixaban"
+        },
+        "synonym": [
+          "Eliquis"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "direct oral anticoagulants"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-rivaroxaban",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-rivaroxaban",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1114195",
+              "display": "rivaroxaban"
+            }
+          ],
+          "text": "rivaroxaban"
+        },
+        "synonym": [
+          "Xarelto"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "direct oral anticoagulants"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-dabigatran",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-dabigatran",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1546356",
+              "display": "dabigatran"
+            }
+          ],
+          "text": "dabigatran"
+        },
+        "synonym": [
+          "Pradaxa"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "direct oral anticoagulants"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-edoxaban",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-edoxaban",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1599538",
+              "display": "edoxaban"
+            }
+          ],
+          "text": "edoxaban"
+        },
+        "synonym": [
+          "Savaysa"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "direct oral anticoagulants"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-enoxaparin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-enoxaparin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "67108",
+              "display": "enoxaparin"
+            }
+          ],
+          "text": "enoxaparin"
+        },
+        "synonym": [
+          "Lovenox"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "low molecular weight heparins"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-heparin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-heparin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "5224",
+              "display": "heparin"
+            }
+          ],
+          "text": "heparin"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-clopidogrel",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-clopidogrel",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "32968",
+              "display": "clopidogrel"
+            }
+          ],
+          "text": "clopidogrel"
+        },
+        "synonym": [
+          "Plavix"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "P2Y12 inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-ticagrelor",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-ticagrelor",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1116632",
+              "display": "ticagrelor"
+            }
+          ],
+          "text": "ticagrelor"
+        },
+        "synonym": [
+          "Brilinta"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "P2Y12 inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-aspirin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-aspirin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1191",
+              "display": "aspirin"
+            }
+          ],
+          "text": "aspirin"
+        },
+        "synonym": [
+          "Ecotrin"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-amiodarone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-amiodarone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "703",
+              "display": "amiodarone"
+            }
+          ],
+          "text": "amiodarone"
+        },
+        "synonym": [
+          "Pacerone",
+          "Cordarone"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-dronedarone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-dronedarone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "233698",
+              "display": "dronedarone"
+            }
+          ],
+          "text": "dronedarone"
+        },
+        "synonym": [
+          "Multaq"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-dofetilide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-dofetilide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "49247",
+              "display": "dofetilide"
+            }
+          ],
+          "text": "dofetilide"
+        },
+        "synonym": [
+          "Tikosyn"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-digoxin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-digoxin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "3407",
+              "display": "digoxin"
+            }
+          ],
+          "text": "digoxin"
+        },
+        "synonym": [
+          "Lanoxin"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-diltiazem",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-diltiazem",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "3443",
+              "display": "diltiazem"
+            }
+          ],
+          "text": "diltiazem"
+        },
+        "synonym": [
+          "Cardizem"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "non-dihydropyridine calcium channel blockers"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-verapamil",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-verapamil",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "11170",
+              "display": "verapamil"
+            }
+          ],
+          "text": "verapamil"
+        },
+        "synonym": [
+          "Calan"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "non-dihydropyridine calcium channel blockers"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-amlodipine",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-amlodipine",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "17767",
+              "display": "amlodipine"
+            }
+          ],
+          "text": "amlodipine"
+        },
+        "synonym": [
+          "Norvasc"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-metoprolol",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-metoprolol",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "6918",
+              "display": "metoprolol"
+            }
+          ],
+          "text": "metoprolol"
+        },
+        "synonym": [
+          "Lopressor",
+          "Toprol-XL"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "beta blockers"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-carvedilol",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-carvedilol",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "20352",
+              "display": "carvedilol"
+            }
+          ],
+          "text": "carvedilol"
+        },
+        "synonym": [
+          "Coreg"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "beta blockers"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-bisoprolol",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-bisoprolol",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "19484",
+              "display": "bisoprolol"
+            }
+          ],
+          "text": "bisoprolol"
+        },
+        "synonym": [
+          "Zebeta"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "beta blockers"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-lisinopril",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-lisinopril",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "29046",
+              "display": "lisinopril"
+            }
+          ],
+          "text": "lisinopril"
+        },
+        "synonym": [
+          "Zestril",
+          "Prinivil"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "ACE inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-losartan",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-losartan",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "52175",
+              "display": "losartan"
+            }
+          ],
+          "text": "losartan"
+        },
+        "synonym": [
+          "Cozaar"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "angiotensin receptor blockers"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-valsartan",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-valsartan",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "69749",
+              "display": "valsartan"
+            }
+          ],
+          "text": "valsartan"
+        },
+        "synonym": [
+          "Diovan"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "angiotensin receptor blockers"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-sacubitril-valsartan",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-sacubitril-valsartan",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1656339",
+              "display": "sacubitril/valsartan"
+            }
+          ],
+          "text": "sacubitril/valsartan"
+        },
+        "synonym": [
+          "Entresto"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "angiotensin receptor-neprilysin inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-spironolactone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-spironolactone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "9997",
+              "display": "spironolactone"
+            }
+          ],
+          "text": "spironolactone"
+        },
+        "synonym": [
+          "Aldactone"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "mineralocorticoid receptor antagonists"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-eplerenone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-eplerenone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "298869",
+              "display": "eplerenone"
+            }
+          ],
+          "text": "eplerenone"
+        },
+        "synonym": [
+          "Inspra"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "mineralocorticoid receptor antagonists"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-finerenone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-finerenone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "2562811",
+              "display": "finerenone"
+            }
+          ],
+          "text": "finerenone"
+        },
+        "synonym": [
+          "Kerendia"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "mineralocorticoid receptor antagonists"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-furosemide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-furosemide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "4603",
+              "display": "furosemide"
+            }
+          ],
+          "text": "furosemide"
+        },
+        "synonym": [
+          "Lasix"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "loop diuretics"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-ivabradine",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-ivabradine",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1649480",
+              "display": "ivabradine"
+            }
+          ],
+          "text": "ivabradine"
+        },
+        "synonym": [
+          "Corlanor"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-potassium-chloride",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-potassium-chloride",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "8591",
+              "display": "potassium chloride"
+            }
+          ],
+          "text": "potassium chloride"
+        },
+        "synonym": [
+          "Klor-Con"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-metformin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-metformin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "6809",
+              "display": "metformin"
+            }
+          ],
+          "text": "metformin"
+        },
+        "synonym": [
+          "Glucophage"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-empagliflozin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-empagliflozin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1545653",
+              "display": "empagliflozin"
+            }
+          ],
+          "text": "empagliflozin"
+        },
+        "synonym": [
+          "Jardiance"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "SGLT2 inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-dapagliflozin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-dapagliflozin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1488564",
+              "display": "dapagliflozin"
+            }
+          ],
+          "text": "dapagliflozin"
+        },
+        "synonym": [
+          "Farxiga"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "SGLT2 inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-canagliflozin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-canagliflozin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1373458",
+              "display": "canagliflozin"
+            }
+          ],
+          "text": "canagliflozin"
+        },
+        "synonym": [
+          "Invokana"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "SGLT2 inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-semaglutide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-semaglutide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1991302",
+              "display": "semaglutide"
+            }
+          ],
+          "text": "semaglutide"
+        },
+        "synonym": [
+          "Ozempic",
+          "Rybelsus"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "GLP-1 receptor agonists"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-liraglutide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-liraglutide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "475968",
+              "display": "liraglutide"
+            }
+          ],
+          "text": "liraglutide"
+        },
+        "synonym": [
+          "Victoza"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "GLP-1 receptor agonists"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-dulaglutide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-dulaglutide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1551291",
+              "display": "dulaglutide"
+            }
+          ],
+          "text": "dulaglutide"
+        },
+        "synonym": [
+          "Trulicity"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "GLP-1 receptor agonists"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-sitagliptin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-sitagliptin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "593411",
+              "display": "sitagliptin"
+            }
+          ],
+          "text": "sitagliptin"
+        },
+        "synonym": [
+          "Januvia"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "DPP-4 inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-linagliptin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-linagliptin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1100699",
+              "display": "linagliptin"
+            }
+          ],
+          "text": "linagliptin"
+        },
+        "synonym": [
+          "Tradjenta"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "DPP-4 inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-glipizide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-glipizide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "4821",
+              "display": "glipizide"
+            }
+          ],
+          "text": "glipizide"
+        },
+        "synonym": [
+          "Glucotrol"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "sulfonylureas"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-glimepiride",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-glimepiride",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "25789",
+              "display": "glimepiride"
+            }
+          ],
+          "text": "glimepiride"
+        },
+        "synonym": [
+          "Amaryl"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "sulfonylureas"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-glyburide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-glyburide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "4815",
+              "display": "glyburide"
+            }
+          ],
+          "text": "glyburide"
+        },
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "sulfonylureas"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-pioglitazone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-pioglitazone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "33738",
+              "display": "pioglitazone"
+            }
+          ],
+          "text": "pioglitazone"
+        },
+        "synonym": [
+          "Actos"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-insulin-glargine",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-insulin-glargine",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "274783",
+              "display": "insulin glargine"
+            }
+          ],
+          "text": "insulin glargine"
+        },
+        "synonym": [
+          "Lantus",
+          "Basaglar"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-atorvastatin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-atorvastatin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "83367",
+              "display": "atorvastatin"
+            }
+          ],
+          "text": "atorvastatin"
+        },
+        "synonym": [
+          "Lipitor"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "statins"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-simvastatin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-simvastatin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "36567",
+              "display": "simvastatin"
+            }
+          ],
+          "text": "simvastatin"
+        },
+        "synonym": [
+          "Zocor"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "statins"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-rosuvastatin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-rosuvastatin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "301542",
+              "display": "rosuvastatin"
+            }
+          ],
+          "text": "rosuvastatin"
+        },
+        "synonym": [
+          "Crestor"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "statins"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-pravastatin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-pravastatin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "42463",
+              "display": "pravastatin"
+            }
+          ],
+          "text": "pravastatin"
+        },
+        "synonym": [
+          "Pravachol"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "statins"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-ezetimibe",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-ezetimibe",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "341248",
+              "display": "ezetimibe"
+            }
+          ],
+          "text": "ezetimibe"
+        },
+        "synonym": [
+          "Zetia"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-evolocumab",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-evolocumab",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1665684",
+              "display": "evolocumab"
+            }
+          ],
+          "text": "evolocumab"
+        },
+        "synonym": [
+          "Repatha"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "PCSK9 inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-alirocumab",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-alirocumab",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1659152",
+              "display": "alirocumab"
+            }
+          ],
+          "text": "alirocumab"
+        },
+        "synonym": [
+          "Praluent"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "PCSK9 inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-bempedoic-acid",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-bempedoic-acid",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "2282403",
+              "display": "bempedoic acid"
+            }
+          ],
+          "text": "bempedoic acid"
+        },
+        "synonym": [
+          "Nexletol"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-gemfibrozil",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-gemfibrozil",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "4719",
+              "display": "gemfibrozil"
+            }
+          ],
+          "text": "gemfibrozil"
+        },
+        "synonym": [
+          "Lopid"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "fibrates"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-fenofibrate",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-fenofibrate",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "8703",
+              "display": "fenofibrate"
+            }
+          ],
+          "text": "fenofibrate"
+        },
+        "synonym": [
+          "Tricor"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "fibrates"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-icosapent-ethyl",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-icosapent-ethyl",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1304974",
+              "display": "icosapent ethyl"
+            }
+          ],
+          "text": "icosapent ethyl"
+        },
+        "synonym": [
+          "Vascepa"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-clarithromycin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-clarithromycin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "21212",
+              "display": "clarithromycin"
+            }
+          ],
+          "text": "clarithromycin"
+        },
+        "synonym": [
+          "Biaxin"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "macrolide antibiotics"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-erythromycin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-erythromycin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "4053",
+              "display": "erythromycin"
+            }
+          ],
+          "text": "erythromycin"
+        },
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "macrolide antibiotics"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-azithromycin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-azithromycin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "18631",
+              "display": "azithromycin"
+            }
+          ],
+          "text": "azithromycin"
+        },
+        "synonym": [
+          "Zithromax"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "macrolide antibiotics"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-fluconazole",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-fluconazole",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "4450",
+              "display": "fluconazole"
+            }
+          ],
+          "text": "fluconazole"
+        },
+        "synonym": [
+          "Diflucan"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "azole antifungals"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-itraconazole",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-itraconazole",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "28031",
+              "display": "itraconazole"
+            }
+          ],
+          "text": "itraconazole"
+        },
+        "synonym": [
+          "Sporanox"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "azole antifungals"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-voriconazole",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-voriconazole",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "121243",
+              "display": "voriconazole"
+            }
+          ],
+          "text": "voriconazole"
+        },
+        "synonym": [
+          "Vfend"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "azole antifungals"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-ketoconazole",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-ketoconazole",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "6135",
+              "display": "ketoconazole"
+            }
+          ],
+          "text": "ketoconazole"
+        },
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "azole antifungals"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-ciprofloxacin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-ciprofloxacin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "2551",
+              "display": "ciprofloxacin"
+            }
+          ],
+          "text": "ciprofloxacin"
+        },
+        "synonym": [
+          "Cipro"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "fluoroquinolones"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-levofloxacin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-levofloxacin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "82122",
+              "display": "levofloxacin"
+            }
+          ],
+          "text": "levofloxacin"
+        },
+        "synonym": [
+          "Levaquin"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "fluoroquinolones"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-smx-tmp",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-smx-tmp",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "10831",
+              "display": "sulfamethoxazole/trimethoprim"
+            }
+          ],
+          "text": "sulfamethoxazole/trimethoprim"
+        },
+        "synonym": [
+          "Bactrim",
+          "Septra"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-nitrofurantoin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-nitrofurantoin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "7454",
+              "display": "nitrofurantoin"
+            }
+          ],
+          "text": "nitrofurantoin"
+        },
+        "synonym": [
+          "Macrobid"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-vancomycin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-vancomycin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "11124",
+              "display": "vancomycin"
+            }
+          ],
+          "text": "vancomycin"
+        },
+        "synonym": [
+          "Vancocin"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "glycopeptide antibiotics"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-linezolid",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-linezolid",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "190376",
+              "display": "linezolid"
+            }
+          ],
+          "text": "linezolid"
+        },
+        "synonym": [
+          "Zyvox"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-daptomycin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-daptomycin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "22299",
+              "display": "daptomycin"
+            }
+          ],
+          "text": "daptomycin"
+        },
+        "synonym": [
+          "Cubicin"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-meropenem",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-meropenem",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "29561",
+              "display": "meropenem"
+            }
+          ],
+          "text": "meropenem"
+        },
+        "synonym": [
+          "Merrem"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "carbapenems"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-cefepime",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-cefepime",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "20481",
+              "display": "cefepime"
+            }
+          ],
+          "text": "cefepime"
+        },
+        "synonym": [
+          "Maxipime"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "cephalosporins"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-ceftriaxone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-ceftriaxone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "2193",
+              "display": "ceftriaxone"
+            }
+          ],
+          "text": "ceftriaxone"
+        },
+        "synonym": [
+          "Rocephin"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "cephalosporins"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-pip-tazo",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-pip-tazo",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "74169",
+              "display": "piperacillin/tazobactam"
+            }
+          ],
+          "text": "piperacillin/tazobactam"
+        },
+        "synonym": [
+          "Zosyn"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-metronidazole",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-metronidazole",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "6922",
+              "display": "metronidazole"
+            }
+          ],
+          "text": "metronidazole"
+        },
+        "synonym": [
+          "Flagyl"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-fidaxomicin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-fidaxomicin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1111103",
+              "display": "fidaxomicin"
+            }
+          ],
+          "text": "fidaxomicin"
+        },
+        "synonym": [
+          "Dificid"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-rifampin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-rifampin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "9384",
+              "display": "rifampin"
+            }
+          ],
+          "text": "rifampin"
+        },
+        "synonym": [
+          "Rifadin"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-ibuprofen",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-ibuprofen",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "5640",
+              "display": "ibuprofen"
+            }
+          ],
+          "text": "ibuprofen"
+        },
+        "synonym": [
+          "Advil",
+          "Motrin"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "nonsteroidal anti-inflammatory drugs"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-naproxen",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-naproxen",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "7258",
+              "display": "naproxen"
+            }
+          ],
+          "text": "naproxen"
+        },
+        "synonym": [
+          "Aleve",
+          "Naprosyn"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "nonsteroidal anti-inflammatory drugs"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-celecoxib",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-celecoxib",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "140587",
+              "display": "celecoxib"
+            }
+          ],
+          "text": "celecoxib"
+        },
+        "synonym": [
+          "Celebrex"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "nonsteroidal anti-inflammatory drugs"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-omeprazole",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-omeprazole",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "7646",
+              "display": "omeprazole"
+            }
+          ],
+          "text": "omeprazole"
+        },
+        "synonym": [
+          "Prilosec"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "proton pump inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-pantoprazole",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-pantoprazole",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "40790",
+              "display": "pantoprazole"
+            }
+          ],
+          "text": "pantoprazole"
+        },
+        "synonym": [
+          "Protonix"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "proton pump inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-carbamazepine",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-carbamazepine",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "2002",
+              "display": "carbamazepine"
+            }
+          ],
+          "text": "carbamazepine"
+        },
+        "synonym": [
+          "Tegretol"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-phenytoin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-phenytoin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "8183",
+              "display": "phenytoin"
+            }
+          ],
+          "text": "phenytoin"
+        },
+        "synonym": [
+          "Dilantin"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-allopurinol",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-allopurinol",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "519",
+              "display": "allopurinol"
+            }
+          ],
+          "text": "allopurinol"
+        },
+        "synonym": [
+          "Zyloprim"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-colchicine",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-colchicine",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "2683",
+              "display": "colchicine"
+            }
+          ],
+          "text": "colchicine"
+        },
+        "synonym": [
+          "Colcrys"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-gabapentin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-gabapentin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "25480",
+              "display": "gabapentin"
+            }
+          ],
+          "text": "gabapentin"
+        },
+        "synonym": [
+          "Neurontin"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-tramadol",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-tramadol",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "10689",
+              "display": "tramadol"
+            }
+          ],
+          "text": "tramadol"
+        },
+        "synonym": [
+          "Ultram"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-sertraline",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-sertraline",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "36437",
+              "display": "sertraline"
+            }
+          ],
+          "text": "sertraline"
+        },
+        "synonym": [
+          "Zoloft"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "selective serotonin reuptake inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-fluoxetine",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-fluoxetine",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "4493",
+              "display": "fluoxetine"
+            }
+          ],
+          "text": "fluoxetine"
+        },
+        "synonym": [
+          "Prozac"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "selective serotonin reuptake inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-citalopram",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-citalopram",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "2556",
+              "display": "citalopram"
+            }
+          ],
+          "text": "citalopram"
+        },
+        "synonym": [
+          "Celexa"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "selective serotonin reuptake inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-ondansetron",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-ondansetron",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "26225",
+              "display": "ondansetron"
+            }
+          ],
+          "text": "ondansetron"
+        },
+        "synonym": [
+          "Zofran"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-tizanidine",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-tizanidine",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "57258",
+              "display": "tizanidine"
+            }
+          ],
+          "text": "tizanidine"
+        },
+        "synonym": [
+          "Zanaflex"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-cyclosporine",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-cyclosporine",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "3008",
+              "display": "cyclosporine"
+            }
+          ],
+          "text": "cyclosporine"
+        },
+        "synonym": [
+          "Neoral"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "calcineurin inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-tacrolimus",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-tacrolimus",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "42316",
+              "display": "tacrolimus"
+            }
+          ],
+          "text": "tacrolimus"
+        },
+        "synonym": [
+          "Prograf"
+        ],
+        "medicineClassification": [
+          {
+            "type": {
+              "text": "therapeutic class"
+            },
+            "classification": [
+              {
+                "text": "calcineurin inhibitors"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-001",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-001",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-warfarin",
+            "display": "warfarin"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "Z33.1",
+                  "display": "pregnancy"
+                }
+              ],
+              "text": "pregnancy"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Teratogenic, especially in weeks 6 to 12; use low molecular weight heparin.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-002",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-002",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-apixaban",
+            "display": "apixaban"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "K72.90",
+                  "display": "hepatic failure"
+                }
+              ],
+              "text": "hepatic failure"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Not recommended in Child-Pugh class C.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-003",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-003",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-rivaroxaban",
+            "display": "rivaroxaban"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "K72.90",
+                  "display": "hepatic failure"
+                }
+              ],
+              "text": "hepatic failure"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Avoid in Child-Pugh class B or C.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-004",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-004",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-dabigatran",
+            "display": "dabigatran"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "N18.5",
+                  "display": "chronic kidney disease stage 5"
+                }
+              ],
+              "text": "chronic kidney disease stage 5"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Not recommended when creatinine clearance is below 15 mL/min or on dialysis.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-005",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-005",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-metformin",
+            "display": "metformin"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "N18.4",
+                  "display": "chronic kidney disease stage 4"
+                }
+              ],
+              "text": "chronic kidney disease stage 4"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Contraindicated when eGFR is below 30 mL/min/1.73 m2.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-006",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-006",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-metformin",
+            "display": "metformin"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "K72.90",
+                  "display": "hepatic failure"
+                }
+              ],
+              "text": "hepatic failure"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Impaired lactate clearance.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-007",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-007",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-pioglitazone",
+            "display": "pioglitazone"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "I50.22",
+                  "display": "chronic systolic heart failure"
+                }
+              ],
+              "text": "chronic systolic heart failure"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Contraindicated in NYHA class III or IV heart failure.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-008",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-008",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-glyburide",
+            "display": "glyburide"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "N18.4",
+                  "display": "chronic kidney disease stage 4"
+                }
+              ],
+              "text": "chronic kidney disease stage 4"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Prolonged hypoglycemia; glipizide is the sulfonylurea of choice in kidney disease.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-009",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-009",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-spironolactone",
+            "display": "spironolactone"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "N18.4",
+                  "display": "chronic kidney disease stage 4"
+                }
+              ],
+              "text": "chronic kidney disease stage 4"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Avoid when eGFR is below 30 mL/min/1.73 m2.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-010",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-010",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-dronedarone",
+            "display": "dronedarone"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "I50.22",
+                  "display": "chronic systolic heart failure"
+                }
+              ],
+              "text": "chronic systolic heart failure"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Contraindicated in NYHA class IV or recently decompensated heart failure.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-011",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-011",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-dofetilide",
+            "display": "dofetilide"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "I45.81",
+                  "display": "long QT syndrome"
+                }
+              ],
+              "text": "long QT syndrome"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Contraindicated when the baseline QTc exceeds 440 ms.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-012",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-012",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-fenofibrate",
+            "display": "fenofibrate"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "N18.4",
+                  "display": "chronic kidney disease stage 4"
+                }
+              ],
+              "text": "chronic kidney disease stage 4"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Contraindicated when eGFR is below 30 mL/min/1.73 m2.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-013",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-013",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-gemfibrozil",
+            "display": "gemfibrozil"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "N18.4",
+                  "display": "chronic kidney disease stage 4"
+                }
+              ],
+              "text": "chronic kidney disease stage 4"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Contraindicated in severe renal impairment.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-014",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-014",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-nitrofurantoin",
+            "display": "nitrofurantoin"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "N18.4",
+                  "display": "chronic kidney disease stage 4"
+                }
+              ],
+              "text": "chronic kidney disease stage 4"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Ineffective and more toxic when creatinine clearance is below 30 mL/min.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-contraindication-015",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-contraindication-015",
+        "type": "contraindication",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-tramadol",
+            "display": "tramadol"
+          }
+        ],
+        "contraindication": {
+          "diseaseSymptomProcedure": {
+            "concept": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                  "code": "G40.909",
+                  "display": "epilepsy"
+                }
+              ],
+              "text": "epilepsy"
+            }
+          }
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Lowers the seizure threshold.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-001",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-001",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-simvastatin",
+            "display": "simvastatin"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "21212",
+                    "display": "clarithromycin"
+                  }
+                ],
+                "text": "clarithromycin"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Simvastatin exposure rises about ten-fold, with myopathy and rhabdomyolysis"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine; suspend simvastatin for the whole antibiotic course or use azithromycin"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Clarithromycin strongly inhibits CYP3A4.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-002",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-002",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-simvastatin",
+            "display": "simvastatin"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "28031",
+                    "display": "itraconazole"
+                  }
+                ],
+                "text": "itraconazole"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Simvastatin exposure rises more than ten-fold, with rhabdomyolysis"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine; suspend simvastatin during azole therapy"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Itraconazole strongly inhibits CYP3A4.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-003",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-003",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-simvastatin",
+            "display": "simvastatin"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "4719",
+                    "display": "gemfibrozil"
+                  }
+                ],
+                "text": "gemfibrozil"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Myopathy and rhabdomyolysis"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine; fenofibrate is the fibrate to use with a statin"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Gemfibrozil inhibits OATP1B1 and statin glucuronidation.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-004",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-004",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-simvastatin",
+            "display": "simvastatin"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "3008",
+                    "display": "cyclosporine"
+                  }
+                ],
+                "text": "cyclosporine"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Myopathy and rhabdomyolysis"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine; pravastatin 20 mg daily is the usual alternative"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Cyclosporine inhibits CYP3A4 and OATP1B1.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-005",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-005",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-colchicine",
+            "display": "colchicine"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "21212",
+                    "display": "clarithromycin"
+                  }
+                ],
+                "text": "clarithromycin"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Fatal colchicine toxicity with myelosuppression has been reported"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine in patients with renal or hepatic impairment; otherwise use azithromycin"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Clarithromycin inhibits CYP3A4 and P-glycoprotein.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-006",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-006",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-tizanidine",
+            "display": "tizanidine"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "2551",
+                    "display": "ciprofloxacin"
+                  }
+                ],
+                "text": "ciprofloxacin"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Tizanidine exposure rises about ten-fold, causing severe hypotension and sedation"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine; choose another antibiotic or withhold tizanidine"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Ciprofloxacin strongly inhibits CYP1A2.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-007",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-007",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-sacubitril-valsartan",
+            "display": "sacubitril/valsartan"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "29046",
+                    "display": "lisinopril"
+                  }
+                ],
+                "text": "lisinopril"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Angioedema"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine; allow a 36-hour washout after the last ACE inhibitor dose before starting sacubitril/valsartan"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Combined neprilysin and ACE inhibition raises bradykinin.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-008",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-008",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-eplerenone",
+            "display": "eplerenone"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "6135",
+                    "display": "ketoconazole"
+                  }
+                ],
+                "text": "ketoconazole"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Eplerenone exposure rises about five-fold, with hyperkalemia"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Ketoconazole strongly inhibits CYP3A4.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-009",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-009",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-finerenone",
+            "display": "finerenone"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "28031",
+                    "display": "itraconazole"
+                  }
+                ],
+                "text": "itraconazole"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Finerenone exposure rises more than six-fold, with hyperkalemia"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Itraconazole strongly inhibits CYP3A4.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-010",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-010",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-ivabradine",
+            "display": "ivabradine"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "3443",
+                    "display": "diltiazem"
+                  }
+                ],
+                "text": "diltiazem"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Severe bradycardia"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Diltiazem inhibits CYP3A4 and also slows the heart rate.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-011",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-011",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-dofetilide",
+            "display": "dofetilide"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "10831",
+                    "display": "sulfamethoxazole/trimethoprim"
+                  }
+                ],
+                "text": "sulfamethoxazole/trimethoprim"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Dofetilide concentrations rise, causing torsades de pointes"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Trimethoprim blocks the renal tubular secretion of dofetilide.</div>"
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:ClinicalUseDefinition/cud-interaction-012",
+      "resource": {
+        "resourceType": "ClinicalUseDefinition",
+        "id": "cud-interaction-012",
+        "type": "interaction",
+        "subject": [
+          {
+            "reference": "MedicationKnowledge/mk-dofetilide",
+            "display": "dofetilide"
+          }
+        ],
+        "interaction": {
+          "interactant": [
+            {
+              "itemCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                    "code": "11170",
+                    "display": "verapamil"
+                  }
+                ],
+                "text": "verapamil"
+              }
+            }
+          ],
+          "type": {
+            "text": "contraindicated drug-drug interaction"
+          },
+          "effect": {
+            "concept": {
+              "text": "Torsades de pointes"
+            }
+          },
+          "management": [
+            {
+              "text": "Do not combine"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div>Verapamil increases dofetilide absorption and peak concentration.</div>"
+        }
+      }
+    }
+  ]
+}

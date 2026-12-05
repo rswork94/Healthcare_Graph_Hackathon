@@ -18,6 +18,7 @@ paths = [
     '''^\.venv/''',
     '''^\.cache/''',
     '''^var/''',
+    '''^data/processed/''',
     '''^web/node_modules/''',
     '''^uv\.lock$''',
     '''^\.(pytest|mypy|ruff|import_linter)_cache/''',

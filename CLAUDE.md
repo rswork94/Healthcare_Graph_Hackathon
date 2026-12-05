@@ -18,18 +18,21 @@ Then open only the files the task needs. Both are refreshed at the end of every 
 
 - **Local only.** Do not create anything in Azure and do not push to GitHub. Commits are local. Deployment scripts may be written but not run.
 - **Models.** Claude Opus 5.5 (`claude-opus-5-5`) for every LLM call, Claude Sonnet 5.5 (`claude-sonnet-5-5`) as the SRE fallback. Do not switch models without being asked.
-- **Secrets.** `.env` holds a live API key. Never print its values, never commit it, never copy them into another file. Tests must not read it (see `tests/conftest.py`).
+- **Secrets.** `.env` holds a live API key. Never print its values, never commit it, never copy them into another file. Tests must not read it (see `tests/conftest.py`): build test settings with `Settings(_env_file=None, ...)` or `get_settings()`.
 - **Spend.** Anything that calls a live model states its estimated cost before it runs. `make test` and `make ci` cost nothing.
-- **Docker.** The disk is capped at 8 GiB and shared with another project. Do not prune images or caches without asking.
+- **No Docker.** The owner does not want Docker in the run path. Everything runs on the `local` storage backend (files under `data/processed`) and the in-process cache. The Azure SDK backend stays for a later Azure deployment; the Dockerfile is a deployment artifact that is written but not built or run here. Docker Desktop is shared with another project: never prune its images or caches.
+- **Submission.** The repository is the owner's GitHub submission; the owner pushes it. Keep the README, the reports and the run instructions reviewer-ready.
 - The sibling project `../ObsAgent` is read-only reference. Never modify it.
 
 ## Commands
 
 ```bash
 make install     # uv sync + install git hooks
-make up          # Redis, Azurite, Cosmos DB emulator
 make test        # mock mode, network blocked
 make ci          # lint, types, architecture contracts, tests, audits, OpenAPI contract
+make ingest-replay   # rebuild the graph from the recorded model answers: no key, no cost
+make ingest-estimate # what a live ingest would cost; calls no model
+make ingest          # live Claude extraction into local files; prints its estimate first, costs money only for changed text
 make openapi     # regenerate openapi.json after an intended API change
 make map         # regenerate docs/CODEBASE_MAP.md
 make spikes      # re-run the free M0 spikes
@@ -48,6 +51,8 @@ Ports: API 8100, web dev server 5174 (8000 and 5173 belong to another project).
 - **Layering is enforced** by import-linter (`make arch`). A package may import only from packages lower in this list: `cli`; `api`; `improvement`, `curation`; `graph`, `pipelines`; `agents`; `retrieval`, `tools`; `mcp_servers`; `cache`, `storage`, `llm`, `audit`, `security`; `versioning`; `config`, `logsetup`, `prompts`; `schemas`.
 - **Never log query text or PHI.** Log IDs and hashes. The redaction filter in `hcgraph.logsetup` is a backstop, not the mechanism.
 - **Only verified LLM answers are cached** (`CACHEABLE_MODES`).
+- **A change to the chunker, the loaders, the PHI scrubber or the extraction prompt costs model calls.** Recorded extraction answers (`data/cache/extraction.jsonl`) are keyed by chunk content, prompt, model and effort. Run `make ingest-estimate` to see how many chunks changed before running `make ingest`, and commit the cache and `data/snapshot/` with the change. Do not bump `EXTRACTOR_VERSION` unless every answer must be paid for again.
+- **Never run two `hcgraph ingest` processes on the same `var/` directory.** A new run drops the checkpoints of older unfinished runs. Use `HCGRAPH_VAR_DIR` for a scratch run.
 - **Commits follow Conventional Commits** (enforced by a commit-msg hook).
 
 ## Where decisions are recorded

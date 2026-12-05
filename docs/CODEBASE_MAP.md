@@ -33,13 +33,13 @@ Imports: `hcgraph.schemas`
 - class `AuditLog`
   - methods: `entries(self)`, `append(self, actor, action, target, role, hospital_tenant_id, outcome, detail, versions)`, `verify(self)`
 
-## `hcgraph.cli` (src/hcgraph/cli.py, 168 lines)
+## `hcgraph.cli` (src/hcgraph/cli.py, 197 lines)
 The ``hcgraph`` command.
-Imports: `hcgraph`, `hcgraph.api.app`, `hcgraph.audit`, `hcgraph.config`, `hcgraph.security`, `hcgraph.versioning`
+Imports: `hcgraph`, `hcgraph.api.app`, `hcgraph.audit`, `hcgraph.config`, `hcgraph.llm.embeddings`, `hcgraph.llm.tokens`, `hcgraph.pipelines.ingest`, `hcgraph.security`, `hcgraph.versioning`
 - `build_parser()`
 - `main(argv)`
 
-## `hcgraph.config` (src/hcgraph/config.py, 261 lines)
+## `hcgraph.config` (src/hcgraph/config.py, 282 lines)
 Settings, the six-hyperparameter registry, and feature flags.
 - class `Settings(BaseSettings)`
 - class `HyperparameterSpec(BaseModel)`: Registry entry: range, when it applies, and whether a request may override it.
@@ -50,6 +50,15 @@ Settings, the six-hyperparameter registry, and feature flags.
 - `get_settings()`: Process-wide settings. ``HCGRAPH_ENV_FILE`` picks the dotenv file; empty means none (tests).
 - `load_hyperparameters(path)`: Defaults, overlaid with ``config/hyperparameters.yaml`` when present.
 - `load_flags(path)`
+
+## `hcgraph.graph.checkpoints` (src/hcgraph/graph/checkpoints.py, 80 lines)
+Checkpoint storage for the LangGraph graphs.
+Imports: `hcgraph.schemas`
+- `checkpoint_types()`: ``(module, class name)`` of every contract model and enum defined in ``hcgraph.schemas``.
+- `checkpoint_serializer()`
+- `async sqlite_checkpointer(path)`: A SQLite checkpointer at ``path`` that rebuilds only the contract types.
+- `async other_threads(saver, keep)`: Thread IDs in the checkpoint file other than ``keep``.
+- `async drop_threads(saver, thread_ids)`: Delete threads and give the freed pages back to the file system.
 
 ## `hcgraph.graph.state` (src/hcgraph/graph/state.py, 180 lines)
 State of the three LangGraph graphs.
@@ -66,12 +75,37 @@ What each model accepts. Measured in the M0 spike (docs/DECISIONS.md, spike 5).
 - `applied_temperature(model, requested)`: The temperature that will actually be sent (``None`` = not sent, provider default).
 - `estimate_cost_usd(model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens)`: Cost of one call. ``input_tokens`` is the provider total including cached tokens.
 
+## `hcgraph.llm.embeddings` (src/hcgraph/llm/embeddings.py, 180 lines)
+Embedding models behind LangChain's ``Embeddings`` interface (Step 4).
+Imports: `hcgraph.config`
+- class `HashEmbeddings(Embeddings)`: Hashed bag of words and word pairs, L2-normalized. Deterministic across runs and machines.
+  - methods: `embed_documents(self, texts)`, `embed_query(self, text)`
+- class `FastEmbedEmbeddings(Embeddings)`: bge-base-en-v1.5 through fastembed. The model loads on first use and is shared.
+  - methods: `embed_documents(self, texts)`, `embed_query(self, text)`
+- class `CachedEmbeddings(Embeddings)`: Document vectors remembered on disk by content hash, so unchanged text is not embedded again.
+  - methods: `embed_documents(self, texts)`, `embed_query(self, text)`
+- `build_embeddings(settings)`: The configured embedding model (one shared instance per configuration).
+- `embedding_model_id(settings)`: Stamped on every index: an index refuses to load under a different model.
+
 ## `hcgraph.llm.factory` (src/hcgraph/llm/factory.py, 68 lines)
 Builds chat models with explicit arguments only.
 Imports: `hcgraph.config`, `hcgraph.llm.capabilities`
 - class `LlmUnavailableError(RuntimeError)`: Raised when a live model is requested but cannot be built (mock mode or no key).
 - class `BuiltModel`
 - `build_chat_model(model_id, effort, requested_temperature, max_tokens, timeout_s, settings)`: Construct a live chat model. Retries are off: the SRE ladder owns failure handling.
+
+## `hcgraph.llm.spend` (src/hcgraph/llm/spend.py, 88 lines)
+A file-backed ledger of LLM spend with a rolling one-hour cap.
+- class `SpendLedger`
+  - methods: `cap_usd_per_hour(self)`, `session_usd(self)`, `last_hour_usd(self)`, `record(self, usd, model, purpose)`, `seconds_until_room(self, next_call_usd)`, `async wait_for_room(self, next_call_usd, on_wait)`
+
+## `hcgraph.llm.tokens` (src/hcgraph/llm/tokens.py, 88 lines)
+Token counting with the two tokenizers the pipeline has to respect.
+Imports: `hcgraph.config`
+- class `TokenizerUnavailableError(RuntimeError)`: A tokenizer file is not cached and could not be fetched.
+- `count_tokens(text, settings)`: tiktoken tokens: the unit of ``chunk_size_tokens`` and of every context budget.
+- `count_wordpieces(text, settings)`: bge WordPieces including the two special tokens: must not exceed ``WORDPIECE_LIMIT``.
+- `warmup(settings)`: Fetch both tokenizer files if missing. Returns a tiny self-check.
 
 ## `hcgraph.logsetup` (src/hcgraph/logsetup.py, 98 lines)
 JSON logging with a redaction filter so PHI and secrets never reach logs.
@@ -82,6 +116,131 @@ JSON logging with a redaction filter so PHI and secrets never reach logs.
 - `redact(text)`: Replace secrets and direct identifiers in ``text``.
 - `configure_logging(level, json_output)`: Install one handler on the root logger. Safe to call more than once.
 - `log(logger, level, msg)`: Structured log call: ``log(logger, logging.INFO, "ingest done", docs=28)``.
+
+## `hcgraph.pipelines.blocks` (src/hcgraph/pipelines/blocks.py, 133 lines)
+Structural blocks: the common shape every loader produces and the chunker consumes.
+- class `BlockKind(StrEnum)`
+- class `StructuredFact(BaseModel)`: A fact read from coded FHIR fields: exact, so it needs no model to extract it.
+- class `Block(BaseModel)`
+  - methods: `as_text(self)`
+- `heading(text, level)`
+- `paragraph(text)`
+- `table(header, rows)`
+- `normalize_ws(text)`
+- `table_to_text(rows)`: Pipe-separated rows. One row per line, so a row is never broken mid-cell.
+- `blocks_to_markdown(blocks)`: The ``page_content`` of the LangChain ``Document`` a loader yields.
+- `markdown_to_blocks(text)`: Inverse of :func:`blocks_to_markdown`, tolerant of plain text without any markup.
+
+## `hcgraph.pipelines.chunking` (src/hcgraph/pipelines/chunking.py, 661 lines)
+Step 2: header-aware, table-atomic, entity-aware semantic chunking.
+Imports: `hcgraph.llm.tokens`, `hcgraph.pipelines.blocks`, `hcgraph.schemas`, `hcgraph.terminology.gazetteer`
+- class `ChunkDraft`: A chunk before it gets an ID and a tenant (the ingest node adds those).
+- class `_Unit`: The smallest piece the packer moves around: a sentence or an atomic block.
+- class `EntityAwareSemanticSplitter(TextSplitter)`
+  - methods: `split_text(self, text)`, `split_blocks(self, blocks, title)`
+- `chunk_id(doc_id, order)`: ``GL-ANTICOAG-001::c0003``. No ``#``, ``/`` or ``?``: Cosmos forbids them in an ID.
+- `split_sentences(text, gazetteer)`: Sentence split that never breaks inside an entity mention or after an abbreviation.
+
+## `hcgraph.pipelines.communities` (src/hcgraph/pipelines/communities.py, 176 lines)
+Step 4, first half: Louvain communities at two resolutions, with one summary each.
+Imports: `hcgraph.schemas`
+- `community_id(level, members)`
+- `summarize(members, entities, edges, max_facts)`: A template summary built from the community's heaviest edges.
+- `build_communities(hospital_tenant_id, entities, edges)`: Two-level community hierarchy over the graph the tenant can see.
+- `membership(communities)`: entity ID -> the communities it belongs to, coarse level first.
+
+## `hcgraph.pipelines.extraction` (src/hcgraph/pipelines/extraction.py, 893 lines)
+Step 1, second half: triples ``{head, relation, tail, provenance: chunk_id}`` and their validation.
+Imports: `hcgraph.config`, `hcgraph.llm.capabilities`, `hcgraph.llm.factory`, `hcgraph.llm.spend`, `hcgraph.llm.tokens`, `hcgraph.pipelines.blocks`, `hcgraph.pipelines.chunking`, `hcgraph.prompts`, `hcgraph.schemas`, `hcgraph.schemas.ontology`, `hcgraph.security.phi`, `hcgraph.terminology.gazetteer`
+- class `Attribute(BaseModel)`
+- class `ExtractedTriple(BaseModel)`
+- class `ExtractionResult(BaseModel)`
+- class `RawTriple`: A triple as an extractor produced it, before validation and normalization.
+  - methods: `label(self)`
+- class `Rejection`
+- class `ValidationOutcome`
+  - methods: `ok(self)`
+- class `ExtractionUsage`
+  - methods: `add(self, other)`
+- class `Extractor(Protocol)`
+  - methods: `async extract(self, chunk, feedback)`
+- class `_Rule`
+- class `RuleBasedExtractor`: Deterministic extraction from trigger phrases, table headers and the ontology's type pairs.
+  - methods: `async extract(self, chunk, feedback)`, `extract_text(self, text, kind)`
+- class `ExtractionCache`: Recorded extraction results, one JSON line each, keyed by chunk content, prompt and model.
+  - methods: `key(model, prompt, effort, content_hash, feedback)`, `get(self, key)`, `put(self, key, triples, chunk_id)`
+- class `LlmExtractor`: ``prompt | llm.with_structured_output(ExtractionResult, method="json_schema")``.
+  - methods: `prompt_identity(self)`, `model_id(self)`, `cache_key(self, chunk, feedback)`, `is_cached(self, chunk, feedback)`, `estimate_cost(self, chunks, expected_triples)`, `async extract(self, chunk, feedback)`
+- `to_triple(raw, chunk)`
+- `structured_triples(facts)`: Facts the FHIR loader read from coded fields.
+- `validate_triples(chunk_text, triples, gazetteer)`: Ontology, evidence and provenance checks for the triples of one chunk.
+- `feedback_for(rejections)`: What the extractor is told on the retry.
+- `from_triple(triple)`: Back from the stored form to the form the validator works on.
+
+## `hcgraph.pipelines.ingest` (src/hcgraph/pipelines/ingest.py, 943 lines)
+Runs the ingestion graph for every tenant partition, then writes the manifest and the report.
+Imports: `hcgraph.audit`, `hcgraph.config`, `hcgraph.graph.checkpoints`, `hcgraph.graph.state`, `hcgraph.llm.embeddings`, `hcgraph.llm.spend`, `hcgraph.pipelines.chunking`, `hcgraph.pipelines.communities`, `hcgraph.pipelines.extraction`, `hcgraph.pipelines.ingest_graph`, `hcgraph.pipelines.loaders`, `hcgraph.pipelines.normalization`, `hcgraph.pipelines.quality`, `hcgraph.schemas`, `hcgraph.schemas.common`, `hcgraph.storage.factory`, `hcgraph.storage.protocols`, `hcgraph.storage.snapshot`, `hcgraph.terminology.gazetteer`
+- class `IngestOptions`
+- class `IngestReport`
+  - methods: `to_dict(self)`, `passed(self)`
+- class `RecordedAnswersMissingError(RuntimeError)`: ``--extractor replay`` was asked for text the recorded answers do not cover.
+- class `IngestInterruptedError(RuntimeError)`: A run stopped before it finished. Its checkpoints are kept; ``run_id`` resumes it.
+- `async stage_corpus(blob, container, source_dir)`: Upload ``source_dir`` (documents and ``manifest.json``) to Blob Storage. Returns how many were sent.
+- `async list_sources(blob, container)`: tenant -> blob names, from the ``<tenant>/<file>`` layout of the raw container.
+- `choose_extractor(choice, settings, gazetteer, requested_temperature, progress)`
+- `graph_version_of(document_hashes, statuses, components, parameters)`
+- `async run_ingest(options, settings, blob, store, extractor, progress)`
+- `render_report(report)`
+- `add_arguments(parser)`
+- `options_from(args)`
+- `run_cli(args)`
+- `main(argv)`
+
+## `hcgraph.pipelines.ingest_graph` (src/hcgraph/pipelines/ingest_graph.py, 774 lines)
+The ingestion graph: pipeline Steps 1 to 6 as a cyclic LangGraph ``StateGraph``.
+Imports: `hcgraph.config`, `hcgraph.graph.state`, `hcgraph.llm.tokens`, `hcgraph.pipelines.blocks`, `hcgraph.pipelines.chunking`, `hcgraph.pipelines.communities`, `hcgraph.pipelines.extraction`, `hcgraph.pipelines.loaders`, `hcgraph.pipelines.normalization`, `hcgraph.schemas`, `hcgraph.schemas.common`, `hcgraph.security.injection`, `hcgraph.security.phi`, `hcgraph.storage.protocols`, `hcgraph.storage.snapshot`, `hcgraph.terminology.gazetteer`
+- class `IngestDeps`: Everything a node needs that is not data: clients, models and settings.
+  - methods: `vector_file(self, tenant)`, `save_vectors(self, tenant, vectors)`, `load_vectors(self, tenant)`
+- `build_ingest_graph(deps, checkpointer)`
+
+## `hcgraph.pipelines.loaders` (src/hcgraph/pipelines/loaders.py, 792 lines)
+Step 1 loaders: PDF, DOCX and FHIR JSON become structural blocks.
+Imports: `hcgraph.pipelines.blocks`, `hcgraph.schemas`
+- class `LoaderError(ValueError)`: The source could not be read as the format it claims to be.
+- class `LoadedDocument`
+  - methods: `to_langchain(self)`
+- class `_BytesLoader(BaseLoader)`: Common shape: built from bytes (as read from Blob Storage), yields one document.
+  - methods: `load_structured(self)`, `lazy_load(self)`
+- class `_Line`
+- class `_PdfTable`
+- class `PdfStructuredLoader(_BytesLoader)`
+  - methods: `load_structured(self)`
+- class `DocxStructuredLoader(_BytesLoader)`
+  - methods: `load_structured(self)`
+- class `FhirBundleLoader(_BytesLoader)`
+  - methods: `load_structured(self)`
+- `blocks_from_langchain(document)`
+- `loader_for(format, data, doc_id)`
+- `load_structured(format, data, doc_id)`
+
+## `hcgraph.pipelines.normalization` (src/hcgraph/pipelines/normalization.py, 242 lines)
+Step 3: map extracted names to unified node IDs and fold triples into weighted edges.
+Imports: `hcgraph.pipelines.extraction`, `hcgraph.schemas`, `hcgraph.schemas.ontology`, `hcgraph.terminology.gazetteer`
+- class `NormalizationResult`
+- class `EntityNormalizer`
+  - methods: `normalize(self, hospital_tenant_id, triples, chunks)`
+- `provisional_id(surface, node_type)`
+- `is_provisional(entity_id)`
+- `edge_id(head_id, relation, tail_id)`
+- `entity_embedding_text(entity)`: What is embedded for an entity (level 1 of the three embedding levels).
+
+## `hcgraph.pipelines.quality` (src/hcgraph/pipelines/quality.py, 137 lines)
+Graph quality metrics, including extraction accuracy against the fact file.
+Imports: `hcgraph.schemas`, `hcgraph.schemas.common`, `hcgraph.schemas.ontology`
+- `triple_key(head, relation, tail)`
+- `load_gold(path)`: doc_id -> ``{"hospital_tenant_id", "status", "triples": set[Key]}``.
+- `score_extraction(triples, gold, skip_doc_ids, only_doc_ids)`: Score normalized triples (head and tail are canonical IDs) against the gold lists.
+- `graph_metrics(entities, edges)`
 
 ## `hcgraph.prompts` (src/hcgraph/prompts.py, 70 lines)
 Versioned prompt files: ``prompts/<name>.v<N>.md``.
@@ -117,7 +276,7 @@ Base types shared by every stored or transmitted record.
 - class `Record(BaseModel)`: Base for every contract model: versioned, and unknown fields are rejected.
 - `utcnow()`
 
-## `hcgraph.schemas.kg` (src/hcgraph/schemas/kg.py, 187 lines)
+## `hcgraph.schemas.kg` (src/hcgraph/schemas/kg.py, 193 lines)
 Knowledge-graph records: documents, chunks, triples, entities, edges, communities.
 Imports: `hcgraph.schemas.common`
 - class `NodeType(StrEnum)`
@@ -134,6 +293,14 @@ Imports: `hcgraph.schemas.common`
 - class `Community(Record)`
 - class `ComponentVersions(Record)`
 - class `IngestManifest(Record)`: One per ingest run; stored in Blob next to the graph snapshot.
+
+## `hcgraph.schemas.ontology` (src/hcgraph/schemas/ontology.py, 114 lines)
+The graph ontology as data: which node types each relation may connect.
+Imports: `hcgraph.schemas.kg`
+- `node_type_of(entity_id)`: The node type encoded in a canonical ID, or ``None`` for an unknown prefix.
+- `relation_allows(relation, head_type, tail_type)`
+- `describe_ontology_violation(relation, head_type, tail_type)`: Feedback sentence handed back to the extractor.
+- `edge_weight(confidence, supporting_chunks, relation)`: ``confidence x ln(1 + supporting chunks) x relation prior`` (the "highest-weight" in edge pruning).
 
 ## `hcgraph.schemas.ops` (src/hcgraph/schemas/ops.py, 95 lines)
 SRE, incident and RCA records.
@@ -161,6 +328,12 @@ Imports: `hcgraph.schemas.answer`, `hcgraph.schemas.common`
 - class `VersionTuple(Record)`
 - class `QueryTrace(Record)`
 
+## `hcgraph.security.injection` (src/hcgraph/security/injection.py, 135 lines)
+Instruction-injection patterns (rule pack ``guard-rules-1``).
+- class `InjectionHit`
+- `find_injections(text)`
+- `looks_injected(text)`
+
 ## `hcgraph.security.keys` (src/hcgraph/security/keys.py, 135 lines)
 API keys: generation, hashed storage, lookup, revocation.
 Imports: `hcgraph.schemas`, `hcgraph.security.roles`
@@ -172,6 +345,18 @@ Imports: `hcgraph.schemas`, `hcgraph.security.roles`
 - `hash_key(key)`
 - `generate_key()`
 
+## `hcgraph.security.phi` (src/hcgraph/security/phi.py, 578 lines)
+PHI detection and redaction (the engine behind ``phi_redaction_scrubber``).
+- class `PhiType(StrEnum)`
+- class `PhiFinding`
+  - methods: `placeholder(self)`
+- class `ScrubResult`
+  - methods: `counts(self)`, `found(self)`, `direct_identifier_count(self)`
+- `name_tokens(text, not_a_name)`: The name words found in ``text``. Pass them to ``scrub_phi`` for the other parts of the
+- `find_phi(text, known_name_tokens, not_a_name)`: All PHI spans in ``text``, without overlaps, in order.
+- `scrub_phi(text, known_name_tokens, not_a_name)`: Replace every PHI span with ``[REDACTED:<TYPE>]``.
+- `contains_phi(text)`
+
 ## `hcgraph.security.roles` (src/hcgraph/security/roles.py, 68 lines)
 Roles and scopes carried by API keys.
 - class `Role(StrEnum)`
@@ -179,17 +364,96 @@ Roles and scopes carried by API keys.
 - `scopes_for(role)`
 - `has_scope(role, scope)`
 
-## `hcgraph.storage.protocols` (src/hcgraph/storage/protocols.py, 170 lines)
+## `hcgraph.storage.azure_blob` (src/hcgraph/storage/azure_blob.py, 111 lines)
+``BlobStore`` on Azure Blob Storage (Azurite locally), through the async SDK.
+Imports: `hcgraph.storage.errors`, `hcgraph.storage.local`
+- class `AzureBlobStore`: Raw documents and graph snapshots in Azure Blob Storage.
+  - methods: `async put(self, container, name, data, metadata)`, `async get(self, container, name)`, `async exists(self, container, name)`, `async list(self, container, prefix)`, `async metadata(self, container, name)`, `async delete(self, container, name)`, `async close(self)`
+
+## `hcgraph.storage.cosmos` (src/hcgraph/storage/cosmos.py, 521 lines)
+``GraphStore`` on Azure Cosmos DB (NoSQL API), through the async SDK.
+Imports: `hcgraph.logsetup`, `hcgraph.schemas`, `hcgraph.storage.local`, `hcgraph.storage.protocols`
+- class `CosmosGraphStore`: Adjacency lists and vectors in Cosmos DB. The client and the container are created on first use.
+  - methods: `async upsert_documents(self, hospital_tenant_id, documents, graph_version)`, `async upsert_chunks(self, hospital_tenant_id, chunks, vectors, graph_version)`, `async upsert_entities(self, hospital_tenant_id, entities, vectors, graph_version)`, `async upsert_edges(self, hospital_tenant_id, edges, graph_version)`, `async upsert_communities(self, hospital_tenant_id, communities, vectors, graph_version)`, `async sweep(self, hospital_tenant_id, keep_graph_version)`, `async write_manifest(self, manifest)`, `async get_entity(self, hospital_tenant_id, entity_id)`, `async get_chunks(self, hospital_tenant_id, chunk_ids)`, `async get_document(self, hospital_tenant_id, doc_id)`, `async adjacency(self, hospital_tenant_id, entity_id)`, `async vector_search(self, hospital_tenant_id, level, vector, k)`, `async all_entities(self, hospital_tenant_id)`, `async all_edges(self, hospital_tenant_id)`, `async all_chunks(self, hospital_tenant_id)`, `async all_communities(self, hospital_tenant_id)`, `async all_documents(self, hospital_tenant_id)`, `async partition_version(self, hospital_tenant_id)`, `async all_vectors(self, hospital_tenant_id, level)`, `async latest_manifest(self)`, `async purge_tenant(self, hospital_tenant_id)`, `async last_request_charge(self)`, `async close(self)`
+- `item_id(kind, record_id)`: The Cosmos ``id`` of a record. The true record ID is kept in ``record_id``.
+- `embedding_field(level)`
+- `indexing_policy()`
+- `vector_embedding_policy(embedding_dim)`
+
+## `hcgraph.storage.errors` (src/hcgraph/storage/errors.py, 12 lines)
+Errors raised by every storage backend.
+- class `NotFoundError(KeyError)`: The addressed blob does not exist.
+
+## `hcgraph.storage.factory` (src/hcgraph/storage/factory.py, 40 lines)
+Pick the storage backend from ``Settings.storage_backend``.
+Imports: `hcgraph.config`, `hcgraph.storage.azure_blob`, `hcgraph.storage.cosmos`, `hcgraph.storage.local`, `hcgraph.storage.protocols`
+- `build_blob_store(settings)`
+- `build_graph_store(settings)`
+
+## `hcgraph.storage.local` (src/hcgraph/storage/local.py, 678 lines)
+File-backed stores: the ``local`` backend (tests and zero-Docker development).
+Imports: `hcgraph.schemas`, `hcgraph.storage.errors`, `hcgraph.storage.protocols`
+- class `LocalBlobStore`: ``BlobStore`` on a directory.
+  - methods: `async put(self, container, name, data, metadata)`, `async get(self, container, name)`, `async exists(self, container, name)`, `async list(self, container, prefix)`, `async metadata(self, container, name)`, `async delete(self, container, name)`, `async close(self)`
+- class `LocalGraphStore`: ``GraphStore`` on a directory: one sub-directory per tenant, exact cosine search with numpy.
+  - methods: `async upsert_documents(self, hospital_tenant_id, documents, graph_version)`, `async upsert_chunks(self, hospital_tenant_id, chunks, vectors, graph_version)`, `async upsert_entities(self, hospital_tenant_id, entities, vectors, graph_version)`, `async upsert_edges(self, hospital_tenant_id, edges, graph_version)`, `async upsert_communities(self, hospital_tenant_id, communities, vectors, graph_version)`, `async sweep(self, hospital_tenant_id, keep_graph_version)`, `async write_manifest(self, manifest)`, `async get_entity(self, hospital_tenant_id, entity_id)`, `async get_chunks(self, hospital_tenant_id, chunk_ids)`, `async get_document(self, hospital_tenant_id, doc_id)`, `async adjacency(self, hospital_tenant_id, entity_id)`, `async vector_search(self, hospital_tenant_id, level, vector, k)`, `async all_entities(self, hospital_tenant_id)`, `async all_edges(self, hospital_tenant_id)`, `async all_chunks(self, hospital_tenant_id)`, `async all_communities(self, hospital_tenant_id)`, `async all_documents(self, hospital_tenant_id)`, `async partition_version(self, hospital_tenant_id)`, `async all_vectors(self, hospital_tenant_id, level)`, `async latest_manifest(self)`, `async purge_tenant(self, hospital_tenant_id)`, `async last_request_charge(self)`, `async close(self)`
+- `validate_tenant(hospital_tenant_id)`: Accept only well-formed tenant IDs. This is also what stops path traversal in the local store.
+- `validate_container(container)`: Azure container naming rules, applied to every backend.
+- `validate_blob_name(name)`: Relative, slash-separated names only: no ``..``, no leading ``/``, no empty or ``.`` segments.
+- `validate_metadata(metadata)`: Blob metadata travels as HTTP headers: lowercase identifier keys, printable ASCII values.
+- `dominant_version(versions)`: The version that stamps the most records; ties go to the one that sorts last.
+- `validate_graph_version(graph_version)`
+- `check_records(hospital_tenant_id, ids, records)`: Every record must belong to the tenant it is written under, and IDs must be unique in the batch.
+- `vector_matrix(vectors, expected_rows, dim)`: Validate vectors that are parallel to ``expected_rows`` records: one finite row each, one width.
+- `query_vector(vector, dim)`
+- `adjacency_lists(edges)`: Entity ID -> the edges whose head or tail it is, ordered by edge ID. A self-loop is listed once.
+- `started_at_key(started_at)`: Fixed-width UTC timestamp, so that string order is time order. Naive values are taken as UTC.
+
+## `hcgraph.storage.protocols` (src/hcgraph/storage/protocols.py, 209 lines)
 Storage contracts. Three implementations satisfy them:
 Imports: `hcgraph.schemas`
 - class `BlobStore(Protocol)`: Raw documents and graph snapshots (Step 6, Azure Blob Storage).
-  - methods: `async put(self, container, name, data, metadata)`, `async get(self, container, name)`, `async exists(self, container, name)`, `async list(self, container, prefix)`, `async metadata(self, container, name)`, `async delete(self, container, name)`
+  - methods: `async put(self, container, name, data, metadata)`, `async get(self, container, name)`, `async exists(self, container, name)`, `async list(self, container, prefix)`, `async metadata(self, container, name)`, `async delete(self, container, name)`, `async close(self)`
 - class `GraphStore(Protocol)`: Adjacency lists and vectors (Step 6, Azure Cosmos DB, partitioned by hospital_tenant_id).
-  - methods: `async upsert_documents(self, hospital_tenant_id, documents)`, `async upsert_chunks(self, hospital_tenant_id, chunks, vectors)`, `async upsert_entities(self, hospital_tenant_id, entities, vectors)`, `async upsert_edges(self, hospital_tenant_id, edges)`, `async upsert_communities(self, hospital_tenant_id, communities, vectors)`, `async write_manifest(self, manifest)`, `async get_entity(self, hospital_tenant_id, entity_id)`, `async get_chunks(self, hospital_tenant_id, chunk_ids)`, `async get_document(self, hospital_tenant_id, doc_id)`, `async adjacency(self, hospital_tenant_id, entity_id)`, `async vector_search(self, hospital_tenant_id, level, vector, k)`, `async all_entities(self, hospital_tenant_id)`, `async all_edges(self, hospital_tenant_id)`, `async all_chunks(self, hospital_tenant_id)`, `async all_communities(self, hospital_tenant_id)`, `async all_documents(self, hospital_tenant_id)`, `async all_vectors(self, hospital_tenant_id, level)`, `async latest_manifest(self)`, `async purge_tenant(self, hospital_tenant_id)`, `async last_request_charge(self)`
+  - methods: `async upsert_documents(self, hospital_tenant_id, documents, graph_version)`, `async upsert_chunks(self, hospital_tenant_id, chunks, vectors, graph_version)`, `async upsert_entities(self, hospital_tenant_id, entities, vectors, graph_version)`, `async upsert_edges(self, hospital_tenant_id, edges, graph_version)`, `async upsert_communities(self, hospital_tenant_id, communities, vectors, graph_version)`, `async sweep(self, hospital_tenant_id, keep_graph_version)`, `async write_manifest(self, manifest)`, `async get_entity(self, hospital_tenant_id, entity_id)`, `async get_chunks(self, hospital_tenant_id, chunk_ids)`, `async get_document(self, hospital_tenant_id, doc_id)`, `async adjacency(self, hospital_tenant_id, entity_id)`, `async vector_search(self, hospital_tenant_id, level, vector, k)`, `async all_entities(self, hospital_tenant_id)`, `async all_edges(self, hospital_tenant_id)`, `async all_chunks(self, hospital_tenant_id)`, `async all_communities(self, hospital_tenant_id)`, `async all_documents(self, hospital_tenant_id)`, `async all_vectors(self, hospital_tenant_id, level)`, `async latest_manifest(self)`, `async partition_version(self, hospital_tenant_id)`, `async purge_tenant(self, hospital_tenant_id)`, `async last_request_charge(self)`, `async close(self)`
 - class `TelemetryStore(Protocol)`: Traces and incidents (queried by mcp-telemetry-store and the dashboards).
   - methods: `async write_traces(self, traces)`, `async get_trace(self, trace_id)`, `async query_traces(self, hospital_tenant_id, since, until, answer_mode, errors_only, limit)`, `async write_incident(self, incident)`, `async get_incident(self, incident_id)`, `async list_incidents(self, status, limit)`
 - class `CacheBackend(Protocol)`: Key-value plus vector lookup (Redis; an in-process fallback implements the same contract).
   - methods: `async get(self, key)`, `async set(self, key, value, ttl_s)`, `async delete(self, key)`, `async incr(self, key, amount, ttl_s)`, `async vector_put(self, index, key, vector, fields, ttl_s)`, `async vector_search(self, index, vector, filters, k)`, `async ping(self)`
+
+## `hcgraph.storage.snapshot` (src/hcgraph/storage/snapshot.py, 526 lines)
+Step 5: the in-memory property graph and HNSW indexes that serve queries.
+Imports: `hcgraph.schemas`, `hcgraph.schemas.common`, `hcgraph.schemas.ontology`, `hcgraph.storage.protocols`
+- class `HnswIndex`: Cosine search over unit vectors: faiss ``IndexHNSWFlat`` with inner product.
+  - methods: `unit(matrix)`, `add(self, ids, matrix)`, `search(self, vector, k)`
+- class `PartitionRecords`: Everything one tenant partition holds for one graph version.
+  - methods: `empty(self)`, `counts(self)`, `to_bundle(self)`, `from_bundle(cls, records, vectors)`, `write_dir(self, directory)`, `read_dir(cls, directory, hospital_tenant_id)`
+- class `GraphSnapshot`: What one tenant can see, ready to serve.
+  - methods: `build(cls, hospital_tenant_id, partitions, as_of, ef_search)`, `search(self, level, vector, k)`, `neighbors(self, entity_id)`, `stats(self)`
+- `async read_partition_from_store(store, hospital_tenant_id)`
+- `async write_partition_to_blob(blob, container, records)`: Store the bundle under ``<tenant>/<graph_version>/`` and point ``latest.json`` at it.
+- `async read_partition_from_blob(blob, container, hospital_tenant_id)`
+- `async load_partition(hospital_tenant_id, store, blob, blob_container, bundled_dir)`: The partition's records and where they came from (``store``, ``blob``, ``bundled`` or ``none``).
+- `merge_edges(hospital_tenant_id, groups)`: Union of edges by ID. Evidence from both partitions supports the same edge.
+- `merge_entities(hospital_tenant_id, groups)`
+- `in_force(status, effective_from, effective_to, as_of)`: Whether a document with this status and date range is in force on ``as_of``.
+- `effective_documents(documents, as_of)`: IDs of the documents in force on ``as_of`` (see ``in_force``).
+- `effective_edges(edges, effective_doc_ids)`: Edges that at least one document in force supports.
+- `async load_snapshot(hospital_tenant_id, store, blob, blob_container, bundled_dir, as_of, ef_search)`: The serving snapshot for a tenant: the shared partition plus its own.
+
+## `hcgraph.terminology.gazetteer` (src/hcgraph/terminology/gazetteer.py, 391 lines)
+Clinical terminology: surface forms -> canonical node IDs (Step 3 of the pipeline).
+Imports: `hcgraph.config`, `hcgraph.schemas.kg`, `hcgraph.schemas.ontology`
+- class `Concept`
+  - methods: `surface_forms(self)`
+- class `Mention`
+- class `Resolution`
+  - methods: `resolved(self)`
+- class `Gazetteer`
+  - methods: `by_key(self, key)`, `id_for(self, key)`, `get(self, entity_id)`, `class_members(self, class_key)`, `lookup(self, surface)`, `name_of(self, entity_id)`, `describe(self, entity_id)`, `find_mentions(self, text)`, `resolve(self, mention, type_hint)`
+- `normalize_surface(text)`: Case, hyphen and spacing differences do not make a different term.
+- `parse_gazetteer(data)`
+- `load_gazetteer(path)`: The process-wide gazetteer (parsed once per file).
 
 ## `hcgraph.versioning.registry` (src/hcgraph/versioning/registry.py, 76 lines)
 The version tuple: everything that can change an answer, in one place.

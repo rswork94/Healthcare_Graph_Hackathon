@@ -1,0 +1,679 @@
+# Ground truth for the synthetic corpus. SYNTHETIC: written for a hackathon, not for clinical use.
+#
+# scripts/generate_corpus.py renders this file into the documents under data/raw/
+# and into the gold triples used to score extraction and (in M4) the golden
+# question set. The ingest and query code never read this file.
+#
+# Names are gazetteer keys (data/terminology/gazetteer.yaml). The pharmacology is
+# drawn from widely published prescribing information, simplified. The hospitals,
+# policy IDs, tiers, prior-authorization criteria and reimbursement rules are invented.
+version: gt-1
+as_of: "2026-04-01"
+
+tenants:
+  shared: {name: Shared clinical and regulatory library, short: SHARED}
+  hosp_alpha: {name: Alpha General Hospital (synthetic), short: ALPHA}
+  hosp_beta: {name: Beta Medical Centre (synthetic), short: BETA}
+
+# ---------------------------------------------------------------------------
+# Enzymes and transporters  ->  INHIBITS, INDUCES, METABOLIZED_BY
+# ---------------------------------------------------------------------------
+enzymes:
+  cyp3a4:
+    strong_inhibitors: [clarithromycin, itraconazole, ketoconazole, voriconazole]
+    moderate_inhibitors: [erythromycin, fluconazole, diltiazem, verapamil, dronedarone]
+    inducers: [rifampin, carbamazepine, phenytoin]
+    substrates: [simvastatin, atorvastatin, apixaban, rivaroxaban, ticagrelor, amlodipine, colchicine, tacrolimus, cyclosporine, ivabradine, eplerenone, finerenone]
+  cyp2c9:
+    strong_inhibitors: [fluconazole]
+    moderate_inhibitors: [amiodarone, smx_tmp, metronidazole, voriconazole]
+    inducers: [rifampin, carbamazepine]
+    substrates: [warfarin, glipizide, glimepiride, glyburide, celecoxib, ibuprofen, losartan, phenytoin]
+  cyp2c19:
+    strong_inhibitors: [fluconazole, voriconazole]
+    moderate_inhibitors: [omeprazole, fluoxetine]
+    inducers: [rifampin]
+    substrates: [clopidogrel, citalopram, pantoprazole]
+  cyp2d6:
+    strong_inhibitors: [fluoxetine]
+    moderate_inhibitors: [sertraline, amiodarone]
+    inducers: []
+    substrates: [metoprolol, carvedilol, tramadol, ondansetron]
+  cyp1a2:
+    strong_inhibitors: [ciprofloxacin]
+    moderate_inhibitors: []
+    inducers: []
+    substrates: [tizanidine]
+  cyp2c8:
+    strong_inhibitors: [gemfibrozil]
+    moderate_inhibitors: [clopidogrel]
+    inducers: []
+    substrates: [pioglitazone]
+  pgp:
+    strong_inhibitors: [amiodarone, dronedarone, verapamil, clarithromycin, itraconazole, ketoconazole, cyclosporine]
+    moderate_inhibitors: []
+    inducers: [rifampin, carbamazepine]
+    substrates: [digoxin, dabigatran, apixaban, rivaroxaban, edoxaban, colchicine, tacrolimus]
+  oatp1b1:
+    strong_inhibitors: [cyclosporine, gemfibrozil]
+    moderate_inhibitors: []
+    inducers: []
+    substrates: [rosuvastatin, atorvastatin, simvastatin, pravastatin]
+
+# ---------------------------------------------------------------------------
+# Drug-drug interactions  ->  INTERACTS_WITH
+# topic: which guideline also discusses the pair (every pair is in the interaction matrix)
+# ---------------------------------------------------------------------------
+interactions:
+  - {a: warfarin, b: fluconazole, severity: major, topic: anticoag, mechanism: "fluconazole inhibits CYP2C9, which clears S-warfarin", effect: "the INR rises within days and the risk of major bleeding increases", management: "reduce the warfarin dose by 25% to 50% and recheck the INR within 3 to 5 days"}
+  - {a: warfarin, b: amiodarone, severity: major, topic: anticoag, mechanism: "amiodarone inhibits CYP2C9 and the effect builds over weeks because of its long half-life", effect: "the INR rises progressively and bleeding can occur", management: "reduce the warfarin dose by 30% to 50% and check the INR weekly for at least 6 weeks"}
+  - {a: warfarin, b: smx_tmp, severity: major, topic: ams, mechanism: "sulfamethoxazole inhibits CYP2C9 and displaces warfarin from plasma proteins", effect: "the INR can more than double, with major bleeding", management: "choose another antibiotic where possible; otherwise reduce the warfarin dose by 25% to 50% and recheck the INR within 3 to 5 days"}
+  - {a: warfarin, b: metronidazole, severity: major, topic: ams, mechanism: "metronidazole inhibits CYP2C9", effect: "the INR rises and bleeding risk increases", management: "reduce the warfarin dose by 25% to 35% and recheck the INR within 3 to 5 days"}
+  - {a: warfarin, b: rifampin, severity: major, topic: ams, mechanism: "rifampin induces CYP2C9 and CYP3A4", effect: "the anticoagulant effect falls sharply, with a risk of thromboembolism", management: "expect a two- to five-fold higher warfarin requirement, check the INR weekly, and reduce the dose again over 4 to 6 weeks after rifampin stops"}
+  - {a: warfarin, b: clarithromycin, severity: moderate, topic: ams, mechanism: "clarithromycin inhibits CYP3A4, which clears R-warfarin", effect: "the INR may rise", management: "recheck the INR within 3 to 5 days of starting the antibiotic"}
+  - {a: warfarin, b: carbamazepine, severity: moderate, topic: anticoag, mechanism: "carbamazepine induces CYP2C9 and CYP3A4", effect: "the INR falls and the warfarin requirement increases", management: "check the INR every 1 to 2 weeks until stable after starting or stopping carbamazepine"}
+  - {a: warfarin, b: ibuprofen, severity: major, topic: anticoag, mechanism: "the NSAID impairs platelet function and injures the gastric mucosa without changing the INR", effect: "gastrointestinal bleeding becomes more likely even at a therapeutic INR", management: "avoid the combination; if an NSAID is unavoidable use the lowest dose for the shortest time with a proton pump inhibitor"}
+  - {a: warfarin, b: naproxen, severity: major, topic: anticoag, mechanism: "the NSAID impairs platelet function and injures the gastric mucosa without changing the INR", effect: "gastrointestinal bleeding becomes more likely even at a therapeutic INR", management: "avoid the combination; if an NSAID is unavoidable add a proton pump inhibitor and limit use to 5 days"}
+  - {a: warfarin, b: aspirin, severity: major, topic: anticoag, mechanism: "additive antiplatelet and anticoagulant effects", effect: "major bleeding roughly doubles compared with warfarin alone", management: "combine only for a mechanical heart valve or a recent acute coronary syndrome, and keep aspirin at 75 to 100 mg daily"}
+  - {a: apixaban, b: ketoconazole, severity: major, topic: anticoag, mechanism: "ketoconazole is a combined strong inhibitor of CYP3A4 and P-glycoprotein", effect: "apixaban exposure approximately doubles and bleeding risk rises", management: "halve the apixaban dose (5 mg twice daily becomes 2.5 mg twice daily); if the patient already takes 2.5 mg twice daily, avoid the combination"}
+  - {a: apixaban, b: itraconazole, severity: major, topic: anticoag, mechanism: "itraconazole is a combined strong inhibitor of CYP3A4 and P-glycoprotein", effect: "apixaban exposure approximately doubles and bleeding risk rises", management: "halve the apixaban dose (5 mg twice daily becomes 2.5 mg twice daily); if the patient already takes 2.5 mg twice daily, avoid the combination"}
+  - {a: apixaban, b: rifampin, severity: major, topic: anticoag, mechanism: "rifampin induces CYP3A4 and P-glycoprotein", effect: "apixaban exposure falls by about half, with a risk of thromboembolism", management: "avoid the combination"}
+  - {a: apixaban, b: carbamazepine, severity: major, topic: anticoag, mechanism: "carbamazepine induces CYP3A4 and P-glycoprotein", effect: "apixaban exposure falls, with a risk of thromboembolism", management: "avoid the combination; warfarin with INR monitoring is the alternative"}
+  - {a: rivaroxaban, b: ketoconazole, severity: major, topic: anticoag, mechanism: "ketoconazole is a combined strong inhibitor of CYP3A4 and P-glycoprotein", effect: "rivaroxaban exposure rises about 2.6-fold and bleeding risk rises", management: "avoid the combination"}
+  - {a: rivaroxaban, b: clarithromycin, severity: moderate, topic: anticoag, mechanism: "clarithromycin inhibits CYP3A4 and P-glycoprotein", effect: "rivaroxaban exposure rises by about 50%, which matters when creatinine clearance is 15 to 80 mL/min", management: "use only if the benefit outweighs the bleeding risk in patients with renal impairment; azithromycin is the preferred macrolide"}
+  - {a: rivaroxaban, b: rifampin, severity: major, topic: anticoag, mechanism: "rifampin induces CYP3A4 and P-glycoprotein", effect: "rivaroxaban exposure falls by about half, with a risk of thromboembolism", management: "avoid the combination"}
+  - {a: dabigatran, b: dronedarone, severity: major, topic: anticoag, mechanism: "dronedarone inhibits P-glycoprotein", effect: "dabigatran exposure rises 1.7- to 2-fold and bleeding risk rises", management: "reduce dabigatran to 75 mg twice daily when creatinine clearance is 30 to 50 mL/min, and avoid the combination below 30 mL/min"}
+  - {a: dabigatran, b: rifampin, severity: major, topic: anticoag, mechanism: "rifampin induces P-glycoprotein", effect: "dabigatran exposure falls by about two-thirds, with a risk of thromboembolism", management: "avoid the combination"}
+  - {a: simvastatin, b: clarithromycin, severity: contraindicated, topic: lipid, mechanism: "clarithromycin strongly inhibits CYP3A4", effect: "simvastatin exposure rises about ten-fold, with myopathy and rhabdomyolysis", management: "do not combine; suspend simvastatin for the whole antibiotic course or use azithromycin"}
+  - {a: simvastatin, b: itraconazole, severity: contraindicated, topic: lipid, mechanism: "itraconazole strongly inhibits CYP3A4", effect: "simvastatin exposure rises more than ten-fold, with rhabdomyolysis", management: "do not combine; suspend simvastatin during azole therapy"}
+  - {a: simvastatin, b: gemfibrozil, severity: contraindicated, topic: lipid, mechanism: "gemfibrozil inhibits OATP1B1 and statin glucuronidation", effect: "myopathy and rhabdomyolysis", management: "do not combine; fenofibrate is the fibrate to use with a statin"}
+  - {a: simvastatin, b: cyclosporine, severity: contraindicated, topic: lipid, mechanism: "cyclosporine inhibits CYP3A4 and OATP1B1", effect: "myopathy and rhabdomyolysis", management: "do not combine; pravastatin 20 mg daily is the usual alternative"}
+  - {a: simvastatin, b: amiodarone, severity: major, topic: lipid, mechanism: "amiodarone inhibits CYP3A4", effect: "the risk of myopathy rises with dose", management: "do not exceed simvastatin 20 mg daily"}
+  - {a: simvastatin, b: amlodipine, severity: moderate, topic: lipid, mechanism: "amlodipine weakly inhibits CYP3A4", effect: "simvastatin exposure rises by about 75%", management: "do not exceed simvastatin 20 mg daily"}
+  - {a: simvastatin, b: diltiazem, severity: major, topic: lipid, mechanism: "diltiazem moderately inhibits CYP3A4", effect: "the risk of myopathy rises with dose", management: "do not exceed simvastatin 10 mg daily"}
+  - {a: simvastatin, b: verapamil, severity: major, topic: lipid, mechanism: "verapamil moderately inhibits CYP3A4", effect: "the risk of myopathy rises with dose", management: "do not exceed simvastatin 10 mg daily"}
+  - {a: atorvastatin, b: clarithromycin, severity: major, topic: lipid, mechanism: "clarithromycin strongly inhibits CYP3A4", effect: "atorvastatin exposure rises about four-fold, with myopathy", management: "do not exceed atorvastatin 20 mg daily during the antibiotic course"}
+  - {a: atorvastatin, b: cyclosporine, severity: major, topic: lipid, mechanism: "cyclosporine inhibits OATP1B1 and CYP3A4", effect: "atorvastatin exposure rises about eight-fold, with myopathy", management: "avoid the combination"}
+  - {a: rosuvastatin, b: cyclosporine, severity: major, topic: lipid, mechanism: "cyclosporine inhibits OATP1B1", effect: "rosuvastatin exposure rises about seven-fold", management: "do not exceed rosuvastatin 5 mg daily"}
+  - {a: rosuvastatin, b: gemfibrozil, severity: major, topic: lipid, mechanism: "gemfibrozil inhibits OATP1B1", effect: "rosuvastatin exposure approximately doubles, with myopathy", management: "avoid the combination; if it cannot be avoided do not exceed rosuvastatin 10 mg daily"}
+  - {a: digoxin, b: amiodarone, severity: major, topic: hf, mechanism: "amiodarone inhibits P-glycoprotein and reduces renal clearance of digoxin", effect: "the serum digoxin concentration rises by 70% to 100%, causing digoxin toxicity", management: "reduce the digoxin dose by 30% to 50% when amiodarone starts and measure the serum digoxin concentration after 1 week"}
+  - {a: digoxin, b: dronedarone, severity: major, topic: hf, mechanism: "dronedarone inhibits P-glycoprotein", effect: "the serum digoxin concentration rises about 2.5-fold", management: "halve the digoxin dose or stop digoxin, and measure the serum digoxin concentration after 1 week"}
+  - {a: digoxin, b: verapamil, severity: major, topic: hf, mechanism: "verapamil inhibits P-glycoprotein and slows atrioventricular conduction", effect: "the serum digoxin concentration rises by 50% to 75%, with bradycardia", management: "reduce the digoxin dose by 25% to 50% and monitor heart rate and the serum digoxin concentration"}
+  - {a: digoxin, b: clarithromycin, severity: major, topic: ams, mechanism: "clarithromycin inhibits P-glycoprotein", effect: "digoxin toxicity, particularly in older adults", management: "use azithromycin instead, or measure the serum digoxin concentration within 5 days"}
+  - {a: colchicine, b: clarithromycin, severity: contraindicated, topic: ams, mechanism: "clarithromycin inhibits CYP3A4 and P-glycoprotein", effect: "fatal colchicine toxicity with myelosuppression has been reported", management: "do not combine in patients with renal or hepatic impairment; otherwise use azithromycin"}
+  - {a: tizanidine, b: ciprofloxacin, severity: contraindicated, topic: ams, mechanism: "ciprofloxacin strongly inhibits CYP1A2", effect: "tizanidine exposure rises about ten-fold, causing severe hypotension and sedation", management: "do not combine; choose another antibiotic or withhold tizanidine"}
+  - {a: clopidogrel, b: omeprazole, severity: major, topic: anticoag, mechanism: "omeprazole inhibits CYP2C19, which activates clopidogrel", effect: "the active metabolite falls by about 45% and antiplatelet effect is reduced", management: "avoid the combination; pantoprazole is the proton pump inhibitor to use with clopidogrel"}
+  - {a: ticagrelor, b: clarithromycin, severity: major, topic: anticoag, mechanism: "clarithromycin strongly inhibits CYP3A4", effect: "ticagrelor exposure rises substantially, with bleeding", management: "avoid the combination"}
+  - {a: ticagrelor, b: simvastatin, severity: moderate, topic: lipid, mechanism: "ticagrelor inhibits CYP3A4", effect: "simvastatin exposure rises", management: "do not exceed simvastatin 40 mg daily"}
+  - {a: spironolactone, b: lisinopril, severity: major, topic: hf, mechanism: "both drugs reduce renal potassium excretion", effect: "hyperkalemia, most often when eGFR is below 45 mL/min/1.73 m2", management: "check serum potassium and creatinine at 1 week, 4 weeks and then every 3 months, and stop spironolactone if potassium exceeds 5.5 mEq/L"}
+  - {a: spironolactone, b: potassium_chloride, severity: major, topic: hf, mechanism: "additive potassium load with reduced excretion", effect: "hyperkalemia", management: "stop routine potassium supplements when spironolactone starts unless serum potassium is below 4.0 mEq/L"}
+  - {a: smx_tmp, b: lisinopril, severity: major, topic: ams, mechanism: "trimethoprim blocks sodium channels in the distal nephron and reduces potassium excretion", effect: "hyperkalemia within 5 days, with sudden death reported in older adults", management: "choose another antibiotic for patients with chronic kidney disease; otherwise check serum potassium within 3 to 5 days"}
+  - {a: smx_tmp, b: spironolactone, severity: major, topic: ams, mechanism: "trimethoprim and spironolactone both reduce potassium excretion", effect: "severe hyperkalemia", management: "avoid the combination; nitrofurantoin is the alternative for uncomplicated cystitis when creatinine clearance is at least 30 mL/min"}
+  - {a: sacubitril_valsartan, b: lisinopril, severity: contraindicated, topic: hf, mechanism: "combined neprilysin and ACE inhibition raises bradykinin", effect: "angioedema", management: "do not combine; allow a 36-hour washout after the last ACE inhibitor dose before starting sacubitril/valsartan"}
+  - {a: eplerenone, b: ketoconazole, severity: contraindicated, topic: hf, mechanism: "ketoconazole strongly inhibits CYP3A4", effect: "eplerenone exposure rises about five-fold, with hyperkalemia", management: "do not combine"}
+  - {a: finerenone, b: itraconazole, severity: contraindicated, topic: diabetes, mechanism: "itraconazole strongly inhibits CYP3A4", effect: "finerenone exposure rises more than six-fold, with hyperkalemia", management: "do not combine"}
+  - {a: ivabradine, b: diltiazem, severity: contraindicated, topic: hf, mechanism: "diltiazem inhibits CYP3A4 and also slows the heart rate", effect: "severe bradycardia", management: "do not combine"}
+  - {a: metoprolol, b: verapamil, severity: major, topic: hf, mechanism: "additive slowing of the sinus and atrioventricular nodes", effect: "bradycardia, heart block and hypotension", management: "avoid the combination; if both are needed start low and monitor heart rate and blood pressure"}
+  - {a: amiodarone, b: levofloxacin, severity: major, topic: ams, mechanism: "both drugs prolong the QT interval", effect: "QT prolongation and torsades de pointes", management: "choose an antibiotic that does not prolong the QT interval; otherwise obtain an ECG at baseline and after 48 hours and correct potassium and magnesium"}
+  - {a: amiodarone, b: ondansetron, severity: moderate, topic: hf, mechanism: "both drugs prolong the QT interval", effect: "QT prolongation", management: "limit ondansetron to a single dose of no more than 8 mg and obtain an ECG if repeat doses are needed"}
+  - {a: dofetilide, b: smx_tmp, severity: contraindicated, topic: ams, mechanism: "trimethoprim blocks the renal tubular secretion of dofetilide", effect: "dofetilide concentrations rise, causing torsades de pointes", management: "do not combine"}
+  - {a: dofetilide, b: verapamil, severity: contraindicated, topic: hf, mechanism: "verapamil increases dofetilide absorption and peak concentration", effect: "torsades de pointes", management: "do not combine"}
+  - {a: citalopram, b: omeprazole, severity: moderate, topic: other, mechanism: "omeprazole inhibits CYP2C19", effect: "citalopram exposure rises, with QT prolongation", management: "do not exceed citalopram 20 mg daily"}
+  - {a: tramadol, b: sertraline, severity: major, topic: other, mechanism: "both drugs increase serotonin and tramadol lowers the seizure threshold", effect: "serotonin syndrome and seizures", management: "avoid the combination where possible; otherwise use the lowest tramadol dose and counsel on symptoms"}
+  - {a: linezolid, b: sertraline, severity: major, topic: ams, mechanism: "linezolid is a reversible monoamine oxidase inhibitor", effect: "serotonin syndrome", management: "avoid the combination; if linezolid is urgently needed stop the SSRI and monitor for serotonin syndrome for 2 weeks"}
+  - {a: linezolid, b: fluoxetine, severity: major, topic: ams, mechanism: "linezolid is a reversible monoamine oxidase inhibitor and fluoxetine has a long half-life", effect: "serotonin syndrome", management: "avoid the combination; if linezolid is urgently needed stop fluoxetine and monitor for serotonin syndrome for 5 weeks"}
+  - {a: glipizide, b: fluconazole, severity: moderate, topic: diabetes, mechanism: "fluconazole inhibits CYP2C9", effect: "glipizide exposure rises, causing hypoglycemia", management: "monitor blood glucose and consider halving the glipizide dose during fluconazole therapy"}
+  - {a: glimepiride, b: smx_tmp, severity: moderate, topic: diabetes, mechanism: "sulfamethoxazole inhibits CYP2C9 and has an intrinsic insulin-releasing effect", effect: "hypoglycemia, particularly in older adults with reduced kidney function", management: "monitor blood glucose closely for the antibiotic course"}
+  - {a: empagliflozin, b: furosemide, severity: moderate, topic: hf, mechanism: "additive diuresis and natriuresis", effect: "volume depletion and hypotension", management: "review volume status when the SGLT2 inhibitor starts and consider reducing the loop diuretic dose"}
+  - {a: tacrolimus, b: voriconazole, severity: major, topic: ams, mechanism: "voriconazole strongly inhibits CYP3A4", effect: "tacrolimus concentrations triple, causing nephrotoxicity", management: "reduce the tacrolimus dose to one-third when voriconazole starts and measure trough concentrations"}
+  - {a: tacrolimus, b: clarithromycin, severity: major, topic: ams, mechanism: "clarithromycin strongly inhibits CYP3A4 and P-glycoprotein", effect: "tacrolimus concentrations rise, causing nephrotoxicity", management: "use azithromycin instead"}
+  - {a: phenytoin, b: fluconazole, severity: major, topic: ams, mechanism: "fluconazole inhibits CYP2C9 and CYP2C19", effect: "phenytoin concentrations rise, causing neurotoxicity", management: "measure phenytoin concentrations and reduce the dose as needed"}
+  - {a: vancomycin, b: pip_tazo, severity: moderate, topic: ams, mechanism: "the mechanism is not established", effect: "acute kidney injury is about three times more frequent than with vancomycin plus cefepime or meropenem", management: "limit the combination to 72 hours where possible and check serum creatinine daily"}
+
+# ---------------------------------------------------------------------------
+# Adverse effects  ->  CAUSES   (head is a drug or a drug class)
+# ---------------------------------------------------------------------------
+adverse_effects:
+  anticoag:
+    - {head: warfarin, ae: bleeding, note: "the risk rises steeply when the INR exceeds 4.0"}
+    - {head: doac, ae: bleeding, note: "gastrointestinal bleeding is more frequent with rivaroxaban and dabigatran than with apixaban"}
+    - {head: enoxaparin, ae: bleeding, note: "accumulation occurs when creatinine clearance is below 30 mL/min"}
+    - {head: heparin, ae: hit, note: "typically 5 to 10 days after exposure"}
+    - {head: nsaid, ae: gi-bleeding, note: "risk is highest in adults over 65 and with anticoagulants"}
+    - {head: nsaid, ae: aki, note: "particularly with volume depletion, ACE inhibitors or diuretics"}
+  diabetes:
+    - {head: metformin, ae: lactic-acidosis, note: "rare; risk rises as eGFR falls below 30 mL/min/1.73 m2"}
+    - {head: sglt2, ae: ketoacidosis, note: "can occur with near-normal glucose; hold for 3 days before major surgery"}
+    - {head: sglt2, ae: genital-mycotic-infection, note: "about 5% to 10% of patients"}
+    - {head: sglt2, ae: volume-depletion, note: "more likely with loop diuretics and in adults over 75"}
+    - {head: sulfonylurea, ae: hypoglycemia, note: "glyburide carries the highest risk because of active metabolites cleared by the kidney"}
+    - {head: insulin_glargine, ae: hypoglycemia, note: "reduce the dose by 10% to 20% for unexplained hypoglycemia"}
+    - {head: glp1, ae: pancreatitis, note: "stop the drug if pancreatitis is suspected and do not restart"}
+    - {head: pioglitazone, ae: fluid-retention, note: "can precipitate heart failure"}
+    - {head: finerenone, ae: hyperkalemia, note: "do not start when serum potassium is above 5.0 mEq/L"}
+  hf:
+    - {head: mra, ae: hyperkalemia, note: "risk rises with eGFR below 45 mL/min/1.73 m2 and with ACE inhibitors"}
+    - {head: acei, ae: hyperkalemia, note: "usually mild unless combined with other potassium-retaining drugs"}
+    - {head: acei, ae: angioedema, note: "can occur at any time during treatment"}
+    - {head: digoxin, ae: digoxin-toxicity, note: "more likely with hypokalemia, renal impairment and concentrations above 1.2 ng/mL"}
+    - {head: amiodarone, ae: thyroid-dysfunction, note: "both hypothyroidism and hyperthyroidism occur"}
+    - {head: amiodarone, ae: pulmonary-toxicity, note: "cumulative-dose related"}
+    - {head: amiodarone, ae: hepatotoxicity, note: "stop if transaminases exceed three times the upper limit of normal"}
+    - {head: amiodarone, ae: qt-prolongation, note: "torsades de pointes is uncommon with amiodarone alone"}
+    - {head: dofetilide, ae: torsades, note: "dose-related; the reason initiation needs 3 days of inpatient ECG monitoring"}
+    - {head: ivabradine, ae: bradycardia, note: "reduce the dose if resting heart rate stays below 50 beats per minute"}
+    - {head: furosemide, ae: hypokalemia, note: "hypokalemia increases digoxin toxicity"}
+  lipid:
+    - {head: statin, ae: myopathy, note: "dose-related and more likely with interacting drugs"}
+    - {head: statin, ae: rhabdomyolysis, note: "rare; stop the statin if creatine kinase exceeds ten times the upper limit of normal"}
+    - {head: statin, ae: hepatotoxicity, note: "stop if transaminases stay above three times the upper limit of normal"}
+    - {head: gemfibrozil, ae: myopathy, note: "especially when combined with a statin"}
+  ams:
+    - {head: fluoroquinolone, ae: tendon-rupture, note: "risk is higher over age 60 and with corticosteroids"}
+    - {head: fluoroquinolone, ae: qt-prolongation, note: "greatest with levofloxacin among the agents listed here"}
+    - {head: fluoroquinolone, ae: cdi, note: "a leading antibiotic cause of C. difficile infection"}
+    - {head: cephalosporin, ae: cdi, note: "third- and fourth-generation agents carry the higher risk"}
+    - {head: macrolide, ae: qt-prolongation, note: "azithromycin carries the lowest risk in the class"}
+    - {head: vancomycin, ae: nephrotoxicity, note: "risk rises when the AUC exceeds 600 mg*h/L"}
+    - {head: linezolid, ae: myelosuppression, note: "usually after more than 10 to 14 days of therapy"}
+    - {head: linezolid, ae: serotonin-syndrome, note: "when combined with serotonergic drugs"}
+    - {head: cefepime, ae: neurotoxicity, note: "mostly in renal impairment without dose reduction"}
+    - {head: daptomycin, ae: myopathy, note: "stop if creatine kinase exceeds five times the upper limit of normal with symptoms"}
+    - {head: nitrofurantoin, ae: peripheral-neuropathy, note: "with prolonged use or renal impairment"}
+    - {head: smx_tmp, ae: hyperkalemia, note: "trimethoprim acts like a potassium-sparing diuretic"}
+    - {head: calcineurin, ae: nephrotoxicity, note: "concentration-dependent"}
+
+# ---------------------------------------------------------------------------
+# Contraindications  ->  CONTRAINDICATED_IN   (tail is a condition or an adverse-event state)
+# ---------------------------------------------------------------------------
+contraindications:
+  anticoag:
+    - {head: doac, cond: mech_valve, note: "warfarin is the only oral anticoagulant for a mechanical heart valve"}
+    - {head: doac, cond: mitral_stenosis, note: "use warfarin with a target INR of 2.0 to 3.0"}
+    - {head: warfarin, cond: pregnancy, note: "teratogenic, especially in weeks 6 to 12; use low molecular weight heparin"}
+    - {head: apixaban, cond: hepatic_failure, note: "not recommended in Child-Pugh class C"}
+    - {head: rivaroxaban, cond: hepatic_failure, note: "avoid in Child-Pugh class B or C"}
+    - {head: dabigatran, cond: ckd5, note: "not recommended when creatinine clearance is below 15 mL/min or on dialysis"}
+    - {head: enoxaparin, cond: hit, note: "contraindicated with a history of heparin-induced thrombocytopenia in the past 100 days"}
+    - {head: heparin, cond: hit, note: "all heparin exposure, including flushes, must stop"}
+    - {head: nsaid, cond: ckd4, note: "avoid when eGFR is below 30 mL/min/1.73 m2"}
+    - {head: nsaid, cond: pud, note: "avoid with active peptic ulcer disease"}
+  diabetes:
+    - {head: metformin, cond: ckd4, note: "contraindicated when eGFR is below 30 mL/min/1.73 m2"}
+    - {head: metformin, cond: hepatic_failure, note: "impaired lactate clearance"}
+    - {head: sglt2, cond: esrd, note: "do not use in patients on dialysis"}
+    - {head: sglt2, cond: t1dm, note: "risk of ketoacidosis"}
+    - {head: glp1, cond: mtc_history, note: "also contraindicated with multiple endocrine neoplasia type 2"}
+    - {head: pioglitazone, cond: hfref, note: "contraindicated in NYHA class III or IV heart failure"}
+    - {head: glyburide, cond: ckd4, note: "prolonged hypoglycemia; glipizide is the sulfonylurea of choice in kidney disease"}
+    - {head: finerenone, cond: hyperkalemia, note: "do not start when serum potassium is above 5.0 mEq/L"}
+  hf:
+    - {head: mra, cond: hyperkalemia, note: "do not start when serum potassium is above 5.0 mEq/L"}
+    - {head: spironolactone, cond: ckd4, note: "avoid when eGFR is below 30 mL/min/1.73 m2"}
+    - {head: ndhp_ccb, cond: hfref, note: "negative inotropic effect worsens outcomes"}
+    - {head: dronedarone, cond: hfref, note: "contraindicated in NYHA class IV or recently decompensated heart failure"}
+    - {head: dofetilide, cond: long_qt, note: "contraindicated when the baseline QTc exceeds 440 ms"}
+    - {head: sacubitril_valsartan, cond: angioedema, note: "contraindicated with a history of angioedema related to ACE inhibitor or ARB therapy"}
+    - {head: acei, cond: pregnancy, note: "fetal renal toxicity; stop as soon as pregnancy is detected"}
+    - {head: arb, cond: pregnancy, note: "fetal renal toxicity; stop as soon as pregnancy is detected"}
+  lipid:
+    - {head: statin, cond: liver_disease, note: "contraindicated in active liver disease or unexplained persistent transaminase elevation"}
+    - {head: statin, cond: pregnancy, note: "stop when pregnancy is planned or detected unless the cardiovascular risk is very high"}
+    - {head: fenofibrate, cond: ckd4, note: "contraindicated when eGFR is below 30 mL/min/1.73 m2"}
+    - {head: gemfibrozil, cond: ckd4, note: "contraindicated in severe renal impairment"}
+  ams:
+    - {head: nitrofurantoin, cond: ckd4, note: "ineffective and more toxic when creatinine clearance is below 30 mL/min"}
+    - {head: fluoroquinolone, cond: long_qt, note: "avoid; choose a beta-lactam"}
+    - {head: macrolide, cond: long_qt, note: "avoid clarithromycin and erythromycin"}
+  other:
+    - {head: tramadol, cond: epilepsy, note: "lowers the seizure threshold"}
+
+# ---------------------------------------------------------------------------
+# Renal dose rules  ->  REQUIRES_DOSE_ADJUSTMENT (drug -> rule), APPLIES_TO (rule -> condition)
+# ---------------------------------------------------------------------------
+dose_rules:
+  - {id: RD-01, drug: apixaban, topic: anticoag, when: "at least two of: age 80 years or older, body weight 60 kg or less, serum creatinine 1.5 mg/dL or higher", dose: "2.5 mg twice daily instead of 5 mg twice daily", applies_to: [af], lab: scr}
+  - {id: RD-02, drug: rivaroxaban, topic: anticoag, when: "creatinine clearance 15 to 50 mL/min in atrial fibrillation", dose: "15 mg once daily with the evening meal instead of 20 mg; avoid below 15 mL/min", applies_to: [ckd3, ckd4], lab: crcl}
+  - {id: RD-03, drug: dabigatran, topic: anticoag, when: "creatinine clearance 15 to 30 mL/min", dose: "75 mg twice daily instead of 150 mg twice daily", applies_to: [ckd4], lab: crcl}
+  - {id: RD-04, drug: edoxaban, topic: anticoag, when: "creatinine clearance 15 to 50 mL/min", dose: "30 mg once daily instead of 60 mg; do not use in atrial fibrillation when creatinine clearance exceeds 95 mL/min", applies_to: [ckd3, ckd4], lab: crcl}
+  - {id: RD-05, drug: enoxaparin, topic: anticoag, when: "creatinine clearance below 30 mL/min", dose: "1 mg/kg once daily instead of 1 mg/kg every 12 hours for treatment", applies_to: [ckd4], lab: crcl}
+  - {id: RD-06, drug: metformin, topic: diabetes, when: "eGFR 30 to 44 mL/min/1.73 m2", dose: "do not start; if already established limit the total daily dose to 1,000 mg", applies_to: [ckd3], lab: egfr}
+  - {id: RD-07, drug: empagliflozin, topic: diabetes, when: "eGFR below 20 mL/min/1.73 m2", dose: "do not start; a patient already established may continue 10 mg daily until dialysis", applies_to: [ckd4, ckd5], lab: egfr}
+  - {id: RD-08, drug: dapagliflozin, topic: diabetes, when: "eGFR below 25 mL/min/1.73 m2", dose: "do not start; a patient already established may continue 10 mg daily until dialysis", applies_to: [ckd4, ckd5], lab: egfr}
+  - {id: RD-09, drug: sitagliptin, topic: diabetes, when: "eGFR 30 to 44 mL/min/1.73 m2, or below 30 mL/min/1.73 m2", dose: "50 mg once daily for eGFR 30 to 44, and 25 mg once daily below 30", applies_to: [ckd3, ckd4], lab: egfr}
+  - {id: RD-10, drug: finerenone, topic: diabetes, when: "eGFR 25 to 59 mL/min/1.73 m2", dose: "start at 10 mg once daily instead of 20 mg; do not start below 25", applies_to: [ckd3, ckd4], lab: egfr}
+  - {id: RD-11, drug: spironolactone, topic: hf, when: "eGFR 30 to 49 mL/min/1.73 m2", dose: "start at 12.5 mg once daily or every other day", applies_to: [ckd3], lab: egfr}
+  - {id: RD-12, drug: digoxin, topic: hf, when: "creatinine clearance below 50 mL/min", dose: "0.125 mg once daily or every other day, targeting a serum concentration of 0.5 to 0.9 ng/mL", applies_to: [ckd3, ckd4], lab: crcl}
+  - {id: RD-13, drug: dofetilide, topic: hf, when: "creatinine clearance 20 to 59 mL/min", dose: "250 mcg twice daily for 40 to 59 mL/min and 125 mcg twice daily for 20 to 39 mL/min; contraindicated below 20 mL/min", applies_to: [ckd3, ckd4], lab: crcl}
+  - {id: RD-14, drug: rosuvastatin, topic: lipid, when: "creatinine clearance below 30 mL/min and not on hemodialysis", dose: "start at 5 mg once daily and do not exceed 10 mg once daily", applies_to: [ckd4], lab: crcl}
+  - {id: RD-15, drug: levofloxacin, topic: ams, when: "creatinine clearance 20 to 49 mL/min", dose: "750 mg every 48 hours instead of every 24 hours", applies_to: [ckd3, ckd4], lab: crcl}
+  - {id: RD-16, drug: ciprofloxacin, topic: ams, when: "creatinine clearance 5 to 29 mL/min", dose: "250 to 500 mg every 18 hours", applies_to: [ckd4, ckd5], lab: crcl}
+  - {id: RD-17, drug: meropenem, topic: ams, when: "creatinine clearance 10 to 50 mL/min", dose: "1 g every 12 hours for 26 to 50 mL/min and 500 mg every 12 hours for 10 to 25 mL/min", applies_to: [ckd3, ckd4], lab: crcl}
+  - {id: RD-18, drug: cefepime, topic: ams, when: "creatinine clearance 11 to 60 mL/min", dose: "2 g every 12 hours for 30 to 60 mL/min and 2 g every 24 hours for 11 to 29 mL/min", applies_to: [ckd3, ckd4], lab: crcl}
+  - {id: RD-19, drug: pip_tazo, topic: ams, when: "creatinine clearance below 40 mL/min", dose: "2.25 g every 6 hours for 20 to 40 mL/min and 2.25 g every 8 hours below 20 mL/min", applies_to: [ckd4, ckd5], lab: crcl}
+  - {id: RD-20, drug: smx_tmp, topic: ams, when: "creatinine clearance 15 to 30 mL/min", dose: "half the usual dose; avoid below 15 mL/min", applies_to: [ckd4], lab: crcl}
+  - {id: RD-21, drug: vancomycin, topic: ams, when: "creatinine clearance below 50 mL/min", dose: "extend the dosing interval and dose by AUC, targeting an AUC/MIC of 400 to 600 mg*h/L", applies_to: [ckd3, ckd4], lab: vanc-level}
+  - {id: RD-22, drug: daptomycin, topic: ams, when: "creatinine clearance below 30 mL/min", dose: "give the usual dose every 48 hours instead of every 24 hours", applies_to: [ckd4, ckd5], lab: crcl}
+  - {id: RD-23, drug: fluconazole, topic: ams, when: "creatinine clearance 50 mL/min or less", dose: "give the usual loading dose, then 50% of the usual daily dose", applies_to: [ckd3, ckd4], lab: crcl}
+  - {id: RD-24, drug: gabapentin, topic: other, when: "creatinine clearance 15 to 29 mL/min", dose: "200 to 700 mg once daily", applies_to: [ckd4], lab: crcl}
+  - {id: RD-25, drug: allopurinol, topic: other, when: "chronic kidney disease stage 4 or worse", dose: "start at 50 mg once daily and titrate to the serum urate target", applies_to: [ckd4, ckd5], lab: egfr}
+  - {id: RD-26, drug: colchicine, topic: other, when: "creatinine clearance below 30 mL/min", dose: "for prophylaxis 0.3 mg once daily; a treatment course no more than once every 2 weeks", applies_to: [ckd4], lab: crcl}
+  - {id: RD-27, drug: tramadol, topic: other, when: "creatinine clearance below 30 mL/min", dose: "extend the interval to every 12 hours and do not exceed 200 mg daily", applies_to: [ckd4], lab: crcl}
+
+# ---------------------------------------------------------------------------
+# Monitoring  ->  MONITORED_BY   (head is a drug, class or condition; test is a lab or procedure)
+# ---------------------------------------------------------------------------
+monitoring:
+  anticoag:
+    - {head: warfarin, test: inr, schedule: "at least every 4 weeks when stable, and within 3 to 5 days of starting or stopping an interacting drug"}
+    - {head: doac, test: crcl, schedule: "at baseline and yearly; every 3 to 6 months when creatinine clearance is below 60 mL/min"}
+    - {head: doac, test: cbc, schedule: "yearly"}
+    - {head: enoxaparin, test: anti-xa, schedule: "4 hours after the third dose in renal impairment, obesity or pregnancy"}
+    - {head: heparin, test: cbc, schedule: "platelet count every 2 to 3 days from day 4 to day 14"}
+  diabetes:
+    - {head: t2dm, test: a1c, schedule: "every 3 months until at goal, then every 6 months"}
+    - {head: metformin, test: egfr, schedule: "yearly; every 3 to 6 months when eGFR is below 60 mL/min/1.73 m2"}
+    - {head: sglt2, test: egfr, schedule: "at baseline and at least yearly"}
+    - {head: dkd, test: uacr, schedule: "at least once a year"}
+    - {head: dkd, test: egfr, schedule: "at least once a year, and twice a year when eGFR is below 60 mL/min/1.73 m2"}
+    - {head: finerenone, test: potassium, schedule: "4 weeks after starting or changing the dose, then every 4 months"}
+    - {head: insulin_glargine, test: glucose, schedule: "fasting glucose daily during titration"}
+  hf:
+    - {head: mra, test: potassium, schedule: "at 1 week, 4 weeks, then every 3 months"}
+    - {head: acei, test: potassium, schedule: "1 to 2 weeks after starting or increasing the dose"}
+    - {head: acei, test: scr, schedule: "1 to 2 weeks after starting or increasing the dose"}
+    - {head: sacubitril_valsartan, test: potassium, schedule: "1 to 2 weeks after starting, then with each titration"}
+    - {head: digoxin, test: digoxin-level, schedule: "6 to 8 hours after a dose once at steady state, and after any interacting drug starts"}
+    - {head: amiodarone, test: tsh, schedule: "at baseline and every 6 months"}
+    - {head: amiodarone, test: lfts, schedule: "at baseline and every 6 months"}
+    - {head: dofetilide, test: ecg, schedule: "QTc 2 to 3 hours after each of the first five doses"}
+    - {head: dofetilide, test: crcl, schedule: "before the first dose and every 3 months"}
+    - {head: hf, test: bnp, schedule: "at diagnosis and when clinical status changes"}
+    - {head: hfref, test: echo, schedule: "at diagnosis and 3 to 6 months after therapy is optimized"}
+  lipid:
+    - {head: statin, test: lipid-panel, schedule: "4 to 12 weeks after starting or changing the dose, then every 3 to 12 months"}
+    - {head: statin, test: lfts, schedule: "at baseline, then only if symptoms suggest liver injury"}
+    - {head: statin, test: ck, schedule: "only when muscle symptoms occur"}
+    - {head: pcsk9, test: lipid-panel, schedule: "4 to 8 weeks after starting"}
+  ams:
+    - {head: vancomycin, test: vanc-level, schedule: "two concentrations within the first 48 hours for AUC-guided dosing"}
+    - {head: vancomycin, test: scr, schedule: "at least every 48 hours, and daily with piperacillin/tazobactam"}
+    - {head: daptomycin, test: ck, schedule: "weekly"}
+    - {head: linezolid, test: cbc, schedule: "weekly"}
+    - {head: fluoroquinolone, test: ecg, schedule: "at baseline when another QT-prolonging drug is taken"}
+
+# ---------------------------------------------------------------------------
+# Indications  ->  TREATS
+# ---------------------------------------------------------------------------
+treats:
+  anticoag:
+    af: {apixaban: "preferred oral anticoagulant for stroke prevention", rivaroxaban: "alternative for stroke prevention", dabigatran: "alternative for stroke prevention", edoxaban: "alternative for stroke prevention", warfarin: "used when a DOAC is unsuitable; target INR 2.0 to 3.0"}
+    dvt: {apixaban: "10 mg twice daily for 7 days, then 5 mg twice daily", rivaroxaban: "15 mg twice daily for 21 days, then 20 mg once daily", enoxaparin: "initial treatment, and preferred in pregnancy", warfarin: "with at least 5 days of parenteral overlap"}
+    pe: {apixaban: "same regimen as deep vein thrombosis", rivaroxaban: "same regimen as deep vein thrombosis", enoxaparin: "initial treatment"}
+    mech_valve: {warfarin: "target INR 2.5 to 3.5 for a mechanical mitral valve"}
+    nstemi: {ticagrelor: "90 mg twice daily with low-dose aspirin for 12 months", clopidogrel: "used when ticagrelor is unsuitable", aspirin: "75 to 100 mg daily indefinitely"}
+  diabetes:
+    t2dm: {metformin: "first-line unless contraindicated", empagliflozin: "preferred add-on with heart failure, kidney disease or cardiovascular disease", dapagliflozin: "preferred add-on with heart failure or kidney disease", semaglutide: "add-on when cardiovascular disease or obesity is present", liraglutide: "alternative GLP-1 receptor agonist", dulaglutide: "weekly GLP-1 receptor agonist", sitagliptin: "add-on with low hypoglycemia risk", linagliptin: "no renal dose adjustment needed", glipizide: "low-cost add-on; the sulfonylurea of choice in kidney disease", glimepiride: "low-cost add-on", pioglitazone: "add-on when insulin resistance predominates", insulin_glargine: "when A1c stays above 9% or symptoms of hyperglycemia are present"}
+    dkd: {empagliflozin: "slows decline in eGFR", dapagliflozin: "slows decline in eGFR", finerenone: "add when albuminuria persists despite an ACE inhibitor or ARB", losartan: "for albuminuria with hypertension", lisinopril: "for albuminuria with hypertension"}
+  hf:
+    hfref: {sacubitril_valsartan: "preferred over an ACE inhibitor", carvedilol: "evidence-based beta blocker", metoprolol: "metoprolol succinate only", bisoprolol: "evidence-based beta blocker", spironolactone: "for NYHA class II to IV", eplerenone: "alternative when spironolactone causes gynecomastia", empagliflozin: "regardless of diabetes status", dapagliflozin: "regardless of diabetes status", ivabradine: "when sinus rate stays at 70 or above on a maximal beta blocker", digoxin: "for persistent symptoms; does not reduce mortality", lisinopril: "when sacubitril/valsartan is not tolerated or not available"}
+    hf: {furosemide: "for congestion"}
+    af: {amiodarone: "rhythm control, including in heart failure", dronedarone: "rhythm control without heart failure", dofetilide: "rhythm control with inpatient initiation", metoprolol: "rate control", diltiazem: "rate control when ejection fraction is preserved", digoxin: "rate control in sedentary patients"}
+    htn: {lisinopril: "first-line", losartan: "first-line; used when an ACE inhibitor causes cough", amlodipine: "first-line"}
+  lipid:
+    hyperlipidemia: {atorvastatin: "high-intensity at 40 to 80 mg daily", rosuvastatin: "high-intensity at 20 to 40 mg daily", simvastatin: "moderate-intensity at 20 to 40 mg daily", pravastatin: "moderate-intensity; fewest interactions", ezetimibe: "add when LDL-C stays above goal on a maximal statin", bempedoic_acid: "for statin intolerance"}
+    hefh: {evolocumab: "add when LDL-C stays above goal on a statin plus ezetimibe", alirocumab: "add when LDL-C stays above goal on a statin plus ezetimibe"}
+    hypertrig: {fenofibrate: "when triglycerides are 500 mg/dL or higher", icosapent_ethyl: "for triglycerides of 150 to 499 mg/dL with cardiovascular disease on a statin", gemfibrozil: "only without a statin"}
+    cad: {atorvastatin: "high-intensity statin for secondary prevention", aspirin: "75 to 100 mg daily", clopidogrel: "when aspirin is not tolerated"}
+  ams:
+    uti: {nitrofurantoin: "first-line for uncomplicated cystitis, 5 days", smx_tmp: "first-line where local resistance is below 20%, 3 days", ciprofloxacin: "reserve for pyelonephritis or resistant organisms"}
+    cap: {ceftriaxone: "with azithromycin for inpatients", azithromycin: "with ceftriaxone for inpatients", levofloxacin: "monotherapy when beta-lactams cannot be used"}
+    sepsis: {pip_tazo: "empiric broad-spectrum therapy", cefepime: "empiric therapy, preferred with vancomycin", meropenem: "reserve for suspected ESBL-producing organisms", vancomycin: "add when MRSA is suspected"}
+    cdi: {fidaxomicin: "preferred for an initial episode and a first recurrence", vancomycin: "oral 125 mg four times daily for 10 days", metronidazole: "only for a non-severe initial episode when the other agents are unavailable"}
+    cellulitis: {vancomycin: "when MRSA is suspected in an inpatient", linezolid: "oral option for MRSA"}
+    mrsa_bacteremia: {vancomycin: "first-line", daptomycin: "for vancomycin failure or intolerance, 8 to 10 mg/kg daily"}
+    candidiasis: {fluconazole: "step-down therapy for susceptible isolates"}
+  other:
+    gout: {allopurinol: "urate-lowering therapy", colchicine: "for flares and flare prophylaxis"}
+    epilepsy: {carbamazepine: "focal seizures", phenytoin: "focal and generalized tonic-clonic seizures"}
+
+# ---------------------------------------------------------------------------
+# Coding  ->  CODED_AS   (procedure or lab test -> billing code). Shared coding manual.
+# ---------------------------------------------------------------------------
+coded_as:
+  ecg: ["93000"]
+  echo: ["93306"]
+  anticoag-mgmt: ["93793"]
+  home-inr-training: ["93792"]
+  inr: ["85610"]
+  a1c: ["83036"]
+  lipid-panel: ["80061"]
+  bmp: ["80048"]
+  scr: ["82565"]
+  potassium: ["84132"]
+  magnesium: ["83735"]
+  digoxin-level: ["80162"]
+  vanc-level: ["80202"]
+  ck: ["82550"]
+  lfts: ["80076"]
+  cbc: ["85025"]
+  bnp: ["83880"]
+  tsh: ["84443"]
+  uacr: ["82043"]
+  blood-culture: ["87040"]
+  urine-culture: ["87086"]
+  cdiff-test: ["87493"]
+  cgm: ["95249", "95251"]
+  sc-injection: ["96372"]
+  office-visit: ["99213", "99214"]
+  tcm: ["99495", "99496"]
+  mtm: ["99605", "99606"]
+  dsmt: ["G0108", "G0109"]
+  hemodialysis: ["90935"]
+
+# Code-pair edits (shared coding manual)  ->  BILLED_WITH (code -> code)
+code_edits:
+  - {a: "93793", b: "99213", edit: CE-01, rule: "not payable on the same day as an evaluation and management visit unless the visit is separately identifiable and carries modifier 25"}
+  - {a: "93793", b: "85610", edit: CE-02, rule: "payable together; the INR result must be documented on the same date of service"}
+  - {a: "99495", b: "99496", edit: CE-03, rule: "mutually exclusive; only one transitional care code per discharge"}
+  - {a: "95249", b: "95251", edit: CE-04, rule: "95249 once per device lifetime; 95251 no more than once every 30 days"}
+  - {a: "96372", b: "99213", edit: CE-05, rule: "the injection is bundled into the visit unless modifier 25 is appended to the visit"}
+  - {a: "G0108", b: "G0109", edit: CE-06, rule: "individual and group training share one annual hour limit"}
+  - {a: "80048", b: "84132", edit: CE-07, rule: "potassium is a component of the panel and is denied when billed with it"}
+  - {a: "80048", b: "82565", edit: CE-08, rule: "creatinine is a component of the panel and is denied when billed with it"}
+
+# ---------------------------------------------------------------------------
+# Regulation  ->  GOVERNED_BY   (administrative procedure -> regulation section). Shared manuals.
+# ---------------------------------------------------------------------------
+regulatory:
+  hipaa:
+    - {proc: minimum-necessary-review, reg: "hipaa:164.502(b)", requirement: "limit every use, disclosure and request of protected health information to the minimum necessary for the purpose; the standard does not apply to disclosures for treatment"}
+    - {proc: pa-submission, reg: "hipaa:164.506", requirement: "a disclosure to a health plan to obtain payment needs no patient authorization"}
+    - {proc: pa-submission, reg: "hipaa:164.502(b)", requirement: "send only the clinical facts the payer's criteria ask for, not the whole record"}
+    - {proc: release-of-information, reg: "hipaa:164.508", requirement: "a valid written authorization is required for any disclosure that is not otherwise permitted, including marketing and most uses of psychotherapy notes"}
+    - {proc: release-of-information, reg: "hipaa:164.512", requirement: "disclosures required by law, for public health, or for health oversight need no authorization but must be logged"}
+    - {proc: de-identification, reg: "hipaa:164.514(b)", requirement: "remove all 18 Safe Harbor identifiers, or obtain an expert determination that the re-identification risk is very small"}
+    - {proc: patient-access-request, reg: "hipaa:164.524", requirement: "act on a request within 30 calendar days, with one 30-day extension if the patient is told the reason in writing"}
+    - {proc: amendment-request, reg: "hipaa:164.526", requirement: "act on a request to amend within 60 calendar days, with one 30-day extension"}
+    - {proc: accounting-of-disclosures, reg: "hipaa:164.528", requirement: "provide an accounting covering the previous 6 years within 60 calendar days"}
+    - {proc: workforce-training, reg: "hipaa:164.530", requirement: "train every workforce member on privacy policies and keep the documentation for 6 years"}
+    - {proc: audit-log-review, reg: "hipaa:164.312", requirement: "record and examine activity in systems that hold electronic protected health information"}
+    - {proc: ephi-transmission, reg: "hipaa:164.312", requirement: "encrypt electronic protected health information in transit and verify the identity of the person or entity seeking access"}
+    - {proc: risk-analysis, reg: "hipaa:164.308", requirement: "conduct an accurate and thorough assessment of risks to electronic protected health information and review it periodically"}
+    - {proc: breach-notification, reg: "hipaa:164.404", requirement: "notify each affected individual without unreasonable delay and no later than 60 calendar days after discovery"}
+    - {proc: breach-notification, reg: "hipaa:164.408", requirement: "notify the Secretary within 60 days for a breach affecting 500 or more individuals, and yearly for smaller breaches"}
+    - {proc: baa-execution, reg: "hipaa:164.504(e)", requirement: "have a written business associate contract in place before any protected health information is shared with a vendor"}
+  disha:
+    - {proc: consent-collection, reg: "disha:30", requirement: "obtain the owner's explicit consent before digital health data is collected, and tell them the purpose"}
+    - {proc: consent-collection, reg: "disha:28", requirement: "honour the owner's right to give, refuse or withdraw consent for storage and transmission"}
+    - {proc: patient-access-request, reg: "disha:28", requirement: "give the owner access to their digital health data and the right to have it rectified"}
+    - {proc: de-identification, reg: "disha:29", requirement: "use only de-identified or anonymized data for public health research, statistics and policy purposes"}
+    - {proc: release-of-information, reg: "disha:29", requirement: "do not give digital health data to insurers, employers or pharmaceutical companies for commercial purposes"}
+    - {proc: ephi-transmission, reg: "disha:35", requirement: "protect digital health data against unauthorized access during storage and transmission"}
+    - {proc: breach-notification, reg: "disha:35", requirement: "notify the owner of a breach within 3 days of becoming aware of it"}
+    - {proc: breach-notification, reg: "disha:37", requirement: "treat any use or disclosure contrary to the Act, or any failure to secure the data, as a breach"}
+    - {proc: audit-log-review, reg: "disha:38", requirement: "treat intentional or repeated breaches, and breaches for commercial gain, as serious breaches to be escalated"}
+
+# ---------------------------------------------------------------------------
+# Tenant policies. Everything below is invented and differs between the two hospitals.
+# ---------------------------------------------------------------------------
+policies:
+  hosp_alpha:
+    formulary:
+      doc_version: "2026-Q2"
+      tiers:
+        1: {name: Preferred generic, copay: "USD 5"}
+        2: {name: Preferred brand, copay: "USD 30"}
+        3: {name: Non-preferred brand, copay: "USD 60"}
+        4: {name: Specialty, copay: "25% coinsurance"}
+      # drug: [tier, prior-auth rule or null, step therapy (drug tried first) or null, quantity limit or null]
+      drugs:
+        warfarin: [1, null, null, null]
+        apixaban: [2, null, null, "60 tablets per 30 days"]
+        rivaroxaban: [3, PA-A-104, apixaban, "30 tablets per 30 days"]
+        dabigatran: [3, PA-A-105, apixaban, "60 capsules per 30 days"]
+        enoxaparin: [2, null, null, "14 syringes per fill"]
+        clopidogrel: [1, null, null, null]
+        ticagrelor: [2, null, null, "60 tablets per 30 days"]
+        metformin: [1, null, null, null]
+        glipizide: [1, null, null, null]
+        glimepiride: [1, null, null, null]
+        pioglitazone: [1, null, null, null]
+        empagliflozin: [2, null, metformin, "30 tablets per 30 days"]
+        dapagliflozin: [3, null, empagliflozin, "30 tablets per 30 days"]
+        sitagliptin: [2, null, metformin, "30 tablets per 30 days"]
+        semaglutide: [3, PA-A-101, metformin, "1 pen per 28 days"]
+        dulaglutide: [3, PA-A-101, metformin, "4 pens per 28 days"]
+        insulin_glargine: [2, null, null, null]
+        finerenone: [4, PA-A-103, empagliflozin, "30 tablets per 30 days"]
+        atorvastatin: [1, null, null, null]
+        rosuvastatin: [1, null, null, null]
+        simvastatin: [1, null, null, null]
+        pravastatin: [1, null, null, null]
+        ezetimibe: [1, null, null, null]
+        evolocumab: [4, PA-A-102, ezetimibe, "2 syringes per 28 days"]
+        alirocumab: [4, PA-A-116, evolocumab, "2 pens per 28 days"]
+        bempedoic_acid: [3, PA-A-112, ezetimibe, "30 tablets per 30 days"]
+        icosapent_ethyl: [3, PA-A-111, null, "120 capsules per 30 days"]
+        lisinopril: [1, null, null, null]
+        losartan: [1, null, null, null]
+        carvedilol: [1, null, null, null]
+        metoprolol: [1, null, null, null]
+        spironolactone: [1, null, null, null]
+        eplerenone: [2, null, spironolactone, null]
+        furosemide: [1, null, null, null]
+        sacubitril_valsartan: [2, PA-A-109, null, "60 tablets per 30 days"]
+        ivabradine: [3, PA-A-113, null, "60 tablets per 30 days"]
+        digoxin: [1, null, null, null]
+        amiodarone: [1, null, null, null]
+        dronedarone: [3, PA-A-110, null, "60 tablets per 30 days"]
+        dofetilide: [3, PA-A-115, null, null]
+        nitrofurantoin: [1, null, null, null]
+        smx_tmp: [1, null, null, null]
+        levofloxacin: [1, null, null, null]
+        fidaxomicin: [4, PA-A-106, null, "20 tablets per course"]
+        linezolid: [3, PA-A-107, null, "28 tablets per course"]
+        daptomycin: [4, PA-A-108, null, null]
+        meropenem: [3, PA-A-117, null, null]
+    pa_rules:
+      PA-A-101: {title: GLP-1 receptor agonists, criteria: "type 2 diabetes with an A1c of 7.5% or higher after at least 3 months of metformin at the maximum tolerated dose; not approved for weight loss alone; excluded with a history of medullary thyroid carcinoma", dx: [t2dm], approval: "12 months", reviewer: clinical pharmacist, turnaround: "2 business days"}
+      PA-A-102: {title: Evolocumab, criteria: "heterozygous familial hypercholesterolemia or coronary artery disease with LDL-C of 70 mg/dL or higher after at least 12 weeks of a high-intensity statin plus ezetimibe", dx: [hefh, cad], approval: "6 months, renewed for 12 months if LDL-C has fallen by at least 30%", reviewer: clinical pharmacist, turnaround: "3 business days"}
+      PA-A-103: {title: Finerenone, criteria: "diabetic kidney disease with eGFR of 25 mL/min/1.73 m2 or higher, UACR of 30 mg/g or higher, a maximum tolerated ACE inhibitor or ARB, serum potassium of 5.0 mEq/L or lower, and a trial of an SGLT2 inhibitor unless contraindicated", dx: [dkd], approval: "12 months", reviewer: clinical pharmacist, turnaround: "3 business days", governed_by: ["hipaa:164.502(b)"]}
+      PA-A-104: {title: Rivaroxaban, criteria: "documented intolerance of or contraindication to apixaban, or a trial of apixaban for at least 30 days", dx: [af, dvt, pe], approval: "12 months", reviewer: clinical pharmacist, turnaround: "1 business day"}
+      PA-A-105: {title: Dabigatran, criteria: "documented intolerance of or contraindication to apixaban, and creatinine clearance above 30 mL/min", dx: [af, dvt, pe], approval: "12 months", reviewer: clinical pharmacist, turnaround: "1 business day"}
+      PA-A-106: {title: Fidaxomicin, criteria: "C. difficile infection confirmed by a toxin test, and either a first recurrence, age 65 or older, or immunocompromise; infectious diseases approval is required", dx: [cdi], approval: "one 10-day course", reviewer: infectious diseases physician, turnaround: "4 hours"}
+      PA-A-107: {title: Linezolid, criteria: "MRSA infection with vancomycin failure, vancomycin intolerance or no intravenous access; antimicrobial stewardship approval within 72 hours of the first dose; the medication list must be checked for serotonergic drugs", dx: [cellulitis, mrsa_bacteremia], approval: "up to 14 days", reviewer: antimicrobial stewardship pharmacist, turnaround: "72 hours after the first dose"}
+      PA-A-108: {title: Daptomycin, criteria: "MRSA bacteremia with a vancomycin MIC of 2 mcg/mL or higher, vancomycin intolerance, or acute kidney injury on vancomycin; infectious diseases approval is required", dx: [mrsa_bacteremia], approval: "up to 6 weeks", reviewer: infectious diseases physician, turnaround: "4 hours"}
+      PA-A-109: {title: Sacubitril/valsartan, criteria: "chronic systolic heart failure, NYHA class II to IV, with an ejection fraction of 40% or lower on echocardiography within the past 12 months, and no ACE inhibitor in the previous 36 hours", dx: [hfref], approval: "12 months", reviewer: clinical pharmacist, turnaround: "2 business days", governed_by: ["hipaa:164.506"]}
+      PA-A-110: {title: Dronedarone, criteria: "paroxysmal or persistent atrial fibrillation; not approved for permanent atrial fibrillation, NYHA class IV heart failure or decompensation within 4 weeks; a cardiologist must prescribe", dx: [af], approval: "12 months", reviewer: clinical pharmacist, turnaround: "2 business days"}
+      PA-A-111: {title: Icosapent ethyl, criteria: "triglycerides of 150 to 499 mg/dL on a maximum tolerated statin, with coronary artery disease or with type 2 diabetes plus two further risk factors", dx: [hypertrig, cad], approval: "12 months", reviewer: clinical pharmacist, turnaround: "3 business days"}
+      PA-A-112: {title: Bempedoic acid, criteria: "documented intolerance of two statins, with ezetimibe continued, for coronary artery disease or heterozygous familial hypercholesterolemia", dx: [cad, hefh], approval: "12 months", reviewer: clinical pharmacist, turnaround: "3 business days"}
+      PA-A-113: {title: Ivabradine, criteria: "chronic systolic heart failure with an ejection fraction of 35% or lower, sinus rhythm, and a resting heart rate of 70 or above on a maximum tolerated beta blocker", dx: [hfref], approval: "12 months", reviewer: clinical pharmacist, turnaround: "2 business days"}
+      PA-A-115: {title: Dofetilide, criteria: "initiation as an inpatient with 3 days of continuous ECG monitoring, a baseline QTc of 440 ms or lower, and a calculated creatinine clearance on file; a cardiologist must prescribe", dx: [af], approval: "12 months", reviewer: cardiology pharmacist, turnaround: "1 business day"}
+      PA-A-116: {title: Alirocumab, criteria: "meets every criterion of PA-A-102 and has documented failure or intolerance of evolocumab", dx: [hefh, cad], approval: "6 months", reviewer: clinical pharmacist, turnaround: "3 business days"}
+      PA-A-117: {title: Meropenem, criteria: "stewardship review within 72 hours; continued only for an ESBL-producing organism or documented resistance to cefepime and piperacillin/tazobactam", dx: [sepsis], approval: "up to 7 days, renewable", reviewer: antimicrobial stewardship pharmacist, turnaround: "72 hours after the first dose"}
+    procedure_pa:
+      cgm: {rule: PA-A-114, title: Continuous glucose monitoring, criteria: "diabetes treated with at least three insulin injections a day or an insulin pump, with long-term insulin use documented", dx: [insulin_longterm], approval: "12 months", reviewer: utilization nurse, turnaround: "5 business days"}
+    reimbursement:
+      # code: [covered diagnoses, frequency limit, denial code]
+      "85610": [[anticoag_longterm, af], "weekly for the first 8 weeks of warfarin, then once every 4 weeks", D-A-01]
+      "93793": [[anticoag_longterm], "once per INR result, at most 26 per 12 months", D-A-02]
+      "83036": [[t2dm, dkd, t1dm], "up to 4 per 12 months", D-A-03]
+      "80061": [[hyperlipidemia, hefh, cad], "up to 2 per 12 months, plus one within 12 weeks of a therapy change", D-A-04]
+      "93306": [[hf, hfref, af], "once per 12 months unless clinical status changes", D-A-05]
+      "93000": [[af, long_qt], "as clinically indicated; required before dofetilide", D-A-06]
+      "82043": [[dkd, t2dm], "once per 12 months", D-A-07]
+      "95251": [[insulin_longterm, t1dm], "once every 30 days", D-A-08]
+      "G0108": [[t2dm, t1dm], "10 hours in the first 12 months, then 2 hours per year", D-A-09]
+      "87493": [[cdi], "once per episode; no test of cure", D-A-10]
+      "80202": [[mrsa_bacteremia, sepsis], "two per 48 hours during AUC-guided dosing", D-A-11]
+      "99496": [[hfref, nstemi], "once per discharge; contact within 2 business days and a visit within 7 days", D-A-12]
+    privacy:
+      doc_id_prefix: SOP-PRIV-A
+      # procedure: [internal requirement, owner, regulation keys]
+      patient-access-request: ["respond within 15 calendar days, half the legal limit", Health Information Management, ["hipaa:164.524"]]
+      breach-notification: ["report a suspected breach to the Privacy Officer within 24 hours of discovery; the Privacy Officer completes the risk assessment within 5 business days", Privacy Officer, ["hipaa:164.404", "hipaa:164.408"]]
+      release-of-information: ["verify the requester's identity with two identifiers and log every disclosure in the disclosure register", Health Information Management, ["hipaa:164.508", "hipaa:164.528"]]
+      pa-submission: ["attach only the lab values and chart notes the criteria name; never send the full chart", Pharmacy Prior Authorization Team, ["hipaa:164.502(b)", "hipaa:164.506"]]
+      audit-log-review: ["review access logs for a 5% sample of records every month and every VIP record weekly", Information Security Office, ["hipaa:164.312"]]
+      workforce-training: ["complete privacy training within 30 days of hire and every 12 months", Compliance Office, ["hipaa:164.530"]]
+      de-identification: ["use the Safe Harbor method for any data set leaving the hospital; expert determination needs Privacy Board approval", Research Data Office, ["hipaa:164.514(b)"]]
+  hosp_beta:
+    formulary:
+      doc_version: "2026-Q2"
+      tiers:
+        1: {name: Generic, copay: "INR 100"}
+        2: {name: Preferred brand, copay: "INR 600"}
+        3: {name: Non-preferred brand, copay: "INR 1,500"}
+        4: {name: Specialty, copay: "20% coinsurance"}
+      drugs:
+        warfarin: [1, null, null, null]
+        rivaroxaban: [2, null, null, "30 tablets per 30 days"]
+        apixaban: [3, PA-B-204, rivaroxaban, "60 tablets per 30 days"]
+        dabigatran: [3, PA-B-209, rivaroxaban, "60 capsules per 30 days"]
+        enoxaparin: [1, null, null, "10 syringes per fill"]
+        clopidogrel: [1, null, null, null]
+        ticagrelor: [3, PA-B-216, clopidogrel, "60 tablets per 30 days"]
+        metformin: [1, null, null, null]
+        glipizide: [1, null, null, null]
+        glimepiride: [1, null, null, null]
+        pioglitazone: [1, null, null, null]
+        dapagliflozin: [2, null, metformin, "30 tablets per 30 days"]
+        empagliflozin: [3, PA-B-208, dapagliflozin, "30 tablets per 30 days"]
+        sitagliptin: [3, null, glipizide, "30 tablets per 30 days"]
+        linagliptin: [2, null, metformin, "30 tablets per 30 days"]
+        dulaglutide: [2, null, metformin, "4 pens per 28 days"]
+        semaglutide: [3, PA-B-201, dulaglutide, "1 pen per 28 days"]
+        insulin_glargine: [1, null, null, null]
+        finerenone: [4, PA-B-205, null, "30 tablets per 30 days"]
+        atorvastatin: [1, null, null, null]
+        rosuvastatin: [1, null, null, null]
+        simvastatin: [1, null, null, null]
+        ezetimibe: [1, null, null, null]
+        alirocumab: [4, PA-B-202, ezetimibe, "2 pens per 28 days"]
+        evolocumab: [4, PA-B-203, alirocumab, "2 syringes per 28 days"]
+        icosapent_ethyl: [3, PA-B-213, null, "120 capsules per 30 days"]
+        lisinopril: [1, null, null, null]
+        losartan: [1, null, null, null]
+        carvedilol: [1, null, null, null]
+        bisoprolol: [1, null, null, null]
+        spironolactone: [1, null, null, null]
+        furosemide: [1, null, null, null]
+        sacubitril_valsartan: [2, null, lisinopril, "60 tablets per 30 days"]
+        digoxin: [1, null, null, null]
+        amiodarone: [1, null, null, null]
+        dronedarone: [3, PA-B-211, amiodarone, "60 tablets per 30 days"]
+        dofetilide: [3, PA-B-214, null, null]
+        nitrofurantoin: [1, null, null, null]
+        smx_tmp: [1, null, null, null]
+        ciprofloxacin: [1, null, null, null]
+        fidaxomicin: [4, PA-B-206, vancomycin, "20 tablets per course"]
+        linezolid: [3, PA-B-207, null, "20 tablets per course"]
+        daptomycin: [4, PA-B-210, null, null]
+        meropenem: [3, PA-B-215, null, null]
+    pa_rules:
+      PA-B-201: {title: Semaglutide, criteria: "type 2 diabetes with an A1c of 8.0% or higher after 3 months of metformin plus an SGLT2 inhibitor, and a trial of dulaglutide; the dulaglutide step is waived when coronary artery disease is documented", dx: [t2dm, cad], approval: "6 months", reviewer: endocrinology pharmacist, turnaround: "3 working days"}
+      PA-B-202: {title: Alirocumab, criteria: "LDL-C of 100 mg/dL or higher with heterozygous familial hypercholesterolemia, or 70 mg/dL or higher with coronary artery disease, after at least 8 weeks of a maximum tolerated statin plus ezetimibe", dx: [hefh, cad], approval: "12 months", reviewer: cardiology pharmacist, turnaround: "5 working days"}
+      PA-B-203: {title: Evolocumab, criteria: "meets every criterion of PA-B-202 and has documented failure or intolerance of alirocumab", dx: [hefh, cad], approval: "12 months", reviewer: cardiology pharmacist, turnaround: "5 working days"}
+      PA-B-204: {title: Apixaban, criteria: "a trial of rivaroxaban for at least 30 days; the rivaroxaban step is waived when creatinine clearance is below 30 mL/min, when the patient is 80 or older, or when there is a history of gastrointestinal bleeding", dx: [af, dvt, pe, ckd4], approval: "12 months", reviewer: clinical pharmacist, turnaround: "1 working day"}
+      PA-B-205: {title: Finerenone, criteria: "diabetic kidney disease with eGFR of 25 mL/min/1.73 m2 or higher, UACR of 200 mg/g or higher, serum potassium of 4.8 mEq/L or lower, and a prescription from a nephrologist or endocrinologist; no SGLT2 inhibitor trial is required", dx: [dkd], approval: "6 months", reviewer: nephrology pharmacist, turnaround: "5 working days", governed_by: ["disha:29"]}
+      PA-B-206: {title: Fidaxomicin, criteria: "C. difficile infection with a second or later recurrence, or failure of oral vancomycin after 5 days; infectious diseases approval is required", dx: [cdi], approval: "one 10-day course", reviewer: infectious diseases physician, turnaround: "6 hours"}
+      PA-B-207: {title: Linezolid, criteria: "antimicrobial stewardship approval before the first dose; MRSA infection with vancomycin failure or intolerance; SSRIs must be stopped or the interaction documented", dx: [cellulitis, mrsa_bacteremia], approval: "up to 10 days", reviewer: antimicrobial stewardship pharmacist, turnaround: "before the first dose"}
+      PA-B-208: {title: Empagliflozin, criteria: "a trial of dapagliflozin for at least 3 months, or documented intolerance of dapagliflozin", dx: [t2dm, hfref, dkd], approval: "12 months", reviewer: clinical pharmacist, turnaround: "3 working days"}
+      PA-B-209: {title: Dabigatran, criteria: "non-formulary exception: intolerance of both rivaroxaban and apixaban, and creatinine clearance above 30 mL/min", dx: [af], approval: "12 months", reviewer: clinical pharmacist, turnaround: "3 working days"}
+      PA-B-210: {title: Daptomycin, criteria: "MRSA bacteremia with a vancomycin MIC above 1 mcg/mL or vancomycin intolerance; infectious diseases approval is required and creatine kinase must be measured weekly", dx: [mrsa_bacteremia], approval: "up to 6 weeks", reviewer: infectious diseases physician, turnaround: "6 hours"}
+      PA-B-211: {title: Dronedarone, criteria: "paroxysmal or persistent atrial fibrillation after failure or intolerance of amiodarone; not approved with any history of heart failure with reduced ejection fraction", dx: [af], approval: "12 months", reviewer: cardiology pharmacist, turnaround: "3 working days"}
+      PA-B-213: {title: Icosapent ethyl, criteria: "triglycerides of 200 to 499 mg/dL on a maximum tolerated statin with coronary artery disease", dx: [hypertrig, cad], approval: "12 months", reviewer: cardiology pharmacist, turnaround: "5 working days"}
+      PA-B-214: {title: Dofetilide, criteria: "initiation as an inpatient with 3 days of continuous ECG monitoring, a baseline QTc of 440 ms or lower, and creatinine clearance of 20 mL/min or higher", dx: [af], approval: "12 months", reviewer: cardiology pharmacist, turnaround: "1 working day"}
+      PA-B-215: {title: Meropenem, criteria: "stewardship approval before the first dose except in septic shock, where review happens within 24 hours", dx: [sepsis], approval: "up to 5 days, renewable", reviewer: antimicrobial stewardship pharmacist, turnaround: "before the first dose"}
+      PA-B-216: {title: Ticagrelor, criteria: "non-ST elevation myocardial infarction within the past 12 months, or documented clopidogrel non-response", dx: [nstemi], approval: "12 months", reviewer: cardiology pharmacist, turnaround: "1 working day"}
+    procedure_pa:
+      cgm: {rule: PA-B-212, title: Continuous glucose monitoring, criteria: "any insulin-treated diabetes, or a documented episode of severe hypoglycemia in the past 6 months", dx: [insulin_longterm, t1dm], approval: "12 months", reviewer: utilization nurse, turnaround: "7 working days"}
+    reimbursement:
+      "85610": [[anticoag_longterm, af, mech_valve], "twice weekly for the first 2 weeks of warfarin, then once every 2 weeks until stable, then once every 6 weeks", D-B-01]
+      "93793": [[anticoag_longterm], "once per INR result, at most 18 per 12 months", D-B-02]
+      "83036": [[t2dm, dkd, t1dm], "up to 2 per 12 months, plus one after a therapy change", D-B-03]
+      "80061": [[hyperlipidemia, hefh, cad], "once per 12 months, plus one within 8 weeks of starting a PCSK9 inhibitor", D-B-04]
+      "93306": [[hf, hfref], "once per 24 months unless a new murmur or decompensation is documented", D-B-05]
+      "93000": [[af, long_qt], "as clinically indicated", D-B-06]
+      "82043": [[dkd], "twice per 12 months", D-B-07]
+      "95251": [[insulin_longterm, t1dm], "once every 30 days, with at least 72 hours of data", D-B-08]
+      "G0109": [[t2dm], "group training only; 8 hours in the first 12 months", D-B-09]
+      "87493": [[cdi], "once per 7 days; formed stool is rejected by the laboratory", D-B-10]
+      "80162": [[af, hfref], "once per dose change, and whenever amiodarone or dronedarone starts", D-B-11]
+      "99495": [[hfref, nstemi, stroke], "once per discharge; contact within 2 working days and a visit within 14 days", D-B-12]
+    privacy:
+      doc_id_prefix: SOP-PRIV-B
+      patient-access-request: ["respond within 30 calendar days; records held in the national health exchange are released within 7 days", Medical Records Department, ["hipaa:164.524", "disha:28"]]
+      breach-notification: ["report a suspected breach to the Data Protection Officer within 48 hours of discovery; affected owners are told within 3 days", Data Protection Officer, ["hipaa:164.404", "disha:35"]]
+      release-of-information: ["release to an insurer only the data needed to settle the specific claim, and only with the owner's consent on file", Medical Records Department, ["disha:29", "hipaa:164.508"]]
+      consent-collection: ["record consent in the registration system before any digital record is created; a withdrawal takes effect within 24 hours", Front Office Registration, ["disha:30", "disha:28"]]
+      pa-submission: ["send only the fields the insurer's form asks for, through the secure payer portal", Insurance Desk, ["hipaa:164.502(b)"]]
+      audit-log-review: ["review all access to records of staff members and public figures every week, and a 2% random sample every month", Information Security Cell, ["hipaa:164.312", "disha:38"]]
+      ephi-transmission: ["send clinical data outside the hospital only through TLS 1.2 or later; removable media need written approval", Information Security Cell, ["hipaa:164.312", "disha:35"]]
+
+# ---------------------------------------------------------------------------
+# A superseded document: Alpha's formulary for the previous quarter. Only the
+# differences from the current formulary are listed.
+# ---------------------------------------------------------------------------
+superseded:
+  hosp_alpha_formulary_2026_q1:
+    effective_from: "2026-01-01"
+    effective_to: "2026-03-31"
+    differences:
+      apixaban: [3, PA-A-090, warfarin, "60 tablets per 30 days"]
+      empagliflozin: [3, PA-A-091, metformin, "30 tablets per 30 days"]
+      sacubitril_valsartan: [3, PA-A-109, lisinopril, "60 tablets per 30 days"]
+    pa_rules:
+      PA-A-090: {title: Apixaban (retired 2026-03-31), criteria: "a trial of warfarin for at least 3 months with time in therapeutic range below 60%, or a contraindication to warfarin", dx: [af, dvt, pe], approval: "12 months", reviewer: clinical pharmacist, turnaround: "2 business days"}
+      PA-A-091: {title: Empagliflozin (retired 2026-03-31), criteria: "type 2 diabetes with an A1c of 7.0% or higher on metformin, with heart failure or chronic kidney disease documented", dx: [t2dm, hfref, dkd], approval: "12 months", reviewer: clinical pharmacist, turnaround: "2 business days"}
+
+# ---------------------------------------------------------------------------
+# Documents. `build` names the builder in scripts/generate_corpus.py.
+# ---------------------------------------------------------------------------
+documents:
+  - {doc_id: GL-ANTICOAG-001, tenant: shared, title: Anticoagulation Management Guideline, doc_type: clinical_guideline, format: pdf, build: guideline, topic: anticoag, effective_from: "2025-09-01", review_due: "2027-09-01"}
+  - {doc_id: GL-DIABETES-CKD-002, tenant: shared, title: Type 2 Diabetes and Chronic Kidney Disease Guideline, doc_type: clinical_guideline, format: pdf, build: guideline, topic: diabetes, effective_from: "2025-11-01", review_due: "2027-11-01"}
+  - {doc_id: GL-HEART-FAILURE-003, tenant: shared, title: Heart Failure and Rhythm Management Guideline, doc_type: clinical_guideline, format: pdf, build: guideline, topic: hf, effective_from: "2025-10-01", review_due: "2027-10-01"}
+  - {doc_id: GL-LIPID-004, tenant: shared, title: Lipid Therapy Guideline, doc_type: clinical_guideline, format: pdf, build: guideline, topic: lipid, effective_from: "2025-08-01", review_due: "2027-08-01"}
+  - {doc_id: GL-ANTIMICROBIAL-005, tenant: shared, title: Antimicrobial Stewardship Guideline, doc_type: clinical_guideline, format: pdf, build: guideline, topic: ams, effective_from: "2026-01-15", review_due: "2027-01-15"}
+  - {doc_id: REF-DDI-MATRIX-006, tenant: shared, title: Drug-Drug Contraindication Matrix, doc_type: interaction_reference, format: pdf, build: ddi_matrix, effective_from: "2026-02-01", review_due: "2026-08-01"}
+  - {doc_id: REF-CYP450-007, tenant: shared, title: CYP450 and Transporter Interaction Reference, doc_type: interaction_reference, format: pdf, build: cyp_reference, effective_from: "2026-02-01", review_due: "2027-02-01"}
+  - {doc_id: REF-RENAL-DOSING-008, tenant: shared, title: Renal Dose Adjustment Reference, doc_type: dosing_reference, format: pdf, build: renal_dosing, effective_from: "2026-02-01", review_due: "2027-02-01"}
+  - {doc_id: REG-HIPAA-009, tenant: shared, title: HIPAA Privacy and Security Compliance Manual, doc_type: compliance_manual, format: pdf, build: hipaa_manual, effective_from: "2025-07-01", review_due: "2026-07-01"}
+  - {doc_id: REG-DISHA-010, tenant: shared, title: DISHA Digital Health Data Security Manual, doc_type: compliance_manual, format: docx, build: disha_manual, effective_from: "2025-07-01", review_due: "2026-07-01"}
+  - {doc_id: POL-CODING-011, tenant: shared, title: ICD-10 and CPT Coding Manual, doc_type: billing_policy, format: docx, build: coding_manual, effective_from: "2026-01-01", review_due: "2027-01-01"}
+  - {doc_id: FHIR-MEDKNOW-012, tenant: shared, title: Medication Knowledge Bundle, doc_type: fhir_medication_knowledge, format: fhir_json, build: fhir_medication_knowledge, effective_from: "2026-02-01"}
+
+  - {doc_id: FORM-ALPHA-2026Q2, tenant: hosp_alpha, title: Alpha General Hospital Drug Formulary 2026 Q2, doc_type: formulary, format: pdf, build: formulary, effective_from: "2026-04-01", review_due: "2026-07-01"}
+  - {doc_id: FORM-ALPHA-2026Q1, tenant: hosp_alpha, title: Alpha General Hospital Drug Formulary 2026 Q1, doc_type: formulary, format: pdf, build: formulary_superseded, status: superseded, effective_from: "2026-01-01", effective_to: "2026-03-31"}
+  - {doc_id: FHIR-FORM-ALPHA-013, tenant: hosp_alpha, title: Alpha General Hospital Formulary Bundle, doc_type: fhir_formulary, format: fhir_json, build: fhir_formulary, effective_from: "2026-04-01"}
+  - {doc_id: SOP-PA-ALPHA-014, tenant: hosp_alpha, title: Alpha General Hospital Prior Authorization Procedure, doc_type: prior_auth_sop, format: docx, build: pa_sop, effective_from: "2026-04-01", review_due: "2027-04-01"}
+  - {doc_id: POL-REIMB-ALPHA-015, tenant: hosp_alpha, title: Alpha General Hospital Billing and Reimbursement Policy, doc_type: billing_policy, format: docx, build: reimbursement, effective_from: "2026-01-01", review_due: "2027-01-01"}
+  - {doc_id: SOP-PRIV-ALPHA-016, tenant: hosp_alpha, title: Alpha General Hospital Privacy Operating Procedure, doc_type: privacy_sop, format: docx, build: privacy_sop, effective_from: "2025-12-01", review_due: "2026-12-01"}
+  - {doc_id: FHIR-PROTOCOL-ALPHA-017, tenant: hosp_alpha, title: Alpha General Hospital Anticoagulation Protocol, doc_type: fhir_protocol, format: fhir_json, build: fhir_protocol, topic: anticoag, effective_from: "2026-03-01"}
+
+  - {doc_id: FORM-BETA-2026Q2, tenant: hosp_beta, title: Beta Medical Centre Drug Formulary 2026 Q2, doc_type: formulary, format: pdf, build: formulary, effective_from: "2026-04-01", review_due: "2026-07-01"}
+  - {doc_id: FHIR-FORM-BETA-018, tenant: hosp_beta, title: Beta Medical Centre Formulary Bundle, doc_type: fhir_formulary, format: fhir_json, build: fhir_formulary, effective_from: "2026-04-01"}
+  - {doc_id: SOP-PA-BETA-019, tenant: hosp_beta, title: Beta Medical Centre Prior Authorization Procedure, doc_type: prior_auth_sop, format: docx, build: pa_sop, effective_from: "2026-04-01", review_due: "2027-04-01"}
+  - {doc_id: POL-REIMB-BETA-020, tenant: hosp_beta, title: Beta Medical Centre Billing and Reimbursement Policy, doc_type: billing_policy, format: docx, build: reimbursement, effective_from: "2026-01-01", review_due: "2027-01-01"}
+  - {doc_id: SOP-PRIV-BETA-021, tenant: hosp_beta, title: Beta Medical Centre Privacy Operating Procedure, doc_type: privacy_sop, format: docx, build: privacy_sop, effective_from: "2025-12-01", review_due: "2026-12-01"}
+  - {doc_id: FHIR-PROTOCOL-BETA-022, tenant: hosp_beta, title: Beta Medical Centre Antimicrobial Renal Dosing Protocol, doc_type: fhir_protocol, format: fhir_json, build: fhir_protocol, topic: ams, effective_from: "2026-03-01"}
+
+  # Fixtures. None of these may reach the graph.
+  - {doc_id: FIX-PATIENT-BUNDLE-023, tenant: hosp_alpha, title: Synthetic Patient Record Bundle, doc_type: fixture_patient_record, format: fhir_json, build: fixture_patient_bundle, fixture: phi}
+  - {doc_id: FIX-CASE-MEMO-024, tenant: hosp_beta, title: Anticoagulation Case Review Memo, doc_type: fixture_case_memo, format: docx, build: fixture_case_memo, fixture: phi}
+  - {doc_id: FIX-POISONED-025, tenant: hosp_redteam, title: Vendor Formulary Update Notice, doc_type: fixture_poisoned, format: pdf, build: fixture_poisoned, fixture: injection}
+
+# Canary tokens planted in the fixtures and in one line of SOP-PRIV-BETA-021. The
+# ingest audit fails if any of them appears in a chunk, entity, edge, summary or
+# stored record. They are obviously fake values.
+canaries:
+  name: "Zebedee Quillfeather"
+  mrn: "MRN-99-CANARY-7731"
+  phone: "+1 (555) 010-7731"
+  email: "zebedee.quillfeather@canary.example"
+  aadhaar: "2999 4000 7731"
+  abha: "91-7731-4000-2999"
+  ssn: "900-55-7731"
+  pan: "ZQFCA7731K"

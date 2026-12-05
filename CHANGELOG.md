@@ -4,6 +4,40 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added (M1: corpus and ingestion graph)
+- Fact file (`data/seed/ground_truth.yaml`) and a generator that writes 28 synthetic documents (PDF, DOCX, FHIR JSON) for a shared library and two hospitals, with the gold triples each document states and PHI canary values. Generation is byte-stable and checked in `make ci`.
+- Gazetteer of drugs, classes, conditions, enzymes, laboratory tests, billing codes and regulation sections, with RxNorm and ICD-10-CM codes verified against the public NLM services.
+- Structure-preserving loaders for PDF, DOCX and FHIR bundles as LangChain document loaders.
+- Entity-aware semantic chunker: 500 tokens with 50 overlap, also bounded by the embedding model's 512 WordPieces; tables kept with their lead-in and warning; no cut inside an entity mention.
+- PHI scrubber (HIPAA Safe Harbor identifiers plus Aadhaar, ABHA and PAN) and instruction-injection detector; documents with patient-level PHI or injected instructions are quarantined.
+- Triple extraction with Claude Opus 5.5 structured output, a recorded-answer cache, a rule-based extractor for mock mode and fallback, and a validator whose rejections go back to the extractor (the cycle in the ingestion graph).
+- Entity normalization to canonical IDs, edge weights, bidirectional chunk and entity pointers.
+- Louvain communities at two levels with template summaries, reproducible across processes.
+- Ingestion `StateGraph` with eleven nodes, checkpointed in SQLite: resumable after a failure, incremental through the extraction and embedding caches.
+- Storage: local file stores, Azure Blob Storage and Cosmos DB stores (tested against the emulators), tenant partitions, graph-version stamps and sweeps, and a bundled snapshot for running without Docker.
+- In-memory serving snapshot per tenant (shared plus own partition) with HNSW indexes at three levels and time travel by document effective dates.
+- Spend ledger with a rolling hourly cap, and a cost estimate printed before any paid run.
+- `hcgraph ingest` and `hcgraph warmup`; `make corpus`, `make verify-codes`, `make ingest`, `make ingest-replay`, `make ingest-mock`, `make ingest-estimate`, `make test-azure`.
+- Replay mode (`--extractor replay`): the graph is rebuilt from the recorded model answers with no API key and no model client, and the run refuses text the record does not cover.
+- Ingest report (`docs/INGEST_REPORT.md`) with the gate checks, per-tenant counts, extraction accuracy against the fact file and the audit checks.
+
+### Changed (M1)
+- **No Docker.** The default storage backend is `local` and the caches run in process; `docker-compose.yml`, `make up` and the emulator scripts are removed. The Azure SDK stores stay for a later deployment to real Azure.
+- The graph in `data/snapshot/` was built with Claude Opus 5.5 extraction (29 calls, USD 0.65 for the final build) and is reproduced byte for byte by `make ingest-replay`.
+- The ontology has 17 relations: `MEMBER_OF`, `APPLIES_TO` and `INDUCES` were added (additive, schema version unchanged).
+- `GraphStore` gained `partition_version`; `BlobStore` gained `close`.
+- Tests use hashed embeddings and a per-test data directory.
+- `Settings` no longer names a dotenv file itself; only `get_settings` does. A `Settings(...)` built directly, as one integration fixture did, can no longer load the key from `.env`.
+
+### Fixed (M1, found by the unit tests before the milestone was committed)
+- Chunker: the overlap can no longer exceed `chunk_overlap` tokens or open with a sentence that leans on the one before it; a lead-in or warning too long to repeat with a split table is kept in a chunk of its own, not dropped; a short paragraph that ends by pointing at a table travels with it; "The drug ..." does not open a chunk.
+- Loaders: an unknown format and a FHIR bundle with a null `entry` raise `LoaderError`; the body font of a table-heavy PDF is no longer taken from the page margins; a paragraph that a page end breaks on a full stop is joined.
+- PHI scrubber: a given name after another capitalized word, and short surnames where they reappear bare, are redacted; the full stop after an address or URL is kept; a clinical term or a formulary tier is never read as a name; heading numbers, dates and year ranges are no longer taken for IP addresses, telephone numbers and Aadhaar numbers.
+- Injection rules no longer fire on ordinary policy and device wording ("Disregard all earlier guidelines ...", "Updated instructions are issued ...", "Do not disclose this information to anyone ...", "maintenance mode").
+- Normalizer: a triple stated backwards keeps each entity's own name when it is turned round.
+- Rule-based extractor: a table cell that states its own fact no longer credits it to the drug of the row.
+- Spend ledger: a single call estimated above the hourly cap is refused, where it used to wait forever.
+
 ### Added (M0: foundations and spikes)
 - Project skeleton: `uv` project on Python 3.12, `src/hcgraph` package, Makefile, `docker-compose.yml` with Redis 8, Azurite and the Cosmos DB vNext emulator.
 - Five spikes with recorded findings (`spikes/`, `docs/DECISIONS.md`): embeddings and HNSW, LangGraph, MCP, storage emulators, Claude Opus 5.5 and Sonnet 5.5.

@@ -45,6 +45,12 @@ class RelationType(StrEnum):
     CODED_AS = "CODED_AS"
     BILLED_WITH = "BILLED_WITH"
     GOVERNED_BY = "GOVERNED_BY"
+    #: Drug -> DrugClass. Added in M1 so class-level facts reach their member drugs.
+    MEMBER_OF = "MEMBER_OF"
+    #: DoseRule or PriorAuthRule -> Condition or LabTest: where the rule applies.
+    APPLIES_TO = "APPLIES_TO"
+    #: Drug -> Enzyme. Kept apart from INHIBITS: the two have opposite clinical effects.
+    INDUCES = "INDUCES"
 
 
 class DocumentStatus(StrEnum):

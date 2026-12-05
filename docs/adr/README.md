@@ -10,3 +10,5 @@ One short file per decision that would be expensive to reverse. Format: context,
 | [0004](0004-mcp-tenant-from-context.md) | MCP servers run in-process, and the tenant never is a tool argument |
 | [0005](0005-version-everything.md) | Everything that can change an answer carries a version |
 | [0006](0006-latency-budget.md) | A deadline with an extractive fallback and cache backfill |
+| [0007](0007-tenant-partitions-and-shared-library.md) | One partition per tenant; the shared library is one more partition, merged on the server |
+| [0008](0008-recorded-extraction-answers.md) | The model's extraction answers are recorded and committed |

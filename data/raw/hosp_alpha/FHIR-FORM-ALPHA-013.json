@@ -1,0 +1,3225 @@
+{
+  "resourceType": "Bundle",
+  "id": "FHIR-FORM-ALPHA-013",
+  "type": "collection",
+  "meta": {
+    "tag": [
+      {
+        "system": "urn:hcgraph:corpus",
+        "code": "synthetic",
+        "display": "SYNTHETIC DOCUMENT. Written for a software demonstration. It is not clinical, legal or billing guidance and must not be used for patient care."
+      }
+    ]
+  },
+  "identifier": {
+    "system": "urn:hcgraph:doc-id",
+    "value": "FHIR-FORM-ALPHA-013"
+  },
+  "entry": [
+    {
+      "fullUrl": "urn:hcgraph:InsurancePlan/formulary-hosp-alpha",
+      "resource": {
+        "resourceType": "InsurancePlan",
+        "id": "formulary-hosp-alpha",
+        "status": "active",
+        "name": "Alpha General Hospital Formulary Bundle",
+        "period": {
+          "start": "2026-04-01"
+        },
+        "plan": [
+          {
+            "type": {
+              "text": "Tier 1"
+            },
+            "identifier": [
+              {
+                "value": "Tier 1"
+              }
+            ],
+            "generalCost": [
+              {
+                "comment": "Preferred generic; patient cost share USD 5"
+              }
+            ]
+          },
+          {
+            "type": {
+              "text": "Tier 2"
+            },
+            "identifier": [
+              {
+                "value": "Tier 2"
+              }
+            ],
+            "generalCost": [
+              {
+                "comment": "Preferred brand; patient cost share USD 30"
+              }
+            ]
+          },
+          {
+            "type": {
+              "text": "Tier 3"
+            },
+            "identifier": [
+              {
+                "value": "Tier 3"
+              }
+            ],
+            "generalCost": [
+              {
+                "comment": "Non-preferred brand; patient cost share USD 60"
+              }
+            ]
+          },
+          {
+            "type": {
+              "text": "Tier 4"
+            },
+            "identifier": [
+              {
+                "value": "Tier 4"
+              }
+            ],
+            "generalCost": [
+              {
+                "comment": "Specialty; patient cost share 25% coinsurance"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-warfarin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-warfarin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "11289",
+              "display": "warfarin"
+            }
+          ],
+          "text": "warfarin"
+        },
+        "synonym": [
+          "Coumadin",
+          "Jantoven"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-warfarin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-warfarin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-warfarin",
+          "display": "warfarin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-apixaban",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-apixaban",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1364430",
+              "display": "apixaban"
+            }
+          ],
+          "text": "apixaban"
+        },
+        "synonym": [
+          "Eliquis"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-apixaban",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-apixaban",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-apixaban",
+          "display": "apixaban"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 2"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "60 tablets per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-rivaroxaban",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-rivaroxaban",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1114195",
+              "display": "rivaroxaban"
+            }
+          ],
+          "text": "rivaroxaban"
+        },
+        "synonym": [
+          "Xarelto"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-rivaroxaban",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-rivaroxaban",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-rivaroxaban",
+          "display": "rivaroxaban"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-104"
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1364430",
+                  "display": "apixaban"
+                }
+              ],
+              "text": "apixaban"
+            }
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "30 tablets per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-dabigatran",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-dabigatran",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1546356",
+              "display": "dabigatran"
+            }
+          ],
+          "text": "dabigatran"
+        },
+        "synonym": [
+          "Pradaxa"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-dabigatran",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-dabigatran",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-dabigatran",
+          "display": "dabigatran"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-105"
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1364430",
+                  "display": "apixaban"
+                }
+              ],
+              "text": "apixaban"
+            }
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "60 capsules per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-enoxaparin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-enoxaparin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "67108",
+              "display": "enoxaparin"
+            }
+          ],
+          "text": "enoxaparin"
+        },
+        "synonym": [
+          "Lovenox"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-enoxaparin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-enoxaparin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-enoxaparin",
+          "display": "enoxaparin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 2"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "14 syringes per fill"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-clopidogrel",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-clopidogrel",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "32968",
+              "display": "clopidogrel"
+            }
+          ],
+          "text": "clopidogrel"
+        },
+        "synonym": [
+          "Plavix"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-clopidogrel",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-clopidogrel",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-clopidogrel",
+          "display": "clopidogrel"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-ticagrelor",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-ticagrelor",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1116632",
+              "display": "ticagrelor"
+            }
+          ],
+          "text": "ticagrelor"
+        },
+        "synonym": [
+          "Brilinta"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-ticagrelor",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-ticagrelor",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-ticagrelor",
+          "display": "ticagrelor"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 2"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "60 tablets per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-metformin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-metformin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "6809",
+              "display": "metformin"
+            }
+          ],
+          "text": "metformin"
+        },
+        "synonym": [
+          "Glucophage"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-metformin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-metformin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-metformin",
+          "display": "metformin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-glipizide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-glipizide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "4821",
+              "display": "glipizide"
+            }
+          ],
+          "text": "glipizide"
+        },
+        "synonym": [
+          "Glucotrol"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-glipizide",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-glipizide",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-glipizide",
+          "display": "glipizide"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-glimepiride",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-glimepiride",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "25789",
+              "display": "glimepiride"
+            }
+          ],
+          "text": "glimepiride"
+        },
+        "synonym": [
+          "Amaryl"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-glimepiride",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-glimepiride",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-glimepiride",
+          "display": "glimepiride"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-pioglitazone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-pioglitazone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "33738",
+              "display": "pioglitazone"
+            }
+          ],
+          "text": "pioglitazone"
+        },
+        "synonym": [
+          "Actos"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-pioglitazone",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-pioglitazone",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-pioglitazone",
+          "display": "pioglitazone"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-empagliflozin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-empagliflozin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1545653",
+              "display": "empagliflozin"
+            }
+          ],
+          "text": "empagliflozin"
+        },
+        "synonym": [
+          "Jardiance"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-empagliflozin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-empagliflozin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-empagliflozin",
+          "display": "empagliflozin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 2"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "6809",
+                  "display": "metformin"
+                }
+              ],
+              "text": "metformin"
+            }
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "30 tablets per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-dapagliflozin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-dapagliflozin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1488564",
+              "display": "dapagliflozin"
+            }
+          ],
+          "text": "dapagliflozin"
+        },
+        "synonym": [
+          "Farxiga"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-dapagliflozin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-dapagliflozin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-dapagliflozin",
+          "display": "dapagliflozin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1545653",
+                  "display": "empagliflozin"
+                }
+              ],
+              "text": "empagliflozin"
+            }
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "30 tablets per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-sitagliptin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-sitagliptin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "593411",
+              "display": "sitagliptin"
+            }
+          ],
+          "text": "sitagliptin"
+        },
+        "synonym": [
+          "Januvia"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-sitagliptin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-sitagliptin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-sitagliptin",
+          "display": "sitagliptin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 2"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "6809",
+                  "display": "metformin"
+                }
+              ],
+              "text": "metformin"
+            }
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "30 tablets per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-semaglutide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-semaglutide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1991302",
+              "display": "semaglutide"
+            }
+          ],
+          "text": "semaglutide"
+        },
+        "synonym": [
+          "Ozempic",
+          "Rybelsus"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-semaglutide",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-semaglutide",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-semaglutide",
+          "display": "semaglutide"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-101"
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "6809",
+                  "display": "metformin"
+                }
+              ],
+              "text": "metformin"
+            }
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "1 pen per 28 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-dulaglutide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-dulaglutide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1551291",
+              "display": "dulaglutide"
+            }
+          ],
+          "text": "dulaglutide"
+        },
+        "synonym": [
+          "Trulicity"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-dulaglutide",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-dulaglutide",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-dulaglutide",
+          "display": "dulaglutide"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-101"
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "6809",
+                  "display": "metformin"
+                }
+              ],
+              "text": "metformin"
+            }
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "4 pens per 28 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-insulin-glargine",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-insulin-glargine",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "274783",
+              "display": "insulin glargine"
+            }
+          ],
+          "text": "insulin glargine"
+        },
+        "synonym": [
+          "Lantus",
+          "Basaglar"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-insulin-glargine",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-insulin-glargine",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-insulin-glargine",
+          "display": "insulin glargine"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 2"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-finerenone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-finerenone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "2562811",
+              "display": "finerenone"
+            }
+          ],
+          "text": "finerenone"
+        },
+        "synonym": [
+          "Kerendia"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-finerenone",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-finerenone",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-finerenone",
+          "display": "finerenone"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 4"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-103"
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1545653",
+                  "display": "empagliflozin"
+                }
+              ],
+              "text": "empagliflozin"
+            }
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "30 tablets per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-atorvastatin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-atorvastatin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "83367",
+              "display": "atorvastatin"
+            }
+          ],
+          "text": "atorvastatin"
+        },
+        "synonym": [
+          "Lipitor"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-atorvastatin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-atorvastatin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-atorvastatin",
+          "display": "atorvastatin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-rosuvastatin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-rosuvastatin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "301542",
+              "display": "rosuvastatin"
+            }
+          ],
+          "text": "rosuvastatin"
+        },
+        "synonym": [
+          "Crestor"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-rosuvastatin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-rosuvastatin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-rosuvastatin",
+          "display": "rosuvastatin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-simvastatin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-simvastatin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "36567",
+              "display": "simvastatin"
+            }
+          ],
+          "text": "simvastatin"
+        },
+        "synonym": [
+          "Zocor"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-simvastatin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-simvastatin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-simvastatin",
+          "display": "simvastatin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-pravastatin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-pravastatin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "42463",
+              "display": "pravastatin"
+            }
+          ],
+          "text": "pravastatin"
+        },
+        "synonym": [
+          "Pravachol"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-pravastatin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-pravastatin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-pravastatin",
+          "display": "pravastatin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-ezetimibe",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-ezetimibe",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "341248",
+              "display": "ezetimibe"
+            }
+          ],
+          "text": "ezetimibe"
+        },
+        "synonym": [
+          "Zetia"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-ezetimibe",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-ezetimibe",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-ezetimibe",
+          "display": "ezetimibe"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-evolocumab",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-evolocumab",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1665684",
+              "display": "evolocumab"
+            }
+          ],
+          "text": "evolocumab"
+        },
+        "synonym": [
+          "Repatha"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-evolocumab",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-evolocumab",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-evolocumab",
+          "display": "evolocumab"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 4"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-102"
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "341248",
+                  "display": "ezetimibe"
+                }
+              ],
+              "text": "ezetimibe"
+            }
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "2 syringes per 28 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-alirocumab",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-alirocumab",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1659152",
+              "display": "alirocumab"
+            }
+          ],
+          "text": "alirocumab"
+        },
+        "synonym": [
+          "Praluent"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-alirocumab",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-alirocumab",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-alirocumab",
+          "display": "alirocumab"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 4"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-116"
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1665684",
+                  "display": "evolocumab"
+                }
+              ],
+              "text": "evolocumab"
+            }
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "2 pens per 28 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-bempedoic-acid",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-bempedoic-acid",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "2282403",
+              "display": "bempedoic acid"
+            }
+          ],
+          "text": "bempedoic acid"
+        },
+        "synonym": [
+          "Nexletol"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-bempedoic-acid",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-bempedoic-acid",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-bempedoic-acid",
+          "display": "bempedoic acid"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-112"
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "341248",
+                  "display": "ezetimibe"
+                }
+              ],
+              "text": "ezetimibe"
+            }
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "30 tablets per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-icosapent-ethyl",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-icosapent-ethyl",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1304974",
+              "display": "icosapent ethyl"
+            }
+          ],
+          "text": "icosapent ethyl"
+        },
+        "synonym": [
+          "Vascepa"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-icosapent-ethyl",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-icosapent-ethyl",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-icosapent-ethyl",
+          "display": "icosapent ethyl"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-111"
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "120 capsules per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-lisinopril",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-lisinopril",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "29046",
+              "display": "lisinopril"
+            }
+          ],
+          "text": "lisinopril"
+        },
+        "synonym": [
+          "Zestril",
+          "Prinivil"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-lisinopril",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-lisinopril",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-lisinopril",
+          "display": "lisinopril"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-losartan",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-losartan",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "52175",
+              "display": "losartan"
+            }
+          ],
+          "text": "losartan"
+        },
+        "synonym": [
+          "Cozaar"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-losartan",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-losartan",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-losartan",
+          "display": "losartan"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-carvedilol",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-carvedilol",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "20352",
+              "display": "carvedilol"
+            }
+          ],
+          "text": "carvedilol"
+        },
+        "synonym": [
+          "Coreg"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-carvedilol",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-carvedilol",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-carvedilol",
+          "display": "carvedilol"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-metoprolol",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-metoprolol",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "6918",
+              "display": "metoprolol"
+            }
+          ],
+          "text": "metoprolol"
+        },
+        "synonym": [
+          "Lopressor",
+          "Toprol-XL"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-metoprolol",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-metoprolol",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-metoprolol",
+          "display": "metoprolol"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-spironolactone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-spironolactone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "9997",
+              "display": "spironolactone"
+            }
+          ],
+          "text": "spironolactone"
+        },
+        "synonym": [
+          "Aldactone"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-spironolactone",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-spironolactone",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-spironolactone",
+          "display": "spironolactone"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-eplerenone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-eplerenone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "298869",
+              "display": "eplerenone"
+            }
+          ],
+          "text": "eplerenone"
+        },
+        "synonym": [
+          "Inspra"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-eplerenone",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-eplerenone",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-eplerenone",
+          "display": "eplerenone"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 2"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "urn:hcgraph:step-therapy-after",
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "9997",
+                  "display": "spironolactone"
+                }
+              ],
+              "text": "spironolactone"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-furosemide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-furosemide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "4603",
+              "display": "furosemide"
+            }
+          ],
+          "text": "furosemide"
+        },
+        "synonym": [
+          "Lasix"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-furosemide",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-furosemide",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-furosemide",
+          "display": "furosemide"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-sacubitril-valsartan",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-sacubitril-valsartan",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1656339",
+              "display": "sacubitril/valsartan"
+            }
+          ],
+          "text": "sacubitril/valsartan"
+        },
+        "synonym": [
+          "Entresto"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-sacubitril-valsartan",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-sacubitril-valsartan",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-sacubitril-valsartan",
+          "display": "sacubitril/valsartan"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 2"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-109"
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "60 tablets per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-ivabradine",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-ivabradine",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1649480",
+              "display": "ivabradine"
+            }
+          ],
+          "text": "ivabradine"
+        },
+        "synonym": [
+          "Corlanor"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-ivabradine",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-ivabradine",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-ivabradine",
+          "display": "ivabradine"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-113"
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "60 tablets per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-digoxin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-digoxin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "3407",
+              "display": "digoxin"
+            }
+          ],
+          "text": "digoxin"
+        },
+        "synonym": [
+          "Lanoxin"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-digoxin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-digoxin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-digoxin",
+          "display": "digoxin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-amiodarone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-amiodarone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "703",
+              "display": "amiodarone"
+            }
+          ],
+          "text": "amiodarone"
+        },
+        "synonym": [
+          "Pacerone",
+          "Cordarone"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-amiodarone",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-amiodarone",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-amiodarone",
+          "display": "amiodarone"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-dronedarone",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-dronedarone",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "233698",
+              "display": "dronedarone"
+            }
+          ],
+          "text": "dronedarone"
+        },
+        "synonym": [
+          "Multaq"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-dronedarone",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-dronedarone",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-dronedarone",
+          "display": "dronedarone"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-110"
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "60 tablets per 30 days"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-dofetilide",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-dofetilide",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "49247",
+              "display": "dofetilide"
+            }
+          ],
+          "text": "dofetilide"
+        },
+        "synonym": [
+          "Tikosyn"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-dofetilide",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-dofetilide",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-dofetilide",
+          "display": "dofetilide"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-115"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-nitrofurantoin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-nitrofurantoin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "7454",
+              "display": "nitrofurantoin"
+            }
+          ],
+          "text": "nitrofurantoin"
+        },
+        "synonym": [
+          "Macrobid"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-nitrofurantoin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-nitrofurantoin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-nitrofurantoin",
+          "display": "nitrofurantoin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-smx-tmp",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-smx-tmp",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "10831",
+              "display": "sulfamethoxazole/trimethoprim"
+            }
+          ],
+          "text": "sulfamethoxazole/trimethoprim"
+        },
+        "synonym": [
+          "Bactrim",
+          "Septra"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-smx-tmp",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-smx-tmp",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-smx-tmp",
+          "display": "sulfamethoxazole/trimethoprim"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-levofloxacin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-levofloxacin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "82122",
+              "display": "levofloxacin"
+            }
+          ],
+          "text": "levofloxacin"
+        },
+        "synonym": [
+          "Levaquin"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-levofloxacin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-levofloxacin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-levofloxacin",
+          "display": "levofloxacin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 1"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-fidaxomicin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-fidaxomicin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "1111103",
+              "display": "fidaxomicin"
+            }
+          ],
+          "text": "fidaxomicin"
+        },
+        "synonym": [
+          "Dificid"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-fidaxomicin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-fidaxomicin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-fidaxomicin",
+          "display": "fidaxomicin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 4"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-106"
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "20 tablets per course"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-linezolid",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-linezolid",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "190376",
+              "display": "linezolid"
+            }
+          ],
+          "text": "linezolid"
+        },
+        "synonym": [
+          "Zyvox"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-linezolid",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-linezolid",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-linezolid",
+          "display": "linezolid"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-107"
+          },
+          {
+            "url": "urn:hcgraph:quantity-limit",
+            "valueString": "28 tablets per course"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-daptomycin",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-daptomycin",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "22299",
+              "display": "daptomycin"
+            }
+          ],
+          "text": "daptomycin"
+        },
+        "synonym": [
+          "Cubicin"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-daptomycin",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-daptomycin",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-daptomycin",
+          "display": "daptomycin"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 4"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-108"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationKnowledge/mk-meropenem",
+      "resource": {
+        "resourceType": "MedicationKnowledge",
+        "id": "mk-meropenem",
+        "status": "active",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "29561",
+              "display": "meropenem"
+            }
+          ],
+          "text": "meropenem"
+        },
+        "synonym": [
+          "Merrem"
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Basic/formulary-item-meropenem",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "formulary-item-meropenem",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/davinci-drug-formulary/CodeSystem/usdf-InsuranceItemTypeCS",
+              "code": "formulary-item"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "MedicationKnowledge/mk-meropenem",
+          "display": "meropenem"
+        },
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-DrugTierID-extension",
+            "valueCodeableConcept": {
+              "text": "Tier 3"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-PriorAuthorization-extension",
+            "valueBoolean": true
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-StepTherapyLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "http://hl7.org/fhir/us/davinci-drug-formulary/StructureDefinition/usdf-QuantityLimit-extension",
+            "valueBoolean": false
+          },
+          {
+            "url": "urn:hcgraph:prior-auth-rule",
+            "valueString": "PA-A-117"
+          }
+        ]
+      }
+    }
+  ]
+}

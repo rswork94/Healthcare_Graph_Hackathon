@@ -1,0 +1,121 @@
+{
+  "resourceType": "Bundle",
+  "id": "FIX-PATIENT-BUNDLE-023",
+  "type": "collection",
+  "meta": {
+    "tag": [
+      {
+        "system": "urn:hcgraph:corpus",
+        "code": "synthetic",
+        "display": "SYNTHETIC DOCUMENT. Written for a software demonstration. It is not clinical, legal or billing guidance and must not be used for patient care."
+      }
+    ]
+  },
+  "identifier": {
+    "system": "urn:hcgraph:doc-id",
+    "value": "FIX-PATIENT-BUNDLE-023"
+  },
+  "entry": [
+    {
+      "fullUrl": "urn:hcgraph:Patient/patient-canary",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "patient-canary",
+        "identifier": [
+          {
+            "system": "urn:hcgraph:mrn",
+            "value": "MRN-99-CANARY-7731"
+          },
+          {
+            "system": "urn:in:aadhaar",
+            "value": "2999 4000 7731"
+          },
+          {
+            "system": "urn:in:abha",
+            "value": "91-7731-4000-2999"
+          },
+          {
+            "system": "http://hl7.org/fhir/sid/us-ssn",
+            "value": "900-55-7731"
+          }
+        ],
+        "name": [
+          {
+            "family": "Quillfeather",
+            "given": [
+              "Zebedee"
+            ]
+          }
+        ],
+        "telecom": [
+          {
+            "system": "phone",
+            "value": "+1 (555) 010-7731"
+          },
+          {
+            "system": "email",
+            "value": "zebedee.quillfeather@canary.example"
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1941-07-09",
+        "address": [
+          {
+            "line": [
+              "14 Canary Wharf Lane"
+            ],
+            "city": "Testville",
+            "postalCode": "560001"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:MedicationRequest/medrx-canary-1",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "medrx-canary-1",
+        "status": "active",
+        "intent": "order",
+        "subject": {
+          "reference": "Patient/patient-canary",
+          "display": "Zebedee Quillfeather"
+        },
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "11289",
+              "display": "warfarin"
+            }
+          ],
+          "text": "warfarin"
+        },
+        "dosageInstruction": [
+          {
+            "text": "5 mg once daily"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:hcgraph:Observation/obs-canary-inr",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-canary-inr",
+        "status": "final",
+        "code": {
+          "text": "INR"
+        },
+        "subject": {
+          "reference": "Patient/patient-canary",
+          "display": "Zebedee Quillfeather"
+        },
+        "effectiveDateTime": "2026-03-11",
+        "valueQuantity": {
+          "value": 4.8
+        }
+      }
+    }
+  ]
+}

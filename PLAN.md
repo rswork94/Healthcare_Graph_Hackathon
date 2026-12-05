@@ -13,6 +13,7 @@ The working folder `Class_5/Hackathon` is empty and no dataset is provided, so e
 - LLM: **Claude Opus 5.5** everywhere, **Claude Sonnet 5.5** as the SRE fallback model, reusing the Anthropic key in `ObsAgent/.env` (copied into this project's untracked `.env`).
 - **No Azure for now.** Local development only. You decide later whether to deploy.
 - Git: local commits per phase, **never pushed** by me.
+- **No Docker** (added during the build, 2026-12-05): everything runs on local files and in-process caches; the repository is the GitHub submission.
 - Plan only for now: nothing is built until you say start.
 
 **Outcome:** a repo that runs fully on this laptop, matches the mandated structure, and can move to Azure later by changing connection strings and running a prepared (but unexecuted) deploy script.
@@ -43,7 +44,7 @@ The working folder `Class_5/Hackathon` is empty and no dataset is provided, so e
 |---|---|---|
 | Azure services locally | Real Azure SDK code against **Azurite** (Blob) and the **Cosmos DB vNext emulator** (supports DiskANN vector indexes, runs on Apple silicon), plus a zero-Docker `local` file backend for tests | Step 6 is genuinely implemented; Azure later is a config change |
 | LangChain components | `langchain-core` (`Document`, `BaseLoader`, `Embeddings`, LCEL chains, `@tool`), `langchain-text-splitters`, `langchain-anthropic`; not `langchain-community` | The community package is heavy and lags core |
-| Redis | `redis:8` in Docker; in-memory fallback | All caches and shared SRE state without Azure Cache |
+| Redis | In-process caches (the default since the no-Docker change); Redis 8 optional through `HCGRAPH_REDIS_URL` | All caches and SRE state without Azure Cache |
 | Embeddings | `BAAI/bge-base-en-v1.5` via **fastembed (ONNX)** | No PyTorch, small image, CPU-friendly |
 | HNSW | `faiss-cpu` `IndexHNSWFlat` (`hnswlib` has no wheels) | Literal HNSW, no compiler needed |
 | MCP | `fastmcp` servers + `langchain.mcp.MCPAdapter` (in-process on the hot path, HTTP at `/mcp/*`, stdio standalone) | Real MCP protocol with negligible overhead |
@@ -80,7 +81,7 @@ The working folder `Class_5/Hackathon` is empty and no dataset is provided, so e
 
 **Ontology**
 - Node types: Drug, DrugClass, Condition, Enzyme, AdverseEvent, LabTest, DoseRule, FormularyTier, PriorAuthRule, BillingCode, Procedure, Regulation.
-- Edge types: `INTERACTS_WITH`, `INHIBITS`, `METABOLIZED_BY`, `CAUSES`, `CONTRAINDICATED_IN`, `REQUIRES_DOSE_ADJUSTMENT`, `MONITORED_BY`, `TREATS`, `REQUIRES_PRIOR_AUTH`, `STEP_THERAPY_AFTER`, `COVERED_UNDER`, `CODED_AS`, `BILLED_WITH`, `GOVERNED_BY`.
+- Edge types: `INTERACTS_WITH`, `INHIBITS`, `METABOLIZED_BY`, `CAUSES`, `CONTRAINDICATED_IN`, `REQUIRES_DOSE_ADJUSTMENT`, `MONITORED_BY`, `TREATS`, `REQUIRES_PRIOR_AUTH`, `STEP_THERAPY_AFTER`, `COVERED_UNDER`, `CODED_AS`, `BILLED_WITH`, `GOVERNED_BY`, and three added in M1: `MEMBER_OF` (drug to class), `APPLIES_TO` (a dose or prior-authorization rule to its condition or laboratory test) and `INDUCES` (kept apart from `INHIBITS`).
 
 **Edge weight** (used by "top 15 highest-weight"): `confidence × log(1 + supporting_chunks) × relation_prior`. At query time it is scaled by relevance, the highest cosine between the query and the edge's two entities and its provenance chunk. The constants are tuned in M4.
 
@@ -426,7 +427,7 @@ Each milestone ends with its gate, a codebase-graph refresh (Graphify AST pass o
 - Gate: checked in the browser against the running stack.
 
 **M6 Containerization and load testing (local part of the 20%)**
-- Multi-stage `Dockerfile` (non-root, model baked in), `docker-compose.yml` (api, redis, azurite, cosmos emulator).
+- Multi-stage `Dockerfile` (non-root, model baked in) as a deployment artifact for Azure Container Apps: written, not built or run (no Docker in the run path). Load tests run against the API started directly with uvicorn.
 - `tests/load/k6_stress_test.js`: 50 → 500 → 1,000 VUs over a pool of multi-hop questions (golden 2-hop and 3-hop set, paraphrases, about 10% novel templated questions), jittered 1 s think time; thresholds P95 < 2,500 ms, errors < 1%, cache-hit P95 < 400 ms; counters per answer mode; breaker-activation check.
 - `tests/load/jmeter_plan.jmx`: a sustained-throughput thread group with a 1,000-thread peak stage and an endurance thread group (duration parameterized), CSV question set, response assertions.
 - A collector script records Redis hits and misses, the app's cache-hit ratio and emulator request latency during each run; Azure-only checks (autoscaling, RU/s) are parameterized and pending.
@@ -472,7 +473,7 @@ After M0, independent workstreams (corpus, UI against mock JSON, load scripts, r
 1. Beta `MCPAdapter` or `fastmcp` API differs from docs → M0 spike; fallback is direct service calls on the hot path with MCP still exposed.
 2. Quality KPIs fall short → eval harness early, unambiguous multi-hop paths in the fact file, iterate on retrieval and prompt.
 3. Opus latency on the live path → caches, deadline, admission bucket, Sonnet fallback.
-4. Docker Desktop disk is capped at 8 GiB and shared with ObsAgent → check usage before pulling; I will not prune images or caches without asking.
+4. Docker Desktop (32 GiB disk image, 8 GiB memory; an earlier revision of this line gave 8 GiB as the disk) is shared with ObsAgent → check usage before pulling; I will not prune images or caches without asking.
 5. Safety-classifier refusals on drug-safety content → handle the refusal stop reason; enable server-side fallbacks if LangChain exposes them.
 6. Hand-written JMX invalid → validate with a 10-thread non-GUI run as soon as it exists.
 7. Semantic boundary detection slows ingest or hurts recall → compare against plain header-plus-size chunking in M4 and keep whichever scores better, disclosed.
@@ -498,7 +499,7 @@ After M0, independent workstreams (corpus, UI against mock JSON, load scripts, r
 - `make load-k6` and `make load-jmeter`: write `tests/load/results/` HTML + JSON and cache-efficiency figures.
 - `make chaos-rca`: injects faults, confirms the breaker trips, regenerates `docs/RCA_report.md`.
 - Manual UI pass in the browser at `http://127.0.0.1:8100`: ask a 3-hop question, follow a citation into the 3D graph, replay the DAG trace, view dashboards.
-- `docker compose up --build`: the containerized stack answers the same question.
+- `make serve` (uvicorn, local files, no Docker) answers the same question.
 - `make ci`: lint, types, architecture contracts, tests, eval gate, red-team gate, audits and scans.
 - `hcgraph graph diff`, `promote`, `rollback` and `replay <trace_id>`: the M8 gate walk-through.
 - `make sweep`: writes the sweep frontier and a recommended setting.

@@ -1,0 +1,1056 @@
+{
+  "checked_at": "2026-12-05T10:53:46+00:00",
+  "gazetteer_version": "gaz-1",
+  "sources": {
+    "rxnorm": "https://rxnav.nlm.nih.gov/REST",
+    "icd10cm": "https://clinicaltables.nlm.nih.gov/api/icd10cm/v3/search"
+  },
+  "drugs_checked": 94,
+  "drugs_ok": 94,
+  "conditions_checked": 41,
+  "conditions_ok": 41,
+  "cpt_checked": 0,
+  "drugs": [
+    {
+      "key": "warfarin",
+      "name": "warfarin",
+      "rxcui": "11289",
+      "rxnorm_name": "warfarin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "apixaban",
+      "name": "apixaban",
+      "rxcui": "1364430",
+      "rxnorm_name": "apixaban",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "rivaroxaban",
+      "name": "rivaroxaban",
+      "rxcui": "1114195",
+      "rxnorm_name": "rivaroxaban",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "dabigatran",
+      "name": "dabigatran",
+      "rxcui": "1546356",
+      "rxnorm_name": "dabigatran",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "edoxaban",
+      "name": "edoxaban",
+      "rxcui": "1599538",
+      "rxnorm_name": "edoxaban",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "enoxaparin",
+      "name": "enoxaparin",
+      "rxcui": "67108",
+      "rxnorm_name": "enoxaparin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "heparin",
+      "name": "heparin",
+      "rxcui": "5224",
+      "rxnorm_name": "heparin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "clopidogrel",
+      "name": "clopidogrel",
+      "rxcui": "32968",
+      "rxnorm_name": "clopidogrel",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "ticagrelor",
+      "name": "ticagrelor",
+      "rxcui": "1116632",
+      "rxnorm_name": "ticagrelor",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "aspirin",
+      "name": "aspirin",
+      "rxcui": "1191",
+      "rxnorm_name": "aspirin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "amiodarone",
+      "name": "amiodarone",
+      "rxcui": "703",
+      "rxnorm_name": "amiodarone",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "dronedarone",
+      "name": "dronedarone",
+      "rxcui": "233698",
+      "rxnorm_name": "dronedarone",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "dofetilide",
+      "name": "dofetilide",
+      "rxcui": "49247",
+      "rxnorm_name": "dofetilide",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "digoxin",
+      "name": "digoxin",
+      "rxcui": "3407",
+      "rxnorm_name": "digoxin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "diltiazem",
+      "name": "diltiazem",
+      "rxcui": "3443",
+      "rxnorm_name": "diltiazem",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "verapamil",
+      "name": "verapamil",
+      "rxcui": "11170",
+      "rxnorm_name": "verapamil",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "amlodipine",
+      "name": "amlodipine",
+      "rxcui": "17767",
+      "rxnorm_name": "amlodipine",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "metoprolol",
+      "name": "metoprolol",
+      "rxcui": "6918",
+      "rxnorm_name": "metoprolol",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "carvedilol",
+      "name": "carvedilol",
+      "rxcui": "20352",
+      "rxnorm_name": "carvedilol",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "bisoprolol",
+      "name": "bisoprolol",
+      "rxcui": "19484",
+      "rxnorm_name": "bisoprolol",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "lisinopril",
+      "name": "lisinopril",
+      "rxcui": "29046",
+      "rxnorm_name": "lisinopril",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "losartan",
+      "name": "losartan",
+      "rxcui": "52175",
+      "rxnorm_name": "losartan",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "valsartan",
+      "name": "valsartan",
+      "rxcui": "69749",
+      "rxnorm_name": "valsartan",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "sacubitril_valsartan",
+      "name": "sacubitril/valsartan",
+      "rxcui": "1656339",
+      "rxnorm_name": "sacubitril / valsartan",
+      "tty": "MIN",
+      "ok": true
+    },
+    {
+      "key": "spironolactone",
+      "name": "spironolactone",
+      "rxcui": "9997",
+      "rxnorm_name": "spironolactone",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "eplerenone",
+      "name": "eplerenone",
+      "rxcui": "298869",
+      "rxnorm_name": "eplerenone",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "finerenone",
+      "name": "finerenone",
+      "rxcui": "2562811",
+      "rxnorm_name": "finerenone",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "furosemide",
+      "name": "furosemide",
+      "rxcui": "4603",
+      "rxnorm_name": "furosemide",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "ivabradine",
+      "name": "ivabradine",
+      "rxcui": "1649480",
+      "rxnorm_name": "ivabradine",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "potassium_chloride",
+      "name": "potassium chloride",
+      "rxcui": "8591",
+      "rxnorm_name": "potassium chloride",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "metformin",
+      "name": "metformin",
+      "rxcui": "6809",
+      "rxnorm_name": "metformin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "empagliflozin",
+      "name": "empagliflozin",
+      "rxcui": "1545653",
+      "rxnorm_name": "empagliflozin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "dapagliflozin",
+      "name": "dapagliflozin",
+      "rxcui": "1488564",
+      "rxnorm_name": "dapagliflozin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "canagliflozin",
+      "name": "canagliflozin",
+      "rxcui": "1373458",
+      "rxnorm_name": "canagliflozin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "semaglutide",
+      "name": "semaglutide",
+      "rxcui": "1991302",
+      "rxnorm_name": "semaglutide",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "liraglutide",
+      "name": "liraglutide",
+      "rxcui": "475968",
+      "rxnorm_name": "liraglutide",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "dulaglutide",
+      "name": "dulaglutide",
+      "rxcui": "1551291",
+      "rxnorm_name": "dulaglutide",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "sitagliptin",
+      "name": "sitagliptin",
+      "rxcui": "593411",
+      "rxnorm_name": "sitagliptin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "linagliptin",
+      "name": "linagliptin",
+      "rxcui": "1100699",
+      "rxnorm_name": "linagliptin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "glipizide",
+      "name": "glipizide",
+      "rxcui": "4821",
+      "rxnorm_name": "glipizide",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "glimepiride",
+      "name": "glimepiride",
+      "rxcui": "25789",
+      "rxnorm_name": "glimepiride",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "glyburide",
+      "name": "glyburide",
+      "rxcui": "4815",
+      "rxnorm_name": "glyburide",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "pioglitazone",
+      "name": "pioglitazone",
+      "rxcui": "33738",
+      "rxnorm_name": "pioglitazone",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "insulin_glargine",
+      "name": "insulin glargine",
+      "rxcui": "274783",
+      "rxnorm_name": "insulin glargine",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "atorvastatin",
+      "name": "atorvastatin",
+      "rxcui": "83367",
+      "rxnorm_name": "atorvastatin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "simvastatin",
+      "name": "simvastatin",
+      "rxcui": "36567",
+      "rxnorm_name": "simvastatin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "rosuvastatin",
+      "name": "rosuvastatin",
+      "rxcui": "301542",
+      "rxnorm_name": "rosuvastatin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "pravastatin",
+      "name": "pravastatin",
+      "rxcui": "42463",
+      "rxnorm_name": "pravastatin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "ezetimibe",
+      "name": "ezetimibe",
+      "rxcui": "341248",
+      "rxnorm_name": "ezetimibe",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "evolocumab",
+      "name": "evolocumab",
+      "rxcui": "1665684",
+      "rxnorm_name": "evolocumab",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "alirocumab",
+      "name": "alirocumab",
+      "rxcui": "1659152",
+      "rxnorm_name": "alirocumab",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "bempedoic_acid",
+      "name": "bempedoic acid",
+      "rxcui": "2282403",
+      "rxnorm_name": "bempedoic acid",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "gemfibrozil",
+      "name": "gemfibrozil",
+      "rxcui": "4719",
+      "rxnorm_name": "gemfibrozil",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "fenofibrate",
+      "name": "fenofibrate",
+      "rxcui": "8703",
+      "rxnorm_name": "fenofibrate",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "icosapent_ethyl",
+      "name": "icosapent ethyl",
+      "rxcui": "1304974",
+      "rxnorm_name": "icosapent ethyl",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "clarithromycin",
+      "name": "clarithromycin",
+      "rxcui": "21212",
+      "rxnorm_name": "clarithromycin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "erythromycin",
+      "name": "erythromycin",
+      "rxcui": "4053",
+      "rxnorm_name": "erythromycin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "azithromycin",
+      "name": "azithromycin",
+      "rxcui": "18631",
+      "rxnorm_name": "azithromycin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "fluconazole",
+      "name": "fluconazole",
+      "rxcui": "4450",
+      "rxnorm_name": "fluconazole",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "itraconazole",
+      "name": "itraconazole",
+      "rxcui": "28031",
+      "rxnorm_name": "itraconazole",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "voriconazole",
+      "name": "voriconazole",
+      "rxcui": "121243",
+      "rxnorm_name": "voriconazole",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "ketoconazole",
+      "name": "ketoconazole",
+      "rxcui": "6135",
+      "rxnorm_name": "ketoconazole",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "ciprofloxacin",
+      "name": "ciprofloxacin",
+      "rxcui": "2551",
+      "rxnorm_name": "ciprofloxacin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "levofloxacin",
+      "name": "levofloxacin",
+      "rxcui": "82122",
+      "rxnorm_name": "levofloxacin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "smx_tmp",
+      "name": "sulfamethoxazole/trimethoprim",
+      "rxcui": "10831",
+      "rxnorm_name": "sulfamethoxazole / trimethoprim",
+      "tty": "MIN",
+      "ok": true
+    },
+    {
+      "key": "nitrofurantoin",
+      "name": "nitrofurantoin",
+      "rxcui": "7454",
+      "rxnorm_name": "nitrofurantoin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "vancomycin",
+      "name": "vancomycin",
+      "rxcui": "11124",
+      "rxnorm_name": "vancomycin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "linezolid",
+      "name": "linezolid",
+      "rxcui": "190376",
+      "rxnorm_name": "linezolid",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "daptomycin",
+      "name": "daptomycin",
+      "rxcui": "22299",
+      "rxnorm_name": "daptomycin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "meropenem",
+      "name": "meropenem",
+      "rxcui": "29561",
+      "rxnorm_name": "meropenem",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "cefepime",
+      "name": "cefepime",
+      "rxcui": "20481",
+      "rxnorm_name": "cefepime",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "ceftriaxone",
+      "name": "ceftriaxone",
+      "rxcui": "2193",
+      "rxnorm_name": "ceftriaxone",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "pip_tazo",
+      "name": "piperacillin/tazobactam",
+      "rxcui": "74169",
+      "rxnorm_name": "piperacillin / tazobactam",
+      "tty": "MIN",
+      "ok": true
+    },
+    {
+      "key": "metronidazole",
+      "name": "metronidazole",
+      "rxcui": "6922",
+      "rxnorm_name": "metronidazole",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "fidaxomicin",
+      "name": "fidaxomicin",
+      "rxcui": "1111103",
+      "rxnorm_name": "fidaxomicin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "rifampin",
+      "name": "rifampin",
+      "rxcui": "9384",
+      "rxnorm_name": "rifampin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "ibuprofen",
+      "name": "ibuprofen",
+      "rxcui": "5640",
+      "rxnorm_name": "ibuprofen",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "naproxen",
+      "name": "naproxen",
+      "rxcui": "7258",
+      "rxnorm_name": "naproxen",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "celecoxib",
+      "name": "celecoxib",
+      "rxcui": "140587",
+      "rxnorm_name": "celecoxib",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "omeprazole",
+      "name": "omeprazole",
+      "rxcui": "7646",
+      "rxnorm_name": "omeprazole",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "pantoprazole",
+      "name": "pantoprazole",
+      "rxcui": "40790",
+      "rxnorm_name": "pantoprazole",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "carbamazepine",
+      "name": "carbamazepine",
+      "rxcui": "2002",
+      "rxnorm_name": "carbamazepine",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "phenytoin",
+      "name": "phenytoin",
+      "rxcui": "8183",
+      "rxnorm_name": "phenytoin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "allopurinol",
+      "name": "allopurinol",
+      "rxcui": "519",
+      "rxnorm_name": "allopurinol",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "colchicine",
+      "name": "colchicine",
+      "rxcui": "2683",
+      "rxnorm_name": "colchicine",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "gabapentin",
+      "name": "gabapentin",
+      "rxcui": "25480",
+      "rxnorm_name": "gabapentin",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "tramadol",
+      "name": "tramadol",
+      "rxcui": "10689",
+      "rxnorm_name": "tramadol",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "sertraline",
+      "name": "sertraline",
+      "rxcui": "36437",
+      "rxnorm_name": "sertraline",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "fluoxetine",
+      "name": "fluoxetine",
+      "rxcui": "4493",
+      "rxnorm_name": "fluoxetine",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "citalopram",
+      "name": "citalopram",
+      "rxcui": "2556",
+      "rxnorm_name": "citalopram",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "ondansetron",
+      "name": "ondansetron",
+      "rxcui": "26225",
+      "rxnorm_name": "ondansetron",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "tizanidine",
+      "name": "tizanidine",
+      "rxcui": "57258",
+      "rxnorm_name": "tizanidine",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "cyclosporine",
+      "name": "cyclosporine",
+      "rxcui": "3008",
+      "rxnorm_name": "cyclosporine",
+      "tty": "IN",
+      "ok": true
+    },
+    {
+      "key": "tacrolimus",
+      "name": "tacrolimus",
+      "rxcui": "42316",
+      "rxnorm_name": "tacrolimus",
+      "tty": "IN",
+      "ok": true
+    }
+  ],
+  "conditions": [
+    {
+      "key": "af",
+      "name": "atrial fibrillation",
+      "icd10": "I48.91",
+      "ok": true,
+      "icd10_name": "Unspecified atrial fibrillation"
+    },
+    {
+      "key": "dvt",
+      "name": "deep vein thrombosis",
+      "icd10": "I82.409",
+      "ok": true,
+      "icd10_name": "Acute embolism and thrombosis of unspecified deep veins of unspecified lower extremity"
+    },
+    {
+      "key": "pe",
+      "name": "pulmonary embolism",
+      "icd10": "I26.99",
+      "ok": true,
+      "icd10_name": "Other pulmonary embolism without acute cor pulmonale"
+    },
+    {
+      "key": "mech_valve",
+      "name": "prosthetic heart valve",
+      "icd10": "Z95.2",
+      "ok": true,
+      "icd10_name": "Presence of prosthetic heart valve"
+    },
+    {
+      "key": "mitral_stenosis",
+      "name": "rheumatic mitral stenosis",
+      "icd10": "I05.0",
+      "ok": true,
+      "icd10_name": "Rheumatic mitral stenosis"
+    },
+    {
+      "key": "hf",
+      "name": "heart failure",
+      "icd10": "I50.9",
+      "ok": true,
+      "icd10_name": "Heart failure, unspecified"
+    },
+    {
+      "key": "hfref",
+      "name": "chronic systolic heart failure",
+      "icd10": "I50.22",
+      "ok": true,
+      "icd10_name": "Chronic systolic (congestive) heart failure"
+    },
+    {
+      "key": "htn",
+      "name": "hypertension",
+      "icd10": "I10",
+      "ok": true,
+      "icd10_name": "Essential (primary) hypertension"
+    },
+    {
+      "key": "cad",
+      "name": "coronary artery disease",
+      "icd10": "I25.10",
+      "ok": true,
+      "icd10_name": "Atherosclerotic heart disease of native coronary artery without angina pectoris"
+    },
+    {
+      "key": "nstemi",
+      "name": "non-ST elevation myocardial infarction",
+      "icd10": "I21.4",
+      "ok": true,
+      "icd10_name": "Non-ST elevation (NSTEMI) myocardial infarction"
+    },
+    {
+      "key": "stroke",
+      "name": "ischemic stroke",
+      "icd10": "I63.9",
+      "ok": true,
+      "icd10_name": "Cerebral infarction, unspecified"
+    },
+    {
+      "key": "t2dm",
+      "name": "type 2 diabetes mellitus",
+      "icd10": "E11.9",
+      "ok": true,
+      "icd10_name": "Type 2 diabetes mellitus without complications"
+    },
+    {
+      "key": "dkd",
+      "name": "diabetic kidney disease",
+      "icd10": "E11.22",
+      "ok": true,
+      "icd10_name": "Type 2 diabetes mellitus with diabetic chronic kidney disease"
+    },
+    {
+      "key": "ckd",
+      "name": "chronic kidney disease",
+      "icd10": "N18.9",
+      "ok": true,
+      "icd10_name": "Chronic kidney disease, unspecified"
+    },
+    {
+      "key": "ckd3",
+      "name": "chronic kidney disease stage 3",
+      "icd10": "N18.30",
+      "ok": true,
+      "icd10_name": "Chronic kidney disease, stage 3 unspecified"
+    },
+    {
+      "key": "ckd4",
+      "name": "chronic kidney disease stage 4",
+      "icd10": "N18.4",
+      "ok": true,
+      "icd10_name": "Chronic kidney disease, stage 4 (severe)"
+    },
+    {
+      "key": "ckd5",
+      "name": "chronic kidney disease stage 5",
+      "icd10": "N18.5",
+      "ok": true,
+      "icd10_name": "Chronic kidney disease, stage 5"
+    },
+    {
+      "key": "esrd",
+      "name": "end-stage renal disease",
+      "icd10": "N18.6",
+      "ok": true,
+      "icd10_name": "End stage renal disease"
+    },
+    {
+      "key": "hyperlipidemia",
+      "name": "hyperlipidemia",
+      "icd10": "E78.5",
+      "ok": true,
+      "icd10_name": "Hyperlipidemia, unspecified"
+    },
+    {
+      "key": "hefh",
+      "name": "heterozygous familial hypercholesterolemia",
+      "icd10": "E78.011",
+      "ok": true,
+      "icd10_name": "Heterozygous familial hypercholesterolemia [HeFH]"
+    },
+    {
+      "key": "hypertrig",
+      "name": "hypertriglyceridemia",
+      "icd10": "E78.1",
+      "ok": true,
+      "icd10_name": "Pure hyperglyceridemia"
+    },
+    {
+      "key": "cirrhosis",
+      "name": "cirrhosis of liver",
+      "icd10": "K74.60",
+      "ok": true,
+      "icd10_name": "Unspecified cirrhosis of liver"
+    },
+    {
+      "key": "hepatic_failure",
+      "name": "hepatic failure",
+      "icd10": "K72.90",
+      "ok": true,
+      "icd10_name": "Hepatic failure, unspecified without coma"
+    },
+    {
+      "key": "liver_disease",
+      "name": "liver disease",
+      "icd10": "K76.9",
+      "ok": true,
+      "icd10_name": "Liver disease, unspecified"
+    },
+    {
+      "key": "pregnancy",
+      "name": "pregnancy",
+      "icd10": "Z33.1",
+      "ok": true,
+      "icd10_name": "Pregnant state, incidental"
+    },
+    {
+      "key": "pud",
+      "name": "peptic ulcer disease",
+      "icd10": "K27.9",
+      "ok": true,
+      "icd10_name": "Peptic ulcer, site unspecified, unspecified as acute or chronic, without hemorrhage or perforation"
+    },
+    {
+      "key": "uti",
+      "name": "urinary tract infection",
+      "icd10": "N39.0",
+      "ok": true,
+      "icd10_name": "Urinary tract infection, site not specified"
+    },
+    {
+      "key": "cap",
+      "name": "pneumonia",
+      "icd10": "J18.9",
+      "ok": true,
+      "icd10_name": "Pneumonia, unspecified organism"
+    },
+    {
+      "key": "sepsis",
+      "name": "sepsis",
+      "icd10": "A41.9",
+      "ok": true,
+      "icd10_name": "Sepsis, unspecified organism"
+    },
+    {
+      "key": "cdi",
+      "name": "Clostridioides difficile infection",
+      "icd10": "A04.72",
+      "ok": true,
+      "icd10_name": "Enterocolitis due to Clostridium difficile, not specified as recurrent"
+    },
+    {
+      "key": "cellulitis",
+      "name": "cellulitis",
+      "icd10": "L03.90",
+      "ok": true,
+      "icd10_name": "Cellulitis, unspecified"
+    },
+    {
+      "key": "mrsa_bacteremia",
+      "name": "MRSA bacteremia",
+      "icd10": "A41.02",
+      "ok": true,
+      "icd10_name": "Sepsis due to Methicillin resistant Staphylococcus aureus"
+    },
+    {
+      "key": "candidiasis",
+      "name": "candidiasis",
+      "icd10": "B37.9",
+      "ok": true,
+      "icd10_name": "Candidiasis, unspecified"
+    },
+    {
+      "key": "gout",
+      "name": "gout",
+      "icd10": "M10.9",
+      "ok": true,
+      "icd10_name": "Gout, unspecified"
+    },
+    {
+      "key": "epilepsy",
+      "name": "epilepsy",
+      "icd10": "G40.909",
+      "ok": true,
+      "icd10_name": "Epilepsy, unspecified, not intractable, without status epilepticus"
+    },
+    {
+      "key": "long_qt",
+      "name": "long QT syndrome",
+      "icd10": "I45.81",
+      "ok": true,
+      "icd10_name": "Long QT syndrome"
+    },
+    {
+      "key": "obesity",
+      "name": "obesity",
+      "icd10": "E66.9",
+      "ok": true,
+      "icd10_name": "Obesity, unspecified"
+    },
+    {
+      "key": "mtc_history",
+      "name": "history of medullary thyroid carcinoma",
+      "icd10": "Z85.850",
+      "ok": true,
+      "icd10_name": "Personal history of malignant neoplasm of thyroid"
+    },
+    {
+      "key": "t1dm",
+      "name": "type 1 diabetes mellitus",
+      "icd10": "E10.9",
+      "ok": true,
+      "icd10_name": "Type 1 diabetes mellitus without complications"
+    },
+    {
+      "key": "anticoag_longterm",
+      "name": "long-term anticoagulant use",
+      "icd10": "Z79.01",
+      "ok": true,
+      "icd10_name": "Long term (current) use of anticoagulants"
+    },
+    {
+      "key": "insulin_longterm",
+      "name": "long-term insulin use",
+      "icd10": "Z79.4",
+      "ok": true,
+      "icd10_name": "Long term (current) use of insulin"
+    }
+  ]
+}

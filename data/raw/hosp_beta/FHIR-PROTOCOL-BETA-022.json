@@ -1,0 +1,62 @@
+{
+  "resourceType": "Bundle",
+  "id": "FHIR-PROTOCOL-BETA-022",
+  "type": "collection",
+  "meta": {
+    "tag": [
+      {
+        "system": "urn:hcgraph:corpus",
+        "code": "synthetic",
+        "display": "SYNTHETIC DOCUMENT. Written for a software demonstration. It is not clinical, legal or billing guidance and must not be used for patient care."
+      }
+    ]
+  },
+  "identifier": {
+    "system": "urn:hcgraph:doc-id",
+    "value": "FHIR-PROTOCOL-BETA-022"
+  },
+  "entry": [
+    {
+      "fullUrl": "urn:hcgraph:PlanDefinition/fhir-protocol-beta-022",
+      "resource": {
+        "resourceType": "PlanDefinition",
+        "id": "fhir-protocol-beta-022",
+        "status": "active",
+        "title": "Beta Medical Centre Antimicrobial Renal Dosing Protocol",
+        "type": {
+          "text": "clinical protocol"
+        },
+        "date": "2026-03-01",
+        "publisher": "Beta Medical Centre (synthetic)",
+        "description": "SYNTHETIC DOCUMENT. Written for a software demonstration. It is not clinical, legal or billing guidance and must not be used for patient care.",
+        "action": [
+          {
+            "id": "action-1",
+            "title": "Automatic renal dose adjustment by pharmacists",
+            "description": "Pharmacists adjust the following without a new prescriber order. Levofloxacin requires dose adjustment under rule RD-15, meropenem under rule RD-17, cefepime under rule RD-18, piperacillin/tazobactam under rule RD-19 and vancomycin under rule RD-21. The pharmacist documents the creatinine clearance used."
+          },
+          {
+            "id": "action-2",
+            "title": "Vancomycin monitoring",
+            "description": "Vancomycin is monitored with a vancomycin level and with serum creatinine. Two levels are drawn in the first 48 hours, and serum creatinine is measured daily for the first 3 days."
+          },
+          {
+            "id": "action-3",
+            "title": "Vancomycin with piperacillin/tazobactam",
+            "description": "Vancomycin interacts with piperacillin/tazobactam: the combination raises the risk of acute kidney injury. At this hospital the combination is limited to 48 hours, after which the stewardship pharmacist changes piperacillin/tazobactam to cefepime unless cultures require it."
+          },
+          {
+            "id": "action-4",
+            "title": "Restricted antimicrobials",
+            "description": "Linezolid requires prior authorization under rule PA-B-207, daptomycin requires prior authorization under rule PA-B-210 and meropenem requires prior authorization under rule PA-B-215. The pharmacy does not release the first dose of linezolid until approval is recorded."
+          },
+          {
+            "id": "action-5",
+            "title": "Billing drug levels",
+            "description": "A vancomycin level is coded as 80202."
+          }
+        ]
+      }
+    }
+  ]
+}

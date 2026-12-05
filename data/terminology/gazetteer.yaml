@@ -1,0 +1,350 @@
+# Curated clinical terminology for hcgraph (Step 3: tokenization and canonical IDs).
+#
+# Each concept has one canonical node ID and any number of surface forms. Surface
+# forms are matched case-insensitively and must be unique across the whole file.
+#   Drug        drug:rxnorm:<RxCUI>        (RxNorm ingredient concept)
+#   Condition   cond:icd10:<ICD-10-CM>
+#   BillingCode cpt:<code> | hcpcs:<code>
+#   others      <prefix>:<key>
+#
+# RxCUIs and ICD-10-CM codes are checked against the public RxNav and NLM Clinical
+# Tables services by `make verify-codes` (scripts/verify_terminology.py). CPT code
+# numbers are listed with our own short descriptors; the official CPT descriptors
+# are copyright of the American Medical Association and are not reproduced.
+version: gaz-1
+
+drug_classes:
+  - {key: vka, name: vitamin K antagonists, synonyms: [vitamin K antagonist, VKA]}
+  - {key: doac, name: direct oral anticoagulants, synonyms: [direct oral anticoagulant, DOAC, DOACs, NOAC]}
+  - {key: lmwh, name: low molecular weight heparins, synonyms: [low molecular weight heparin, LMWH]}
+  - {key: p2y12, name: P2Y12 inhibitors, synonyms: [P2Y12 inhibitor]}
+  - {key: nsaid, name: nonsteroidal anti-inflammatory drugs, synonyms: [NSAID, NSAIDs, nonsteroidal anti-inflammatory drug]}
+  - {key: statin, name: statins, synonyms: [statin, HMG-CoA reductase inhibitor, HMG-CoA reductase inhibitors]}
+  - {key: pcsk9, name: PCSK9 inhibitors, synonyms: [PCSK9 inhibitor, PCSK9 monoclonal antibody]}
+  - {key: fibrate, name: fibrates, synonyms: [fibrate, fibric acid derivative]}
+  - {key: sglt2, name: SGLT2 inhibitors, synonyms: [SGLT2 inhibitor, SGLT2i, sodium-glucose cotransporter 2 inhibitor]}
+  - {key: glp1, name: GLP-1 receptor agonists, synonyms: [GLP-1 receptor agonist, GLP-1 RA, GLP-1 agonist]}
+  - {key: dpp4, name: DPP-4 inhibitors, synonyms: [DPP-4 inhibitor, gliptin]}
+  - {key: sulfonylurea, name: sulfonylureas, synonyms: [sulfonylurea]}
+  - {key: acei, name: ACE inhibitors, synonyms: [ACE inhibitor, ACEi, angiotensin-converting enzyme inhibitor]}
+  - {key: arb, name: angiotensin receptor blockers, synonyms: [angiotensin receptor blocker, ARB, ARBs]}
+  - {key: arni, name: angiotensin receptor-neprilysin inhibitors, synonyms: [ARNI, angiotensin receptor-neprilysin inhibitor]}
+  - {key: mra, name: mineralocorticoid receptor antagonists, synonyms: [mineralocorticoid receptor antagonist, MRA, MRAs, aldosterone antagonist]}
+  - {key: beta_blocker, name: beta blockers, synonyms: [beta blocker, beta-blocker, beta-blockers]}
+  - {key: loop_diuretic, name: loop diuretics, synonyms: [loop diuretic]}
+  - {key: ndhp_ccb, name: non-dihydropyridine calcium channel blockers, synonyms: [non-dihydropyridine calcium channel blocker, non-DHP CCB]}
+  - {key: macrolide, name: macrolide antibiotics, synonyms: [macrolide, macrolides, macrolide antibiotic]}
+  - {key: azole, name: azole antifungals, synonyms: [azole antifungal, azole, azoles, triazole antifungal]}
+  - {key: fluoroquinolone, name: fluoroquinolones, synonyms: [fluoroquinolone, quinolone antibiotic]}
+  - {key: carbapenem, name: carbapenems, synonyms: [carbapenem]}
+  - {key: cephalosporin, name: cephalosporins, synonyms: [cephalosporin]}
+  - {key: glycopeptide, name: glycopeptide antibiotics, synonyms: [glycopeptide, glycopeptide antibiotic]}
+  - {key: ppi, name: proton pump inhibitors, synonyms: [proton pump inhibitor, PPI, PPIs]}
+  - {key: ssri, name: selective serotonin reuptake inhibitors, synonyms: [SSRI, SSRIs, selective serotonin reuptake inhibitor]}
+  - {key: calcineurin, name: calcineurin inhibitors, synonyms: [calcineurin inhibitor]}
+
+drugs:
+  # anticoagulants and antiplatelets
+  - {key: warfarin, rxcui: "11289", brands: [Coumadin, Jantoven], class: vka}
+  - {key: apixaban, rxcui: "1364430", brands: [Eliquis], class: doac}
+  - {key: rivaroxaban, rxcui: "1114195", brands: [Xarelto], class: doac}
+  - {key: dabigatran, rxcui: "1546356", brands: [Pradaxa], synonyms: [dabigatran etexilate], class: doac}
+  - {key: edoxaban, rxcui: "1599538", brands: [Savaysa], class: doac}
+  - {key: enoxaparin, rxcui: "67108", brands: [Lovenox], class: lmwh}
+  - {key: heparin, rxcui: "5224", synonyms: [unfractionated heparin, UFH]}
+  - {key: clopidogrel, rxcui: "32968", brands: [Plavix], class: p2y12}
+  - {key: ticagrelor, rxcui: "1116632", brands: [Brilinta], class: p2y12}
+  - {key: aspirin, rxcui: "1191", brands: [Ecotrin], synonyms: [acetylsalicylic acid, ASA]}
+  # cardiovascular
+  - {key: amiodarone, rxcui: "703", brands: [Pacerone, Cordarone]}
+  - {key: dronedarone, rxcui: "233698", brands: [Multaq]}
+  - {key: dofetilide, rxcui: "49247", brands: [Tikosyn]}
+  - {key: digoxin, rxcui: "3407", brands: [Lanoxin]}
+  - {key: diltiazem, rxcui: "3443", brands: [Cardizem], class: ndhp_ccb}
+  - {key: verapamil, rxcui: "11170", brands: [Calan], class: ndhp_ccb}
+  - {key: amlodipine, rxcui: "17767", brands: [Norvasc]}
+  - {key: metoprolol, rxcui: "6918", brands: [Lopressor, Toprol-XL], synonyms: [metoprolol succinate], class: beta_blocker}
+  - {key: carvedilol, rxcui: "20352", brands: [Coreg], class: beta_blocker}
+  - {key: bisoprolol, rxcui: "19484", brands: [Zebeta], class: beta_blocker}
+  - {key: lisinopril, rxcui: "29046", brands: [Zestril, Prinivil], class: acei}
+  - {key: losartan, rxcui: "52175", brands: [Cozaar], class: arb}
+  - {key: valsartan, rxcui: "69749", brands: [Diovan], class: arb}
+  - {key: sacubitril_valsartan, name: sacubitril/valsartan, rxcui: "1656339", brands: [Entresto], synonyms: [sacubitril-valsartan], class: arni}
+  - {key: spironolactone, rxcui: "9997", brands: [Aldactone], class: mra}
+  - {key: eplerenone, rxcui: "298869", brands: [Inspra], class: mra}
+  - {key: finerenone, rxcui: "2562811", brands: [Kerendia], class: mra}
+  - {key: furosemide, rxcui: "4603", brands: [Lasix], class: loop_diuretic}
+  - {key: ivabradine, rxcui: "1649480", brands: [Corlanor]}
+  - {key: potassium_chloride, name: potassium chloride, rxcui: "8591", brands: [Klor-Con], synonyms: [potassium supplement, potassium supplements]}
+  # diabetes
+  - {key: metformin, rxcui: "6809", brands: [Glucophage]}
+  - {key: empagliflozin, rxcui: "1545653", brands: [Jardiance], class: sglt2}
+  - {key: dapagliflozin, rxcui: "1488564", brands: [Farxiga], class: sglt2}
+  - {key: canagliflozin, rxcui: "1373458", brands: [Invokana], class: sglt2}
+  - {key: semaglutide, rxcui: "1991302", brands: [Ozempic, Rybelsus], class: glp1}
+  - {key: liraglutide, rxcui: "475968", brands: [Victoza], class: glp1}
+  - {key: dulaglutide, rxcui: "1551291", brands: [Trulicity], class: glp1}
+  - {key: sitagliptin, rxcui: "593411", brands: [Januvia], class: dpp4}
+  - {key: linagliptin, rxcui: "1100699", brands: [Tradjenta], class: dpp4}
+  - {key: glipizide, rxcui: "4821", brands: [Glucotrol], class: sulfonylurea}
+  - {key: glimepiride, rxcui: "25789", brands: [Amaryl], class: sulfonylurea}
+  - {key: glyburide, rxcui: "4815", synonyms: [glibenclamide], class: sulfonylurea}
+  - {key: pioglitazone, rxcui: "33738", brands: [Actos]}
+  - {key: insulin_glargine, name: insulin glargine, rxcui: "274783", brands: [Lantus, Basaglar], synonyms: [basal insulin]}
+  # lipids
+  - {key: atorvastatin, rxcui: "83367", brands: [Lipitor], class: statin}
+  - {key: simvastatin, rxcui: "36567", brands: [Zocor], class: statin}
+  - {key: rosuvastatin, rxcui: "301542", brands: [Crestor], class: statin}
+  - {key: pravastatin, rxcui: "42463", brands: [Pravachol], class: statin}
+  - {key: ezetimibe, rxcui: "341248", brands: [Zetia]}
+  - {key: evolocumab, rxcui: "1665684", brands: [Repatha], class: pcsk9}
+  - {key: alirocumab, rxcui: "1659152", brands: [Praluent], class: pcsk9}
+  - {key: bempedoic_acid, name: bempedoic acid, rxcui: "2282403", brands: [Nexletol]}
+  - {key: gemfibrozil, rxcui: "4719", brands: [Lopid], class: fibrate}
+  - {key: fenofibrate, rxcui: "8703", brands: [Tricor], class: fibrate}
+  - {key: icosapent_ethyl, name: icosapent ethyl, rxcui: "1304974", brands: [Vascepa]}
+  # antimicrobials
+  - {key: clarithromycin, rxcui: "21212", brands: [Biaxin], class: macrolide}
+  - {key: erythromycin, rxcui: "4053", class: macrolide}
+  - {key: azithromycin, rxcui: "18631", brands: [Zithromax], class: macrolide}
+  - {key: fluconazole, rxcui: "4450", brands: [Diflucan], class: azole}
+  - {key: itraconazole, rxcui: "28031", brands: [Sporanox], class: azole}
+  - {key: voriconazole, rxcui: "121243", brands: [Vfend], class: azole}
+  - {key: ketoconazole, rxcui: "6135", class: azole}
+  - {key: ciprofloxacin, rxcui: "2551", brands: [Cipro], class: fluoroquinolone}
+  - {key: levofloxacin, rxcui: "82122", brands: [Levaquin], class: fluoroquinolone}
+  - {key: smx_tmp, name: sulfamethoxazole/trimethoprim, rxcui: "10831", brands: [Bactrim, Septra], synonyms: [trimethoprim-sulfamethoxazole, TMP-SMX, co-trimoxazole, cotrimoxazole]}
+  - {key: nitrofurantoin, rxcui: "7454", brands: [Macrobid]}
+  - {key: vancomycin, rxcui: "11124", brands: [Vancocin], class: glycopeptide}
+  - {key: linezolid, rxcui: "190376", brands: [Zyvox]}
+  - {key: daptomycin, rxcui: "22299", brands: [Cubicin]}
+  - {key: meropenem, rxcui: "29561", brands: [Merrem], class: carbapenem}
+  - {key: cefepime, rxcui: "20481", brands: [Maxipime], class: cephalosporin}
+  - {key: ceftriaxone, rxcui: "2193", brands: [Rocephin], class: cephalosporin}
+  - {key: pip_tazo, name: piperacillin/tazobactam, rxcui: "74169", brands: [Zosyn], synonyms: [piperacillin-tazobactam]}
+  - {key: metronidazole, rxcui: "6922", brands: [Flagyl]}
+  - {key: fidaxomicin, rxcui: "1111103", brands: [Dificid]}
+  - {key: rifampin, rxcui: "9384", brands: [Rifadin], synonyms: [rifampicin]}
+  # other
+  - {key: ibuprofen, rxcui: "5640", brands: [Advil, Motrin], class: nsaid}
+  - {key: naproxen, rxcui: "7258", brands: [Aleve, Naprosyn], class: nsaid}
+  - {key: celecoxib, rxcui: "140587", brands: [Celebrex], class: nsaid}
+  - {key: omeprazole, rxcui: "7646", brands: [Prilosec], class: ppi}
+  - {key: pantoprazole, rxcui: "40790", brands: [Protonix], class: ppi}
+  - {key: carbamazepine, rxcui: "2002", brands: [Tegretol]}
+  - {key: phenytoin, rxcui: "8183", brands: [Dilantin]}
+  - {key: allopurinol, rxcui: "519", brands: [Zyloprim]}
+  - {key: colchicine, rxcui: "2683", brands: [Colcrys]}
+  - {key: gabapentin, rxcui: "25480", brands: [Neurontin]}
+  - {key: tramadol, rxcui: "10689", brands: [Ultram]}
+  - {key: sertraline, rxcui: "36437", brands: [Zoloft], class: ssri}
+  - {key: fluoxetine, rxcui: "4493", brands: [Prozac], class: ssri}
+  - {key: citalopram, rxcui: "2556", brands: [Celexa], class: ssri}
+  - {key: ondansetron, rxcui: "26225", brands: [Zofran]}
+  - {key: tizanidine, rxcui: "57258", brands: [Zanaflex]}
+  - {key: cyclosporine, rxcui: "3008", brands: [Neoral], synonyms: [ciclosporin], class: calcineurin}
+  - {key: tacrolimus, rxcui: "42316", brands: [Prograf], class: calcineurin}
+
+conditions:
+  - {key: af, icd10: I48.91, name: atrial fibrillation, synonyms: [AF, AFib, nonvalvular atrial fibrillation, NVAF]}
+  - {key: dvt, icd10: I82.409, name: deep vein thrombosis, synonyms: [DVT, deep venous thrombosis]}
+  - {key: pe, icd10: I26.99, name: pulmonary embolism, synonyms: [PE]}
+  - {key: mech_valve, icd10: Z95.2, name: prosthetic heart valve, synonyms: [mechanical heart valve, mechanical prosthetic valve, mechanical valve]}
+  - {key: mitral_stenosis, icd10: I05.0, name: rheumatic mitral stenosis, synonyms: [moderate to severe mitral stenosis, mitral stenosis]}
+  - {key: hf, icd10: I50.9, name: heart failure, synonyms: [HF, congestive heart failure, CHF]}
+  - {key: hfref, icd10: I50.22, name: chronic systolic heart failure, synonyms: [HFrEF, heart failure with reduced ejection fraction, systolic heart failure]}
+  - {key: htn, icd10: I10, name: hypertension, synonyms: [essential hypertension, high blood pressure]}
+  - {key: cad, icd10: I25.10, name: coronary artery disease, synonyms: [CAD, atherosclerotic heart disease, ASCVD, atherosclerotic cardiovascular disease]}
+  - {key: nstemi, icd10: I21.4, name: non-ST elevation myocardial infarction, synonyms: [NSTEMI, acute coronary syndrome, ACS]}
+  - {key: stroke, icd10: I63.9, name: ischemic stroke, synonyms: [cerebral infarction, ischaemic stroke]}
+  - {key: t2dm, icd10: E11.9, name: type 2 diabetes mellitus, synonyms: [T2DM, type 2 diabetes]}
+  - {key: dkd, icd10: E11.22, name: diabetic kidney disease, synonyms: [DKD, diabetic nephropathy, type 2 diabetes mellitus with diabetic chronic kidney disease]}
+  - {key: ckd, icd10: N18.9, name: chronic kidney disease, synonyms: [CKD, chronic renal disease]}
+  - {key: ckd3, icd10: N18.30, name: chronic kidney disease stage 3, synonyms: [CKD stage 3, stage 3 CKD, stage 3 chronic kidney disease, moderate renal impairment]}
+  - {key: ckd4, icd10: N18.4, name: chronic kidney disease stage 4, synonyms: [CKD stage 4, stage 4 CKD, stage 4 chronic kidney disease, severe renal impairment]}
+  - {key: ckd5, icd10: N18.5, name: chronic kidney disease stage 5, synonyms: [CKD stage 5, stage 5 CKD]}
+  - {key: esrd, icd10: N18.6, name: end-stage renal disease, synonyms: [ESRD, end stage renal disease, dialysis-dependent kidney failure]}
+  - {key: hyperlipidemia, icd10: E78.5, name: hyperlipidemia, synonyms: [dyslipidemia, hypercholesterolemia]}
+  - {key: hefh, icd10: E78.011, name: heterozygous familial hypercholesterolemia, synonyms: [HeFH, familial hypercholesterolemia]}
+  - {key: hypertrig, icd10: E78.1, name: hypertriglyceridemia, synonyms: [severe hypertriglyceridemia]}
+  - {key: cirrhosis, icd10: K74.60, name: cirrhosis of liver, synonyms: [cirrhosis, hepatic cirrhosis]}
+  - {key: hepatic_failure, icd10: K72.90, name: hepatic failure, synonyms: [severe hepatic impairment, Child-Pugh class C]}
+  - {key: liver_disease, icd10: K76.9, name: liver disease, synonyms: [active liver disease]}
+  - {key: pregnancy, icd10: Z33.1, name: pregnancy, synonyms: [pregnant state]}
+  - {key: pud, icd10: K27.9, name: peptic ulcer disease, synonyms: [peptic ulcer, PUD]}
+  - {key: uti, icd10: N39.0, name: urinary tract infection, synonyms: [UTI, uncomplicated cystitis, cystitis]}
+  - {key: cap, icd10: J18.9, name: pneumonia, synonyms: [community-acquired pneumonia, CAP]}
+  - {key: sepsis, icd10: A41.9, name: sepsis, synonyms: [septicemia]}
+  - {key: cdi, icd10: A04.72, name: Clostridioides difficile infection, synonyms: [C. difficile infection, CDI, Clostridium difficile infection, C. difficile colitis]}
+  - {key: cellulitis, icd10: L03.90, name: cellulitis, synonyms: [skin and soft tissue infection, SSTI]}
+  - {key: mrsa_bacteremia, icd10: A41.02, name: MRSA bacteremia, synonyms: [methicillin-resistant Staphylococcus aureus bacteremia, sepsis due to MRSA]}
+  - {key: candidiasis, icd10: B37.9, name: candidiasis, synonyms: [candidal infection, invasive candidiasis]}
+  - {key: gout, icd10: M10.9, name: gout, synonyms: [gouty arthritis]}
+  - {key: epilepsy, icd10: G40.909, name: epilepsy, synonyms: [seizure disorder]}
+  - {key: long_qt, icd10: I45.81, name: long QT syndrome, synonyms: [congenital long QT syndrome]}
+  - {key: obesity, icd10: E66.9, name: obesity, synonyms: [obese]}
+  - {key: mtc_history, icd10: Z85.850, name: history of medullary thyroid carcinoma, synonyms: [personal history of medullary thyroid carcinoma, medullary thyroid carcinoma]}
+  - {key: t1dm, icd10: E10.9, name: type 1 diabetes mellitus, synonyms: [T1DM, type 1 diabetes]}
+  - {key: anticoag_longterm, icd10: Z79.01, name: long-term anticoagulant use, synonyms: [long term (current) use of anticoagulants, chronic anticoagulation]}
+  - {key: insulin_longterm, icd10: Z79.4, name: long-term insulin use, synonyms: [long term (current) use of insulin]}
+
+adverse_events:
+  - {key: bleeding, name: major bleeding, synonyms: [bleeding, hemorrhage, bleeding risk, serious bleeding]}
+  - {key: gi-bleeding, name: gastrointestinal bleeding, synonyms: [GI bleeding, GI bleed, gastrointestinal hemorrhage]}
+  - {key: intracranial-hemorrhage, name: intracranial hemorrhage, synonyms: [ICH, intracranial bleeding]}
+  - {key: inr-elevation, name: elevated INR, synonyms: [supratherapeutic INR, increased INR, INR elevation]}
+  - {key: hyperkalemia, name: hyperkalemia, synonyms: [elevated potassium, high potassium]}
+  - {key: hypokalemia, name: hypokalemia, synonyms: [low potassium]}
+  - {key: hypomagnesemia, name: hypomagnesemia, synonyms: [low magnesium]}
+  - {key: hypoglycemia, name: hypoglycemia, synonyms: [low blood glucose, severe hypoglycemia]}
+  - {key: lactic-acidosis, name: lactic acidosis, synonyms: [metformin-associated lactic acidosis, MALA]}
+  - {key: ketoacidosis, name: euglycemic diabetic ketoacidosis, synonyms: [euglycemic DKA, ketoacidosis, diabetic ketoacidosis]}
+  - {key: genital-mycotic-infection, name: genital mycotic infection, synonyms: [genital mycotic infections, genital yeast infection]}
+  - {key: volume-depletion, name: volume depletion, synonyms: [hypovolemia, dehydration]}
+  - {key: myopathy, name: myopathy, synonyms: [muscle toxicity, statin-associated muscle symptoms, myalgia]}
+  - {key: rhabdomyolysis, name: rhabdomyolysis, synonyms: []}
+  - {key: hepatotoxicity, name: hepatotoxicity, synonyms: [liver injury, elevated transaminases, drug-induced liver injury]}
+  - {key: qt-prolongation, name: QT prolongation, synonyms: [QTc prolongation, prolonged QT interval, QT interval prolongation]}
+  - {key: torsades, name: torsades de pointes, synonyms: [TdP, torsade de pointes]}
+  - {key: bradycardia, name: bradycardia, synonyms: [symptomatic bradycardia, heart block]}
+  - {key: hypotension, name: hypotension, synonyms: [symptomatic hypotension, low blood pressure]}
+  - {key: aki, name: acute kidney injury, synonyms: [AKI, acute renal failure, acute kidney failure]}
+  - {key: nephrotoxicity, name: nephrotoxicity, synonyms: [kidney toxicity, renal toxicity]}
+  - {key: digoxin-toxicity, name: digoxin toxicity, synonyms: [digitalis toxicity]}
+  - {key: serotonin-syndrome, name: serotonin syndrome, synonyms: [serotonin toxicity]}
+  - {key: seizures, name: seizures, synonyms: [seizure, convulsions]}
+  - {key: angioedema, name: angioedema, synonyms: []}
+  - {key: pancreatitis, name: pancreatitis, synonyms: [acute pancreatitis]}
+  - {key: tendon-rupture, name: tendon rupture, synonyms: [tendinopathy, tendinitis]}
+  - {key: peripheral-neuropathy, name: peripheral neuropathy, synonyms: [neuropathy]}
+  - {key: myelosuppression, name: myelosuppression, synonyms: [bone marrow suppression]}
+  - {key: thrombocytopenia, name: thrombocytopenia, synonyms: [low platelet count]}
+  - {key: hit, name: heparin-induced thrombocytopenia, synonyms: [HIT]}
+  - {key: ototoxicity, name: ototoxicity, synonyms: [hearing loss]}
+  - {key: neurotoxicity, name: neurotoxicity, synonyms: [encephalopathy, cefepime-induced neurotoxicity]}
+  - {key: fluid-retention, name: fluid retention, synonyms: [edema, peripheral edema]}
+  - {key: thrombosis, name: thromboembolism, synonyms: [thromboembolic events, thrombosis, valve thrombosis, treatment failure with thrombosis]}
+  - {key: gout-flare, name: gout flare, synonyms: [hyperuricemia]}
+  - {key: thyroid-dysfunction, name: thyroid dysfunction, synonyms: [hypothyroidism, hyperthyroidism]}
+  - {key: pulmonary-toxicity, name: pulmonary toxicity, synonyms: [pulmonary fibrosis]}
+
+enzymes:
+  - {key: cyp3a4, name: CYP3A4, synonyms: [CYP 3A4, cytochrome P450 3A4, CYP3A]}
+  - {key: cyp2c9, name: CYP2C9, synonyms: [CYP 2C9, cytochrome P450 2C9]}
+  - {key: cyp2c19, name: CYP2C19, synonyms: [CYP 2C19, cytochrome P450 2C19]}
+  - {key: cyp2d6, name: CYP2D6, synonyms: [CYP 2D6, cytochrome P450 2D6]}
+  - {key: cyp1a2, name: CYP1A2, synonyms: [CYP 1A2, cytochrome P450 1A2]}
+  - {key: cyp2c8, name: CYP2C8, synonyms: [CYP 2C8, cytochrome P450 2C8]}
+  - {key: pgp, name: P-glycoprotein, synonyms: [P-gp, Pgp, ABCB1]}
+  - {key: oatp1b1, name: OATP1B1, synonyms: [OATP1B1 transporter, organic anion transporting polypeptide 1B1]}
+
+lab_tests:
+  - {key: inr, name: INR, synonyms: [international normalized ratio, prothrombin time, PT/INR]}
+  - {key: egfr, name: eGFR, synonyms: [estimated glomerular filtration rate, estimated GFR]}
+  - {key: scr, name: serum creatinine, synonyms: [SCr, creatinine]}
+  - {key: crcl, name: creatinine clearance, synonyms: [CrCl, Cockcroft-Gault creatinine clearance]}
+  - {key: potassium, name: serum potassium, synonyms: [potassium level, potassium concentration]}
+  - {key: magnesium, name: serum magnesium, synonyms: [magnesium level]}
+  - {key: a1c, name: hemoglobin A1c, synonyms: [HbA1c, A1c, glycated hemoglobin]}
+  - {key: glucose, name: blood glucose, synonyms: [fingerstick glucose, plasma glucose]}
+  - {key: lipid-panel, name: lipid panel, synonyms: [LDL-C, fasting lipid profile, LDL cholesterol]}
+  - {key: ck, name: creatine kinase, synonyms: [CK, CPK]}
+  - {key: lfts, name: liver function tests, synonyms: [LFTs, hepatic function panel, ALT, AST, transaminases]}
+  - {key: digoxin-level, name: serum digoxin concentration, synonyms: [digoxin level, digoxin concentration]}
+  - {key: vanc-level, name: vancomycin level, synonyms: [vancomycin trough, vancomycin AUC, AUC/MIC]}
+  - {key: tsh, name: TSH, synonyms: [thyroid-stimulating hormone, thyroid function tests]}
+  - {key: cbc, name: complete blood count, synonyms: [CBC, platelet count, hemoglobin]}
+  - {key: uacr, name: urine albumin-to-creatinine ratio, synonyms: [UACR, urine albumin, albuminuria]}
+  - {key: bnp, name: natriuretic peptide, synonyms: [BNP, NT-proBNP]}
+  - {key: anti-xa, name: anti-Xa level, synonyms: [anti-factor Xa level]}
+  - {key: bmp, name: basic metabolic panel, synonyms: [BMP, renal function and electrolytes]}
+
+procedures:
+  - {key: ecg, name: electrocardiogram, synonyms: [ECG, EKG, 12-lead ECG, QTc interval]}
+  - {key: echo, name: transthoracic echocardiography, synonyms: [echocardiogram, TTE, echocardiography]}
+  - {key: anticoag-mgmt, name: anticoagulation management service, synonyms: [anticoagulation clinic visit, warfarin management service]}
+  - {key: home-inr-training, name: home INR monitoring training, synonyms: [patient self-testing training]}
+  - {key: office-visit, name: established patient office visit, synonyms: [office visit, evaluation and management visit, E/M visit]}
+  - {key: tcm, name: transitional care management, synonyms: [TCM]}
+  - {key: cgm, name: continuous glucose monitoring, synonyms: [CGM]}
+  - {key: dsmt, name: diabetes self-management training, synonyms: [DSMT, diabetes education]}
+  - {key: mtm, name: medication therapy management, synonyms: [MTM, pharmacist medication review]}
+  - {key: sc-injection, name: subcutaneous injection administration, synonyms: [therapeutic injection, subcutaneous injection]}
+  - {key: blood-culture, name: blood culture, synonyms: [blood cultures]}
+  - {key: urine-culture, name: urine culture, synonyms: [urine cultures]}
+  - {key: cdiff-test, name: C. difficile toxin test, synonyms: [C. difficile PCR, C. difficile toxin assay]}
+  - {key: hemodialysis, name: hemodialysis, synonyms: [dialysis, renal replacement therapy]}
+  # administrative procedures (privacy, security and payer operations)
+  - {key: minimum-necessary-review, name: minimum necessary review, synonyms: [minimum necessary determination]}
+  - {key: pa-submission, name: prior authorization submission, synonyms: [PA submission, prior-authorization submission, prior authorization request]}
+  - {key: release-of-information, name: release of information, synonyms: [ROI request, disclosure of records, release of records]}
+  - {key: de-identification, name: de-identification of data, synonyms: [data de-identification, de-identification]}
+  - {key: patient-access-request, name: patient access request, synonyms: [request for access to records, access request, record access request]}
+  - {key: amendment-request, name: request for amendment, synonyms: [amendment request, record amendment request]}
+  - {key: accounting-of-disclosures, name: accounting of disclosures request, synonyms: [accounting of disclosures, disclosure accounting]}
+  - {key: workforce-training, name: workforce privacy training, synonyms: [privacy training, privacy and security training]}
+  - {key: audit-log-review, name: audit log review, synonyms: [access log review, review of access logs]}
+  - {key: ephi-transmission, name: electronic transmission of health data, synonyms: [transmission of ePHI, transmission of electronic protected health information, electronic transmission of protected health information]}
+  - {key: risk-analysis, name: security risk analysis, synonyms: [risk analysis, security risk assessment]}
+  - {key: breach-notification, name: breach notification, synonyms: [breach response, breach reporting]}
+  - {key: baa-execution, name: business associate agreement execution, synonyms: [business associate agreement, BAA]}
+  - {key: consent-collection, name: consent collection, synonyms: [collection of consent, consent for digital health data, consent capture]}
+
+billing_codes:
+  - {code: "85610", system: cpt, descriptor: prothrombin time (INR) measurement}
+  - {code: "93793", system: cpt, descriptor: anticoagulant management for a patient taking warfarin with review of an INR result}
+  - {code: "93792", system: cpt, descriptor: patient or caregiver training for home INR monitoring}
+  - {code: "93000", system: cpt, descriptor: 12-lead electrocardiogram with interpretation and report}
+  - {code: "93306", system: cpt, descriptor: complete transthoracic echocardiogram with Doppler}
+  - {code: "80048", system: cpt, descriptor: basic metabolic panel}
+  - {code: "80053", system: cpt, descriptor: comprehensive metabolic panel}
+  - {code: "80061", system: cpt, descriptor: lipid panel}
+  - {code: "80076", system: cpt, descriptor: hepatic function panel}
+  - {code: "80162", system: cpt, descriptor: digoxin level (total)}
+  - {code: "80202", system: cpt, descriptor: vancomycin level}
+  - {code: "82043", system: cpt, descriptor: urine albumin (quantitative)}
+  - {code: "82550", system: cpt, descriptor: creatine kinase (total)}
+  - {code: "82565", system: cpt, descriptor: blood creatinine}
+  - {code: "83036", system: cpt, descriptor: hemoglobin A1c}
+  - {code: "83735", system: cpt, descriptor: magnesium level}
+  - {code: "83880", system: cpt, descriptor: natriuretic peptide}
+  - {code: "84132", system: cpt, descriptor: serum potassium}
+  - {code: "84443", system: cpt, descriptor: thyroid-stimulating hormone}
+  - {code: "85025", system: cpt, descriptor: complete blood count with automated differential}
+  - {code: "87040", system: cpt, descriptor: blood culture for bacteria}
+  - {code: "87086", system: cpt, descriptor: urine culture with colony count}
+  - {code: "87493", system: cpt, descriptor: C. difficile toxin gene detection by amplified probe}
+  - {code: "95249", system: cpt, descriptor: continuous glucose monitoring start-up and training with patient-owned equipment}
+  - {code: "95251", system: cpt, descriptor: continuous glucose monitoring data analysis and interpretation}
+  - {code: "96372", system: cpt, descriptor: therapeutic subcutaneous or intramuscular injection}
+  - {code: "99213", system: cpt, descriptor: established patient office visit with low complexity decision making}
+  - {code: "99214", system: cpt, descriptor: established patient office visit with moderate complexity decision making}
+  - {code: "99495", system: cpt, descriptor: transitional care management with contact within 14 days of discharge}
+  - {code: "99496", system: cpt, descriptor: transitional care management with contact within 7 days of discharge}
+  - {code: "99605", system: cpt, descriptor: pharmacist medication therapy management for a new patient (first 15 minutes)}
+  - {code: "99606", system: cpt, descriptor: pharmacist medication therapy management for an established patient (first 15 minutes)}
+  - {code: "90935", system: cpt, descriptor: hemodialysis procedure with a single physician evaluation}
+  - {code: "G0108", system: hcpcs, descriptor: individual diabetes self-management training per 30 minutes}
+  - {code: "G0109", system: hcpcs, descriptor: group diabetes self-management training per 30 minutes}
+
+regulations:
+  - {key: "hipaa:164.502(b)", name: HIPAA minimum necessary standard, citations: ["45 CFR 164.502(b)"]}
+  - {key: "hipaa:164.506", name: HIPAA uses and disclosures for treatment payment and health care operations, citations: ["45 CFR 164.506"]}
+  - {key: "hipaa:164.508", name: HIPAA authorization requirement, citations: ["45 CFR 164.508"]}
+  - {key: "hipaa:164.512", name: HIPAA disclosures not requiring authorization, citations: ["45 CFR 164.512"]}
+  - {key: "hipaa:164.514(b)", name: HIPAA de-identification standard, citations: ["45 CFR 164.514(b)"]}
+  - {key: "hipaa:164.524", name: HIPAA right of access, citations: ["45 CFR 164.524"]}
+  - {key: "hipaa:164.526", name: HIPAA right to amend, citations: ["45 CFR 164.526"]}
+  - {key: "hipaa:164.528", name: HIPAA accounting of disclosures, citations: ["45 CFR 164.528"]}
+  - {key: "hipaa:164.530", name: HIPAA administrative requirements, citations: ["45 CFR 164.530"]}
+  - {key: "hipaa:164.308", name: HIPAA Security Rule administrative safeguards, citations: ["45 CFR 164.308"]}
+  - {key: "hipaa:164.312", name: HIPAA Security Rule technical safeguards, citations: ["45 CFR 164.312"]}
+  - {key: "hipaa:164.404", name: HIPAA breach notification to individuals, citations: ["45 CFR 164.404"]}
+  - {key: "hipaa:164.408", name: HIPAA breach notification to the Secretary, citations: ["45 CFR 164.408"]}
+  - {key: "hipaa:164.504(e)", name: HIPAA business associate contracts, citations: ["45 CFR 164.504(e)"]}
+  - {key: "disha:28", name: DISHA rights of the owner of digital health data, citations: ["DISHA Section 28"]}
+  - {key: "disha:29", name: DISHA purposes of collection and use of digital health data, citations: ["DISHA Section 29"]}
+  - {key: "disha:30", name: DISHA consent for collection of digital health data, citations: ["DISHA Section 30"]}
+  - {key: "disha:35", name: DISHA duty to protect digital health data and notify breaches, citations: ["DISHA Section 35"]}
+  - {key: "disha:37", name: DISHA breach of digital health data, citations: ["DISHA Section 37"]}
+  - {key: "disha:38", name: DISHA serious breach of digital health data, citations: ["DISHA Section 38"]}

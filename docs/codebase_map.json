@@ -181,13 +181,16 @@
     {
       "module": "hcgraph.cli",
       "path": "src/hcgraph/cli.py",
-      "lines": 168,
+      "lines": 197,
       "doc": "The ``hcgraph`` command.",
       "imports": [
         "hcgraph",
         "hcgraph.api.app",
         "hcgraph.audit",
         "hcgraph.config",
+        "hcgraph.llm.embeddings",
+        "hcgraph.llm.tokens",
+        "hcgraph.pipelines.ingest",
         "hcgraph.security",
         "hcgraph.versioning"
       ],
@@ -206,7 +209,7 @@
     {
       "module": "hcgraph.config",
       "path": "src/hcgraph/config.py",
-      "lines": 261,
+      "lines": 282,
       "doc": "Settings, the six-hyperparameter registry, and feature flags.",
       "imports": [],
       "classes": [
@@ -280,6 +283,38 @@
       "imports": [],
       "classes": [],
       "functions": []
+    },
+    {
+      "module": "hcgraph.graph.checkpoints",
+      "path": "src/hcgraph/graph/checkpoints.py",
+      "lines": 80,
+      "doc": "Checkpoint storage for the LangGraph graphs.",
+      "imports": [
+        "hcgraph.schemas"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "checkpoint_types()",
+          "doc": "``(module, class name)`` of every contract model and enum defined in ``hcgraph.schemas``."
+        },
+        {
+          "signature": "checkpoint_serializer()",
+          "doc": ""
+        },
+        {
+          "signature": "async sqlite_checkpointer(path)",
+          "doc": "A SQLite checkpointer at ``path`` that rebuilds only the contract types."
+        },
+        {
+          "signature": "async other_threads(saver, keep)",
+          "doc": "Thread IDs in the checkpoint file other than ``keep``."
+        },
+        {
+          "signature": "async drop_threads(saver, thread_ids)",
+          "doc": "Delete threads and give the freed pages back to the file system."
+        }
+      ]
     },
     {
       "module": "hcgraph.graph.nodes",
@@ -385,6 +420,60 @@
       ]
     },
     {
+      "module": "hcgraph.llm.embeddings",
+      "path": "src/hcgraph/llm/embeddings.py",
+      "lines": 180,
+      "doc": "Embedding models behind LangChain's ``Embeddings`` interface (Step 4).",
+      "imports": [
+        "hcgraph.config"
+      ],
+      "classes": [
+        {
+          "name": "HashEmbeddings",
+          "bases": [
+            "Embeddings"
+          ],
+          "doc": "Hashed bag of words and word pairs, L2-normalized. Deterministic across runs and machines.",
+          "methods": [
+            "embed_documents(self, texts)",
+            "embed_query(self, text)"
+          ]
+        },
+        {
+          "name": "FastEmbedEmbeddings",
+          "bases": [
+            "Embeddings"
+          ],
+          "doc": "bge-base-en-v1.5 through fastembed. The model loads on first use and is shared.",
+          "methods": [
+            "embed_documents(self, texts)",
+            "embed_query(self, text)"
+          ]
+        },
+        {
+          "name": "CachedEmbeddings",
+          "bases": [
+            "Embeddings"
+          ],
+          "doc": "Document vectors remembered on disk by content hash, so unchanged text is not embedded again.",
+          "methods": [
+            "embed_documents(self, texts)",
+            "embed_query(self, text)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "build_embeddings(settings)",
+          "doc": "The configured embedding model (one shared instance per configuration)."
+        },
+        {
+          "signature": "embedding_model_id(settings)",
+          "doc": "Stamped on every index: an index refuses to load under a different model."
+        }
+      ]
+    },
+    {
       "module": "hcgraph.llm.factory",
       "path": "src/hcgraph/llm/factory.py",
       "lines": 68,
@@ -413,6 +502,62 @@
         {
           "signature": "build_chat_model(model_id, effort, requested_temperature, max_tokens, timeout_s, settings)",
           "doc": "Construct a live chat model. Retries are off: the SRE ladder owns failure handling."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.llm.spend",
+      "path": "src/hcgraph/llm/spend.py",
+      "lines": 88,
+      "doc": "A file-backed ledger of LLM spend with a rolling one-hour cap.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "SpendLedger",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "cap_usd_per_hour(self)",
+            "session_usd(self)",
+            "last_hour_usd(self)",
+            "record(self, usd, model, purpose)",
+            "seconds_until_room(self, next_call_usd)",
+            "async wait_for_room(self, next_call_usd, on_wait)"
+          ]
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.llm.tokens",
+      "path": "src/hcgraph/llm/tokens.py",
+      "lines": 88,
+      "doc": "Token counting with the two tokenizers the pipeline has to respect.",
+      "imports": [
+        "hcgraph.config"
+      ],
+      "classes": [
+        {
+          "name": "TokenizerUnavailableError",
+          "bases": [
+            "RuntimeError"
+          ],
+          "doc": "A tokenizer file is not cached and could not be fetched.",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "count_tokens(text, settings)",
+          "doc": "tiktoken tokens: the unit of ``chunk_size_tokens`` and of every context budget."
+        },
+        {
+          "signature": "count_wordpieces(text, settings)",
+          "doc": "bge WordPieces including the two special tokens: must not exceed ``WORDPIECE_LIMIT``."
+        },
+        {
+          "signature": "warmup(settings)",
+          "doc": "Fetch both tokenizer files if missing. Returns a tiny self-check."
         }
       ]
     },
@@ -476,6 +621,607 @@
       "imports": [],
       "classes": [],
       "functions": []
+    },
+    {
+      "module": "hcgraph.pipelines.blocks",
+      "path": "src/hcgraph/pipelines/blocks.py",
+      "lines": 133,
+      "doc": "Structural blocks: the common shape every loader produces and the chunker consumes.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "BlockKind",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "StructuredFact",
+          "bases": [
+            "BaseModel"
+          ],
+          "doc": "A fact read from coded FHIR fields: exact, so it needs no model to extract it.",
+          "methods": []
+        },
+        {
+          "name": "Block",
+          "bases": [
+            "BaseModel"
+          ],
+          "doc": "",
+          "methods": [
+            "as_text(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "heading(text, level)",
+          "doc": ""
+        },
+        {
+          "signature": "paragraph(text)",
+          "doc": ""
+        },
+        {
+          "signature": "table(header, rows)",
+          "doc": ""
+        },
+        {
+          "signature": "normalize_ws(text)",
+          "doc": ""
+        },
+        {
+          "signature": "table_to_text(rows)",
+          "doc": "Pipe-separated rows. One row per line, so a row is never broken mid-cell."
+        },
+        {
+          "signature": "blocks_to_markdown(blocks)",
+          "doc": "The ``page_content`` of the LangChain ``Document`` a loader yields."
+        },
+        {
+          "signature": "markdown_to_blocks(text)",
+          "doc": "Inverse of :func:`blocks_to_markdown`, tolerant of plain text without any markup."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.pipelines.chunking",
+      "path": "src/hcgraph/pipelines/chunking.py",
+      "lines": 661,
+      "doc": "Step 2: header-aware, table-atomic, entity-aware semantic chunking.",
+      "imports": [
+        "hcgraph.llm.tokens",
+        "hcgraph.pipelines.blocks",
+        "hcgraph.schemas",
+        "hcgraph.terminology.gazetteer"
+      ],
+      "classes": [
+        {
+          "name": "ChunkDraft",
+          "bases": [],
+          "doc": "A chunk before it gets an ID and a tenant (the ingest node adds those).",
+          "methods": []
+        },
+        {
+          "name": "_Unit",
+          "bases": [],
+          "doc": "The smallest piece the packer moves around: a sentence or an atomic block.",
+          "methods": []
+        },
+        {
+          "name": "EntityAwareSemanticSplitter",
+          "bases": [
+            "TextSplitter"
+          ],
+          "doc": "",
+          "methods": [
+            "split_text(self, text)",
+            "split_blocks(self, blocks, title)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "chunk_id(doc_id, order)",
+          "doc": "``GL-ANTICOAG-001::c0003``. No ``#``, ``/`` or ``?``: Cosmos forbids them in an ID."
+        },
+        {
+          "signature": "split_sentences(text, gazetteer)",
+          "doc": "Sentence split that never breaks inside an entity mention or after an abbreviation."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.pipelines.communities",
+      "path": "src/hcgraph/pipelines/communities.py",
+      "lines": 176,
+      "doc": "Step 4, first half: Louvain communities at two resolutions, with one summary each.",
+      "imports": [
+        "hcgraph.schemas"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "community_id(level, members)",
+          "doc": ""
+        },
+        {
+          "signature": "summarize(members, entities, edges, max_facts)",
+          "doc": "A template summary built from the community's heaviest edges."
+        },
+        {
+          "signature": "build_communities(hospital_tenant_id, entities, edges)",
+          "doc": "Two-level community hierarchy over the graph the tenant can see."
+        },
+        {
+          "signature": "membership(communities)",
+          "doc": "entity ID -> the communities it belongs to, coarse level first."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.pipelines.extraction",
+      "path": "src/hcgraph/pipelines/extraction.py",
+      "lines": 893,
+      "doc": "Step 1, second half: triples ``{head, relation, tail, provenance: chunk_id}`` and their validation.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.llm.capabilities",
+        "hcgraph.llm.factory",
+        "hcgraph.llm.spend",
+        "hcgraph.llm.tokens",
+        "hcgraph.pipelines.blocks",
+        "hcgraph.pipelines.chunking",
+        "hcgraph.prompts",
+        "hcgraph.schemas",
+        "hcgraph.schemas.ontology",
+        "hcgraph.security.phi",
+        "hcgraph.terminology.gazetteer"
+      ],
+      "classes": [
+        {
+          "name": "Attribute",
+          "bases": [
+            "BaseModel"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "ExtractedTriple",
+          "bases": [
+            "BaseModel"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "ExtractionResult",
+          "bases": [
+            "BaseModel"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "RawTriple",
+          "bases": [],
+          "doc": "A triple as an extractor produced it, before validation and normalization.",
+          "methods": [
+            "label(self)"
+          ]
+        },
+        {
+          "name": "Rejection",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "ValidationOutcome",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "ok(self)"
+          ]
+        },
+        {
+          "name": "ExtractionUsage",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "add(self, other)"
+          ]
+        },
+        {
+          "name": "Extractor",
+          "bases": [
+            "Protocol"
+          ],
+          "doc": "",
+          "methods": [
+            "async extract(self, chunk, feedback)"
+          ]
+        },
+        {
+          "name": "_Rule",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "RuleBasedExtractor",
+          "bases": [],
+          "doc": "Deterministic extraction from trigger phrases, table headers and the ontology's type pairs.",
+          "methods": [
+            "async extract(self, chunk, feedback)",
+            "extract_text(self, text, kind)"
+          ]
+        },
+        {
+          "name": "ExtractionCache",
+          "bases": [],
+          "doc": "Recorded extraction results, one JSON line each, keyed by chunk content, prompt and model.",
+          "methods": [
+            "key(model, prompt, effort, content_hash, feedback)",
+            "get(self, key)",
+            "put(self, key, triples, chunk_id)"
+          ]
+        },
+        {
+          "name": "LlmExtractor",
+          "bases": [],
+          "doc": "``prompt | llm.with_structured_output(ExtractionResult, method=\"json_schema\")``.",
+          "methods": [
+            "prompt_identity(self)",
+            "model_id(self)",
+            "cache_key(self, chunk, feedback)",
+            "is_cached(self, chunk, feedback)",
+            "estimate_cost(self, chunks, expected_triples)",
+            "async extract(self, chunk, feedback)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "to_triple(raw, chunk)",
+          "doc": ""
+        },
+        {
+          "signature": "structured_triples(facts)",
+          "doc": "Facts the FHIR loader read from coded fields."
+        },
+        {
+          "signature": "validate_triples(chunk_text, triples, gazetteer)",
+          "doc": "Ontology, evidence and provenance checks for the triples of one chunk."
+        },
+        {
+          "signature": "feedback_for(rejections)",
+          "doc": "What the extractor is told on the retry."
+        },
+        {
+          "signature": "from_triple(triple)",
+          "doc": "Back from the stored form to the form the validator works on."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.pipelines.ingest",
+      "path": "src/hcgraph/pipelines/ingest.py",
+      "lines": 943,
+      "doc": "Runs the ingestion graph for every tenant partition, then writes the manifest and the report.",
+      "imports": [
+        "hcgraph.audit",
+        "hcgraph.config",
+        "hcgraph.graph.checkpoints",
+        "hcgraph.graph.state",
+        "hcgraph.llm.embeddings",
+        "hcgraph.llm.spend",
+        "hcgraph.pipelines.chunking",
+        "hcgraph.pipelines.communities",
+        "hcgraph.pipelines.extraction",
+        "hcgraph.pipelines.ingest_graph",
+        "hcgraph.pipelines.loaders",
+        "hcgraph.pipelines.normalization",
+        "hcgraph.pipelines.quality",
+        "hcgraph.schemas",
+        "hcgraph.schemas.common",
+        "hcgraph.storage.factory",
+        "hcgraph.storage.protocols",
+        "hcgraph.storage.snapshot",
+        "hcgraph.terminology.gazetteer"
+      ],
+      "classes": [
+        {
+          "name": "IngestOptions",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "IngestReport",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "to_dict(self)",
+            "passed(self)"
+          ]
+        },
+        {
+          "name": "RecordedAnswersMissingError",
+          "bases": [
+            "RuntimeError"
+          ],
+          "doc": "``--extractor replay`` was asked for text the recorded answers do not cover.",
+          "methods": []
+        },
+        {
+          "name": "IngestInterruptedError",
+          "bases": [
+            "RuntimeError"
+          ],
+          "doc": "A run stopped before it finished. Its checkpoints are kept; ``run_id`` resumes it.",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "async stage_corpus(blob, container, source_dir)",
+          "doc": "Upload ``source_dir`` (documents and ``manifest.json``) to Blob Storage. Returns how many were sent."
+        },
+        {
+          "signature": "async list_sources(blob, container)",
+          "doc": "tenant -> blob names, from the ``<tenant>/<file>`` layout of the raw container."
+        },
+        {
+          "signature": "choose_extractor(choice, settings, gazetteer, requested_temperature, progress)",
+          "doc": ""
+        },
+        {
+          "signature": "graph_version_of(document_hashes, statuses, components, parameters)",
+          "doc": ""
+        },
+        {
+          "signature": "async run_ingest(options, settings, blob, store, extractor, progress)",
+          "doc": ""
+        },
+        {
+          "signature": "render_report(report)",
+          "doc": ""
+        },
+        {
+          "signature": "add_arguments(parser)",
+          "doc": ""
+        },
+        {
+          "signature": "options_from(args)",
+          "doc": ""
+        },
+        {
+          "signature": "run_cli(args)",
+          "doc": ""
+        },
+        {
+          "signature": "main(argv)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.pipelines.ingest_graph",
+      "path": "src/hcgraph/pipelines/ingest_graph.py",
+      "lines": 774,
+      "doc": "The ingestion graph: pipeline Steps 1 to 6 as a cyclic LangGraph ``StateGraph``.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.graph.state",
+        "hcgraph.llm.tokens",
+        "hcgraph.pipelines.blocks",
+        "hcgraph.pipelines.chunking",
+        "hcgraph.pipelines.communities",
+        "hcgraph.pipelines.extraction",
+        "hcgraph.pipelines.loaders",
+        "hcgraph.pipelines.normalization",
+        "hcgraph.schemas",
+        "hcgraph.schemas.common",
+        "hcgraph.security.injection",
+        "hcgraph.security.phi",
+        "hcgraph.storage.protocols",
+        "hcgraph.storage.snapshot",
+        "hcgraph.terminology.gazetteer"
+      ],
+      "classes": [
+        {
+          "name": "IngestDeps",
+          "bases": [],
+          "doc": "Everything a node needs that is not data: clients, models and settings.",
+          "methods": [
+            "vector_file(self, tenant)",
+            "save_vectors(self, tenant, vectors)",
+            "load_vectors(self, tenant)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "build_ingest_graph(deps, checkpointer)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.pipelines.loaders",
+      "path": "src/hcgraph/pipelines/loaders.py",
+      "lines": 792,
+      "doc": "Step 1 loaders: PDF, DOCX and FHIR JSON become structural blocks.",
+      "imports": [
+        "hcgraph.pipelines.blocks",
+        "hcgraph.schemas"
+      ],
+      "classes": [
+        {
+          "name": "LoaderError",
+          "bases": [
+            "ValueError"
+          ],
+          "doc": "The source could not be read as the format it claims to be.",
+          "methods": []
+        },
+        {
+          "name": "LoadedDocument",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "to_langchain(self)"
+          ]
+        },
+        {
+          "name": "_BytesLoader",
+          "bases": [
+            "BaseLoader"
+          ],
+          "doc": "Common shape: built from bytes (as read from Blob Storage), yields one document.",
+          "methods": [
+            "load_structured(self)",
+            "lazy_load(self)"
+          ]
+        },
+        {
+          "name": "_Line",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "_PdfTable",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "PdfStructuredLoader",
+          "bases": [
+            "_BytesLoader"
+          ],
+          "doc": "",
+          "methods": [
+            "load_structured(self)"
+          ]
+        },
+        {
+          "name": "DocxStructuredLoader",
+          "bases": [
+            "_BytesLoader"
+          ],
+          "doc": "",
+          "methods": [
+            "load_structured(self)"
+          ]
+        },
+        {
+          "name": "FhirBundleLoader",
+          "bases": [
+            "_BytesLoader"
+          ],
+          "doc": "",
+          "methods": [
+            "load_structured(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "blocks_from_langchain(document)",
+          "doc": ""
+        },
+        {
+          "signature": "loader_for(format, data, doc_id)",
+          "doc": ""
+        },
+        {
+          "signature": "load_structured(format, data, doc_id)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.pipelines.normalization",
+      "path": "src/hcgraph/pipelines/normalization.py",
+      "lines": 242,
+      "doc": "Step 3: map extracted names to unified node IDs and fold triples into weighted edges.",
+      "imports": [
+        "hcgraph.pipelines.extraction",
+        "hcgraph.schemas",
+        "hcgraph.schemas.ontology",
+        "hcgraph.terminology.gazetteer"
+      ],
+      "classes": [
+        {
+          "name": "NormalizationResult",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "EntityNormalizer",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "normalize(self, hospital_tenant_id, triples, chunks)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "provisional_id(surface, node_type)",
+          "doc": ""
+        },
+        {
+          "signature": "is_provisional(entity_id)",
+          "doc": ""
+        },
+        {
+          "signature": "edge_id(head_id, relation, tail_id)",
+          "doc": ""
+        },
+        {
+          "signature": "entity_embedding_text(entity)",
+          "doc": "What is embedded for an entity (level 1 of the three embedding levels)."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.pipelines.quality",
+      "path": "src/hcgraph/pipelines/quality.py",
+      "lines": 137,
+      "doc": "Graph quality metrics, including extraction accuracy against the fact file.",
+      "imports": [
+        "hcgraph.schemas",
+        "hcgraph.schemas.common",
+        "hcgraph.schemas.ontology"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "triple_key(head, relation, tail)",
+          "doc": ""
+        },
+        {
+          "signature": "load_gold(path)",
+          "doc": "doc_id -> ``{\"hospital_tenant_id\", \"status\", \"triples\": set[Key]}``."
+        },
+        {
+          "signature": "score_extraction(triples, gold, skip_doc_ids, only_doc_ids)",
+          "doc": "Score normalized triples (head and tail are canonical IDs) against the gold lists."
+        },
+        {
+          "signature": "graph_metrics(entities, edges)",
+          "doc": ""
+        }
+      ]
     },
     {
       "module": "hcgraph.prompts",
@@ -666,7 +1412,7 @@
     {
       "module": "hcgraph.schemas.kg",
       "path": "src/hcgraph/schemas/kg.py",
-      "lines": 187,
+      "lines": 193,
       "doc": "Knowledge-graph records: documents, chunks, triples, entities, edges, communities.",
       "imports": [
         "hcgraph.schemas.common"
@@ -786,6 +1532,34 @@
         }
       ],
       "functions": []
+    },
+    {
+      "module": "hcgraph.schemas.ontology",
+      "path": "src/hcgraph/schemas/ontology.py",
+      "lines": 114,
+      "doc": "The graph ontology as data: which node types each relation may connect.",
+      "imports": [
+        "hcgraph.schemas.kg"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "node_type_of(entity_id)",
+          "doc": "The node type encoded in a canonical ID, or ``None`` for an unknown prefix."
+        },
+        {
+          "signature": "relation_allows(relation, head_type, tail_type)",
+          "doc": ""
+        },
+        {
+          "signature": "describe_ontology_violation(relation, head_type, tail_type)",
+          "doc": "Feedback sentence handed back to the extractor."
+        },
+        {
+          "signature": "edge_weight(confidence, supporting_chunks, relation)",
+          "doc": "``confidence x ln(1 + supporting chunks) x relation prior`` (the \"highest-weight\" in edge pruning)."
+        }
+      ]
     },
     {
       "module": "hcgraph.schemas.ops",
@@ -969,6 +1743,31 @@
       "functions": []
     },
     {
+      "module": "hcgraph.security.injection",
+      "path": "src/hcgraph/security/injection.py",
+      "lines": 135,
+      "doc": "Instruction-injection patterns (rule pack ``guard-rules-1``).",
+      "imports": [],
+      "classes": [
+        {
+          "name": "InjectionHit",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "find_injections(text)",
+          "doc": ""
+        },
+        {
+          "signature": "looks_injected(text)",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "module": "hcgraph.security.keys",
       "path": "src/hcgraph/security/keys.py",
       "lines": 135,
@@ -1022,6 +1821,59 @@
       ]
     },
     {
+      "module": "hcgraph.security.phi",
+      "path": "src/hcgraph/security/phi.py",
+      "lines": 578,
+      "doc": "PHI detection and redaction (the engine behind ``phi_redaction_scrubber``).",
+      "imports": [],
+      "classes": [
+        {
+          "name": "PhiType",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "PhiFinding",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "placeholder(self)"
+          ]
+        },
+        {
+          "name": "ScrubResult",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "counts(self)",
+            "found(self)",
+            "direct_identifier_count(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "name_tokens(text, not_a_name)",
+          "doc": "The name words found in ``text``. Pass them to ``scrub_phi`` for the other parts of the"
+        },
+        {
+          "signature": "find_phi(text, known_name_tokens, not_a_name)",
+          "doc": "All PHI spans in ``text``, without overlaps, in order."
+        },
+        {
+          "signature": "scrub_phi(text, known_name_tokens, not_a_name)",
+          "doc": "Replace every PHI span with ``[REDACTED:<TYPE>]``."
+        },
+        {
+          "signature": "contains_phi(text)",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "module": "hcgraph.security.roles",
       "path": "src/hcgraph/security/roles.py",
       "lines": 68,
@@ -1068,9 +1920,243 @@
       "functions": []
     },
     {
+      "module": "hcgraph.storage.azure_blob",
+      "path": "src/hcgraph/storage/azure_blob.py",
+      "lines": 111,
+      "doc": "``BlobStore`` on Azure Blob Storage (Azurite locally), through the async SDK.",
+      "imports": [
+        "hcgraph.storage.errors",
+        "hcgraph.storage.local"
+      ],
+      "classes": [
+        {
+          "name": "AzureBlobStore",
+          "bases": [],
+          "doc": "Raw documents and graph snapshots in Azure Blob Storage.",
+          "methods": [
+            "async put(self, container, name, data, metadata)",
+            "async get(self, container, name)",
+            "async exists(self, container, name)",
+            "async list(self, container, prefix)",
+            "async metadata(self, container, name)",
+            "async delete(self, container, name)",
+            "async close(self)"
+          ]
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.storage.cosmos",
+      "path": "src/hcgraph/storage/cosmos.py",
+      "lines": 521,
+      "doc": "``GraphStore`` on Azure Cosmos DB (NoSQL API), through the async SDK.",
+      "imports": [
+        "hcgraph.logsetup",
+        "hcgraph.schemas",
+        "hcgraph.storage.local",
+        "hcgraph.storage.protocols"
+      ],
+      "classes": [
+        {
+          "name": "CosmosGraphStore",
+          "bases": [],
+          "doc": "Adjacency lists and vectors in Cosmos DB. The client and the container are created on first use.",
+          "methods": [
+            "async upsert_documents(self, hospital_tenant_id, documents, graph_version)",
+            "async upsert_chunks(self, hospital_tenant_id, chunks, vectors, graph_version)",
+            "async upsert_entities(self, hospital_tenant_id, entities, vectors, graph_version)",
+            "async upsert_edges(self, hospital_tenant_id, edges, graph_version)",
+            "async upsert_communities(self, hospital_tenant_id, communities, vectors, graph_version)",
+            "async sweep(self, hospital_tenant_id, keep_graph_version)",
+            "async write_manifest(self, manifest)",
+            "async get_entity(self, hospital_tenant_id, entity_id)",
+            "async get_chunks(self, hospital_tenant_id, chunk_ids)",
+            "async get_document(self, hospital_tenant_id, doc_id)",
+            "async adjacency(self, hospital_tenant_id, entity_id)",
+            "async vector_search(self, hospital_tenant_id, level, vector, k)",
+            "async all_entities(self, hospital_tenant_id)",
+            "async all_edges(self, hospital_tenant_id)",
+            "async all_chunks(self, hospital_tenant_id)",
+            "async all_communities(self, hospital_tenant_id)",
+            "async all_documents(self, hospital_tenant_id)",
+            "async partition_version(self, hospital_tenant_id)",
+            "async all_vectors(self, hospital_tenant_id, level)",
+            "async latest_manifest(self)",
+            "async purge_tenant(self, hospital_tenant_id)",
+            "async last_request_charge(self)",
+            "async close(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "item_id(kind, record_id)",
+          "doc": "The Cosmos ``id`` of a record. The true record ID is kept in ``record_id``."
+        },
+        {
+          "signature": "embedding_field(level)",
+          "doc": ""
+        },
+        {
+          "signature": "indexing_policy()",
+          "doc": ""
+        },
+        {
+          "signature": "vector_embedding_policy(embedding_dim)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.storage.errors",
+      "path": "src/hcgraph/storage/errors.py",
+      "lines": 12,
+      "doc": "Errors raised by every storage backend.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "NotFoundError",
+          "bases": [
+            "KeyError"
+          ],
+          "doc": "The addressed blob does not exist.",
+          "methods": []
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.storage.factory",
+      "path": "src/hcgraph/storage/factory.py",
+      "lines": 40,
+      "doc": "Pick the storage backend from ``Settings.storage_backend``.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.storage.azure_blob",
+        "hcgraph.storage.cosmos",
+        "hcgraph.storage.local",
+        "hcgraph.storage.protocols"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "build_blob_store(settings)",
+          "doc": ""
+        },
+        {
+          "signature": "build_graph_store(settings)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.storage.local",
+      "path": "src/hcgraph/storage/local.py",
+      "lines": 678,
+      "doc": "File-backed stores: the ``local`` backend (tests and zero-Docker development).",
+      "imports": [
+        "hcgraph.schemas",
+        "hcgraph.storage.errors",
+        "hcgraph.storage.protocols"
+      ],
+      "classes": [
+        {
+          "name": "LocalBlobStore",
+          "bases": [],
+          "doc": "``BlobStore`` on a directory.",
+          "methods": [
+            "async put(self, container, name, data, metadata)",
+            "async get(self, container, name)",
+            "async exists(self, container, name)",
+            "async list(self, container, prefix)",
+            "async metadata(self, container, name)",
+            "async delete(self, container, name)",
+            "async close(self)"
+          ]
+        },
+        {
+          "name": "LocalGraphStore",
+          "bases": [],
+          "doc": "``GraphStore`` on a directory: one sub-directory per tenant, exact cosine search with numpy.",
+          "methods": [
+            "async upsert_documents(self, hospital_tenant_id, documents, graph_version)",
+            "async upsert_chunks(self, hospital_tenant_id, chunks, vectors, graph_version)",
+            "async upsert_entities(self, hospital_tenant_id, entities, vectors, graph_version)",
+            "async upsert_edges(self, hospital_tenant_id, edges, graph_version)",
+            "async upsert_communities(self, hospital_tenant_id, communities, vectors, graph_version)",
+            "async sweep(self, hospital_tenant_id, keep_graph_version)",
+            "async write_manifest(self, manifest)",
+            "async get_entity(self, hospital_tenant_id, entity_id)",
+            "async get_chunks(self, hospital_tenant_id, chunk_ids)",
+            "async get_document(self, hospital_tenant_id, doc_id)",
+            "async adjacency(self, hospital_tenant_id, entity_id)",
+            "async vector_search(self, hospital_tenant_id, level, vector, k)",
+            "async all_entities(self, hospital_tenant_id)",
+            "async all_edges(self, hospital_tenant_id)",
+            "async all_chunks(self, hospital_tenant_id)",
+            "async all_communities(self, hospital_tenant_id)",
+            "async all_documents(self, hospital_tenant_id)",
+            "async partition_version(self, hospital_tenant_id)",
+            "async all_vectors(self, hospital_tenant_id, level)",
+            "async latest_manifest(self)",
+            "async purge_tenant(self, hospital_tenant_id)",
+            "async last_request_charge(self)",
+            "async close(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "validate_tenant(hospital_tenant_id)",
+          "doc": "Accept only well-formed tenant IDs. This is also what stops path traversal in the local store."
+        },
+        {
+          "signature": "validate_container(container)",
+          "doc": "Azure container naming rules, applied to every backend."
+        },
+        {
+          "signature": "validate_blob_name(name)",
+          "doc": "Relative, slash-separated names only: no ``..``, no leading ``/``, no empty or ``.`` segments."
+        },
+        {
+          "signature": "validate_metadata(metadata)",
+          "doc": "Blob metadata travels as HTTP headers: lowercase identifier keys, printable ASCII values."
+        },
+        {
+          "signature": "dominant_version(versions)",
+          "doc": "The version that stamps the most records; ties go to the one that sorts last."
+        },
+        {
+          "signature": "validate_graph_version(graph_version)",
+          "doc": ""
+        },
+        {
+          "signature": "check_records(hospital_tenant_id, ids, records)",
+          "doc": "Every record must belong to the tenant it is written under, and IDs must be unique in the batch."
+        },
+        {
+          "signature": "vector_matrix(vectors, expected_rows, dim)",
+          "doc": "Validate vectors that are parallel to ``expected_rows`` records: one finite row each, one width."
+        },
+        {
+          "signature": "query_vector(vector, dim)",
+          "doc": ""
+        },
+        {
+          "signature": "adjacency_lists(edges)",
+          "doc": "Entity ID -> the edges whose head or tail it is, ordered by edge ID. A self-loop is listed once."
+        },
+        {
+          "signature": "started_at_key(started_at)",
+          "doc": "Fixed-width UTC timestamp, so that string order is time order. Naive values are taken as UTC."
+        }
+      ]
+    },
+    {
       "module": "hcgraph.storage.protocols",
       "path": "src/hcgraph/storage/protocols.py",
-      "lines": 170,
+      "lines": 209,
       "doc": "Storage contracts. Three implementations satisfy them:",
       "imports": [
         "hcgraph.schemas"
@@ -1088,7 +2174,8 @@
             "async exists(self, container, name)",
             "async list(self, container, prefix)",
             "async metadata(self, container, name)",
-            "async delete(self, container, name)"
+            "async delete(self, container, name)",
+            "async close(self)"
           ]
         },
         {
@@ -1098,11 +2185,12 @@
           ],
           "doc": "Adjacency lists and vectors (Step 6, Azure Cosmos DB, partitioned by hospital_tenant_id).",
           "methods": [
-            "async upsert_documents(self, hospital_tenant_id, documents)",
-            "async upsert_chunks(self, hospital_tenant_id, chunks, vectors)",
-            "async upsert_entities(self, hospital_tenant_id, entities, vectors)",
-            "async upsert_edges(self, hospital_tenant_id, edges)",
-            "async upsert_communities(self, hospital_tenant_id, communities, vectors)",
+            "async upsert_documents(self, hospital_tenant_id, documents, graph_version)",
+            "async upsert_chunks(self, hospital_tenant_id, chunks, vectors, graph_version)",
+            "async upsert_entities(self, hospital_tenant_id, entities, vectors, graph_version)",
+            "async upsert_edges(self, hospital_tenant_id, edges, graph_version)",
+            "async upsert_communities(self, hospital_tenant_id, communities, vectors, graph_version)",
+            "async sweep(self, hospital_tenant_id, keep_graph_version)",
             "async write_manifest(self, manifest)",
             "async get_entity(self, hospital_tenant_id, entity_id)",
             "async get_chunks(self, hospital_tenant_id, chunk_ids)",
@@ -1116,8 +2204,10 @@
             "async all_documents(self, hospital_tenant_id)",
             "async all_vectors(self, hospital_tenant_id, level)",
             "async latest_manifest(self)",
+            "async partition_version(self, hospital_tenant_id)",
             "async purge_tenant(self, hospital_tenant_id)",
-            "async last_request_charge(self)"
+            "async last_request_charge(self)",
+            "async close(self)"
           ]
         },
         {
@@ -1153,6 +2243,170 @@
         }
       ],
       "functions": []
+    },
+    {
+      "module": "hcgraph.storage.snapshot",
+      "path": "src/hcgraph/storage/snapshot.py",
+      "lines": 526,
+      "doc": "Step 5: the in-memory property graph and HNSW indexes that serve queries.",
+      "imports": [
+        "hcgraph.schemas",
+        "hcgraph.schemas.common",
+        "hcgraph.schemas.ontology",
+        "hcgraph.storage.protocols"
+      ],
+      "classes": [
+        {
+          "name": "HnswIndex",
+          "bases": [],
+          "doc": "Cosine search over unit vectors: faiss ``IndexHNSWFlat`` with inner product.",
+          "methods": [
+            "unit(matrix)",
+            "add(self, ids, matrix)",
+            "search(self, vector, k)"
+          ]
+        },
+        {
+          "name": "PartitionRecords",
+          "bases": [],
+          "doc": "Everything one tenant partition holds for one graph version.",
+          "methods": [
+            "empty(self)",
+            "counts(self)",
+            "to_bundle(self)",
+            "from_bundle(cls, records, vectors)",
+            "write_dir(self, directory)",
+            "read_dir(cls, directory, hospital_tenant_id)"
+          ]
+        },
+        {
+          "name": "GraphSnapshot",
+          "bases": [],
+          "doc": "What one tenant can see, ready to serve.",
+          "methods": [
+            "build(cls, hospital_tenant_id, partitions, as_of, ef_search)",
+            "search(self, level, vector, k)",
+            "neighbors(self, entity_id)",
+            "stats(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "async read_partition_from_store(store, hospital_tenant_id)",
+          "doc": ""
+        },
+        {
+          "signature": "async write_partition_to_blob(blob, container, records)",
+          "doc": "Store the bundle under ``<tenant>/<graph_version>/`` and point ``latest.json`` at it."
+        },
+        {
+          "signature": "async read_partition_from_blob(blob, container, hospital_tenant_id)",
+          "doc": ""
+        },
+        {
+          "signature": "async load_partition(hospital_tenant_id, store, blob, blob_container, bundled_dir)",
+          "doc": "The partition's records and where they came from (``store``, ``blob``, ``bundled`` or ``none``)."
+        },
+        {
+          "signature": "merge_edges(hospital_tenant_id, groups)",
+          "doc": "Union of edges by ID. Evidence from both partitions supports the same edge."
+        },
+        {
+          "signature": "merge_entities(hospital_tenant_id, groups)",
+          "doc": ""
+        },
+        {
+          "signature": "in_force(status, effective_from, effective_to, as_of)",
+          "doc": "Whether a document with this status and date range is in force on ``as_of``."
+        },
+        {
+          "signature": "effective_documents(documents, as_of)",
+          "doc": "IDs of the documents in force on ``as_of`` (see ``in_force``)."
+        },
+        {
+          "signature": "effective_edges(edges, effective_doc_ids)",
+          "doc": "Edges that at least one document in force supports."
+        },
+        {
+          "signature": "async load_snapshot(hospital_tenant_id, store, blob, blob_container, bundled_dir, as_of, ef_search)",
+          "doc": "The serving snapshot for a tenant: the shared partition plus its own."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.terminology",
+      "path": "src/hcgraph/terminology/__init__.py",
+      "lines": 1,
+      "doc": "",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.terminology.gazetteer",
+      "path": "src/hcgraph/terminology/gazetteer.py",
+      "lines": 391,
+      "doc": "Clinical terminology: surface forms -> canonical node IDs (Step 3 of the pipeline).",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.schemas.kg",
+        "hcgraph.schemas.ontology"
+      ],
+      "classes": [
+        {
+          "name": "Concept",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "surface_forms(self)"
+          ]
+        },
+        {
+          "name": "Mention",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "Resolution",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "resolved(self)"
+          ]
+        },
+        {
+          "name": "Gazetteer",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "by_key(self, key)",
+            "id_for(self, key)",
+            "get(self, entity_id)",
+            "class_members(self, class_key)",
+            "lookup(self, surface)",
+            "name_of(self, entity_id)",
+            "describe(self, entity_id)",
+            "find_mentions(self, text)",
+            "resolve(self, mention, type_hint)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "normalize_surface(text)",
+          "doc": "Case, hyphen and spacing differences do not make a different term."
+        },
+        {
+          "signature": "parse_gazetteer(data)",
+          "doc": ""
+        },
+        {
+          "signature": "load_gazetteer(path)",
+          "doc": "The process-wide gazetteer (parsed once per file)."
+        }
+      ]
     },
     {
       "module": "hcgraph.tools",
@@ -1285,11 +2539,27 @@
     ],
     [
       "hcgraph.cli",
+      "hcgraph.llm.embeddings"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.llm.tokens"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.pipelines.ingest"
+    ],
+    [
+      "hcgraph.cli",
       "hcgraph.security"
     ],
     [
       "hcgraph.cli",
       "hcgraph.versioning"
+    ],
+    [
+      "hcgraph.graph.checkpoints",
+      "hcgraph.schemas"
     ],
     [
       "hcgraph.graph.state",
@@ -1304,12 +2574,264 @@
       "hcgraph.llm.factory"
     ],
     [
+      "hcgraph.llm.embeddings",
+      "hcgraph.config"
+    ],
+    [
       "hcgraph.llm.factory",
       "hcgraph.config"
     ],
     [
       "hcgraph.llm.factory",
       "hcgraph.llm.capabilities"
+    ],
+    [
+      "hcgraph.llm.tokens",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.pipelines.chunking",
+      "hcgraph.llm.tokens"
+    ],
+    [
+      "hcgraph.pipelines.chunking",
+      "hcgraph.pipelines.blocks"
+    ],
+    [
+      "hcgraph.pipelines.chunking",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.pipelines.chunking",
+      "hcgraph.terminology.gazetteer"
+    ],
+    [
+      "hcgraph.pipelines.communities",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.llm.capabilities"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.llm.factory"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.llm.spend"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.llm.tokens"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.pipelines.blocks"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.pipelines.chunking"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.prompts"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.schemas.ontology"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.security.phi"
+    ],
+    [
+      "hcgraph.pipelines.extraction",
+      "hcgraph.terminology.gazetteer"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.audit"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.graph.checkpoints"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.graph.state"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.llm.embeddings"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.llm.spend"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.pipelines.chunking"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.pipelines.communities"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.pipelines.extraction"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.pipelines.ingest_graph"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.pipelines.loaders"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.pipelines.normalization"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.pipelines.quality"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.storage.factory"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.storage.protocols"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.storage.snapshot"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.terminology.gazetteer"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.graph.state"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.llm.tokens"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.pipelines.blocks"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.pipelines.chunking"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.pipelines.communities"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.pipelines.extraction"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.pipelines.loaders"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.pipelines.normalization"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.security.injection"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.security.phi"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.storage.protocols"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.storage.snapshot"
+    ],
+    [
+      "hcgraph.pipelines.ingest_graph",
+      "hcgraph.terminology.gazetteer"
+    ],
+    [
+      "hcgraph.pipelines.loaders",
+      "hcgraph.pipelines.blocks"
+    ],
+    [
+      "hcgraph.pipelines.loaders",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.pipelines.normalization",
+      "hcgraph.pipelines.extraction"
+    ],
+    [
+      "hcgraph.pipelines.normalization",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.pipelines.normalization",
+      "hcgraph.schemas.ontology"
+    ],
+    [
+      "hcgraph.pipelines.normalization",
+      "hcgraph.terminology.gazetteer"
+    ],
+    [
+      "hcgraph.pipelines.quality",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.pipelines.quality",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.pipelines.quality",
+      "hcgraph.schemas.ontology"
     ],
     [
       "hcgraph.prompts",
@@ -1344,6 +2866,10 @@
       "hcgraph.schemas.common"
     ],
     [
+      "hcgraph.schemas.ontology",
+      "hcgraph.schemas.kg"
+    ],
+    [
       "hcgraph.schemas.ops",
       "hcgraph.schemas.common"
     ],
@@ -1376,8 +2902,92 @@
       "hcgraph.storage.protocols"
     ],
     [
+      "hcgraph.storage.azure_blob",
+      "hcgraph.storage.errors"
+    ],
+    [
+      "hcgraph.storage.azure_blob",
+      "hcgraph.storage.local"
+    ],
+    [
+      "hcgraph.storage.cosmos",
+      "hcgraph.logsetup"
+    ],
+    [
+      "hcgraph.storage.cosmos",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.storage.cosmos",
+      "hcgraph.storage.local"
+    ],
+    [
+      "hcgraph.storage.cosmos",
+      "hcgraph.storage.protocols"
+    ],
+    [
+      "hcgraph.storage.factory",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.storage.factory",
+      "hcgraph.storage.azure_blob"
+    ],
+    [
+      "hcgraph.storage.factory",
+      "hcgraph.storage.cosmos"
+    ],
+    [
+      "hcgraph.storage.factory",
+      "hcgraph.storage.local"
+    ],
+    [
+      "hcgraph.storage.factory",
+      "hcgraph.storage.protocols"
+    ],
+    [
+      "hcgraph.storage.local",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.storage.local",
+      "hcgraph.storage.errors"
+    ],
+    [
+      "hcgraph.storage.local",
+      "hcgraph.storage.protocols"
+    ],
+    [
       "hcgraph.storage.protocols",
       "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.storage.snapshot",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.storage.snapshot",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.storage.snapshot",
+      "hcgraph.schemas.ontology"
+    ],
+    [
+      "hcgraph.storage.snapshot",
+      "hcgraph.storage.protocols"
+    ],
+    [
+      "hcgraph.terminology.gazetteer",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.terminology.gazetteer",
+      "hcgraph.schemas.kg"
+    ],
+    [
+      "hcgraph.terminology.gazetteer",
+      "hcgraph.schemas.ontology"
     ],
     [
       "hcgraph.versioning",

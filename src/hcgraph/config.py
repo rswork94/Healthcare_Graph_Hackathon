@@ -34,9 +34,10 @@ AZURITE_CONNECTION_STRING = (
 
 
 class Settings(BaseSettings):
+    # No ``env_file`` here on purpose. Only ``get_settings`` names the dotenv file, so a
+    # ``Settings(...)`` built directly (as tests do) can never pick up the key in ``.env``.
     model_config = SettingsConfigDict(
         env_prefix="HCGRAPH_",
-        env_file=str(REPO_ROOT / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -69,16 +70,22 @@ class Settings(BaseSettings):
     cosmos_endpoint: str = "http://127.0.0.1:8081"
     cosmos_key: SecretStr = SecretStr(COSMOS_EMULATOR_KEY)
     cosmos_database: str = "hcgraph"
+    cosmos_container_graph: str = "kg"
     blob_connection_string: SecretStr = SecretStr(AZURITE_CONNECTION_STRING)
     blob_container_raw: str = "raw-docs"
     blob_container_snapshots: str = "graph-snapshots"
     redis_url: str | None = None  # None -> in-process fallback
 
     # --- embeddings ----------------------------------------------------------
+    #: "fastembed" = bge ONNX model; "hash" = deterministic hashed vectors (tests, no download).
+    embedding_backend: Literal["fastembed", "hash"] = "fastembed"
     embedding_model: str = "BAAI/bge-base-en-v1.5"
     embedding_dim: int = 768
     embedding_cache_dir: Path = REPO_ROOT / ".cache" / "fastembed"
     embedding_threads: int = 4
+    #: HNSW search breadth; 256 gave recall 0.9965 in spike 1 (64 gave 0.85).
+    hnsw_ef_search: int = 256
+    tiktoken_cache_dir: Path = REPO_ROOT / ".cache" / "tiktoken"
 
     # --- API -----------------------------------------------------------------
     api_host: str = "127.0.0.1"
@@ -94,6 +101,20 @@ class Settings(BaseSettings):
     prompts_dir: Path = REPO_ROOT / "prompts"
     hyperparameters_file: Path = REPO_ROOT / "config" / "hyperparameters.yaml"
     flags_file: Path = REPO_ROOT / "config" / "flags.yaml"
+    gazetteer_file: Path = REPO_ROOT / "data" / "terminology" / "gazetteer.yaml"
+    #: Recorded LLM extraction answers, committed with the corpus: re-ingesting it costs nothing.
+    extraction_cache_file: Path = REPO_ROOT / "data" / "cache" / "extraction.jsonl"
+    #: Graph snapshot committed with the repo; served when no store has been ingested yet.
+    snapshot_dir: Path = REPO_ROOT / "data" / "snapshot"
+
+    # --- ingest --------------------------------------------------------------
+    #: A chunk is sent to the extractor only if it names at least this many known entities.
+    extraction_min_mentions: int = 2
+    extraction_concurrency: int = 4
+    #: A document is quarantined as patient-level when it holds this many direct identifiers...
+    quarantine_direct_identifiers: int = 5
+    #: ...or this many PHI findings per 1,000 tokens.
+    quarantine_phi_per_1k_tokens: float = 15.0
 
     # --- operations ----------------------------------------------------------
     #: Kill switch: when true the API answers 503 for every query endpoint.

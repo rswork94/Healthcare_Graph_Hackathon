@@ -107,3 +107,16 @@ def test_tests_run_in_mock_mode_without_a_key() -> None:
 def test_prod_live_mode_requires_a_key() -> None:
     with pytest.raises(ValidationError):
         Settings(_env_file=None, env="prod", mock_llm=False)  # type: ignore[call-arg]
+
+
+def test_settings_built_directly_never_read_the_dotenv_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only ``get_settings`` names the dotenv file, so a test that builds ``Settings`` cannot load the key."""
+    assert Settings.model_config.get("env_file") is None
+
+    dotenv = tmp_path / ".env"
+    dotenv.write_text("HCGRAPH_LLM_BUDGET_USD_PER_HOUR=1.25\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert Settings().llm_budget_usd_per_hour == 5.0
+    assert Settings(_env_file=dotenv).llm_budget_usd_per_hour == 1.25  # type: ignore[call-arg]

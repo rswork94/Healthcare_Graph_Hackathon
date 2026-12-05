@@ -1,8 +1,8 @@
 """The ``hcgraph`` command.
 
-M0 commands: version, serve, openapi, key (create | list | revoke | rotate),
-audit verify. Ingest, query, eval, redteam, sweep, graph and tenant commands are
-added by their milestones.
+Commands: version, serve, openapi, key (create | list | revoke | rotate),
+audit verify, ingest, warmup. Query, eval, redteam, sweep, graph and tenant
+commands are added by their milestones.
 """
 
 from __future__ import annotations
@@ -118,9 +118,38 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     return 1
 
 
+def _cmd_ingest(args: argparse.Namespace) -> int:
+    from hcgraph.pipelines.ingest import run_cli
+
+    return run_cli(args)
+
+
+def _cmd_warmup(_: argparse.Namespace) -> int:
+    """Download the tokenizers and the embedding model so later runs need no network."""
+    from hcgraph.llm.embeddings import build_embeddings, embedding_model_id
+    from hcgraph.llm.tokens import warmup
+
+    cfg = get_settings()
+    counts = warmup(cfg)
+    print(f"tokenizers ready: {counts}")
+    vector = build_embeddings(cfg).embed_query("warfarin and amiodarone")
+    print(f"embedding model ready: {embedding_model_id(cfg)} ({len(vector)} dimensions)")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="hcgraph", description="Healthcare Graph RAG platform")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    from hcgraph.pipelines.ingest import add_arguments as add_ingest_arguments
+
+    ingest = sub.add_parser("ingest", help="build the knowledge graph from the source documents")
+    add_ingest_arguments(ingest)
+    ingest.set_defaults(func=_cmd_ingest)
+
+    sub.add_parser("warmup", help="download tokenizers and the embedding model").set_defaults(
+        func=_cmd_warmup
+    )
 
     sub.add_parser("version", help="print the application version").set_defaults(func=_cmd_version)
 

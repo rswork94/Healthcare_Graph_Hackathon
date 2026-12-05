@@ -1,0 +1,62 @@
+{
+  "resourceType": "Bundle",
+  "id": "FHIR-PROTOCOL-ALPHA-017",
+  "type": "collection",
+  "meta": {
+    "tag": [
+      {
+        "system": "urn:hcgraph:corpus",
+        "code": "synthetic",
+        "display": "SYNTHETIC DOCUMENT. Written for a software demonstration. It is not clinical, legal or billing guidance and must not be used for patient care."
+      }
+    ]
+  },
+  "identifier": {
+    "system": "urn:hcgraph:doc-id",
+    "value": "FHIR-PROTOCOL-ALPHA-017"
+  },
+  "entry": [
+    {
+      "fullUrl": "urn:hcgraph:PlanDefinition/fhir-protocol-alpha-017",
+      "resource": {
+        "resourceType": "PlanDefinition",
+        "id": "fhir-protocol-alpha-017",
+        "status": "active",
+        "title": "Alpha General Hospital Anticoagulation Protocol",
+        "type": {
+          "text": "clinical protocol"
+        },
+        "date": "2026-03-01",
+        "publisher": "Alpha General Hospital (synthetic)",
+        "description": "SYNTHETIC DOCUMENT. Written for a software demonstration. It is not clinical, legal or billing guidance and must not be used for patient care.",
+        "action": [
+          {
+            "id": "action-1",
+            "title": "INR monitoring cadence",
+            "description": "Warfarin is monitored with the INR. The anticoagulation clinic measures the INR weekly until two consecutive results are in range, then every 4 weeks. A result above 4.5 is telephoned to the prescriber the same day."
+          },
+          {
+            "id": "action-2",
+            "title": "Choice of direct oral anticoagulant",
+            "description": "Apixaban is the preferred direct oral anticoagulant and is covered under Tier 2. Rivaroxaban requires prior authorization under rule PA-A-104 and dabigatran requires prior authorization under rule PA-A-105."
+          },
+          {
+            "id": "action-3",
+            "title": "Renal check before dispensing apixaban",
+            "description": "Before apixaban is dispensed the pharmacist applies dose rule RD-01: apixaban requires the reduced dose when the rule's criteria are met. The pharmacist records age, weight and serum creatinine on the order."
+          },
+          {
+            "id": "action-4",
+            "title": "Antibiotic for a patient taking warfarin",
+            "description": "Warfarin interacts with sulfamethoxazole/trimethoprim, so for a urinary tract infection in a patient taking warfarin the first choice is nitrofurantoin, which treats urinary tract infection without changing the INR. If sulfamethoxazole/trimethoprim cannot be avoided the clinic books an INR for day 3."
+          },
+          {
+            "id": "action-5",
+            "title": "Billing the clinic service",
+            "description": "The anticoagulation management service is coded as 93793, once for each INR result reviewed."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -49,29 +49,56 @@ class BlobStore(Protocol):
 
     async def delete(self, container: str, name: str) -> None: ...
 
+    async def close(self) -> None:
+        """Release connections. Safe to call more than once."""
+        ...
+
 
 @runtime_checkable
 class GraphStore(Protocol):
     """Adjacency lists and vectors (Step 6, Azure Cosmos DB, partitioned by hospital_tenant_id)."""
 
     # --- writes (ingest; all idempotent upserts keyed by ID) -----------------
+    # Every record is stamped with the graph version that wrote it, so a later
+    # ``sweep`` can remove what a new version no longer contains.
     async def upsert_documents(
-        self, hospital_tenant_id: str, documents: Sequence[DocumentRecord]
+        self, hospital_tenant_id: str, documents: Sequence[DocumentRecord], *, graph_version: str
     ) -> None: ...
 
     async def upsert_chunks(
-        self, hospital_tenant_id: str, chunks: Sequence[Chunk], vectors: Sequence[Vector]
+        self,
+        hospital_tenant_id: str,
+        chunks: Sequence[Chunk],
+        vectors: Sequence[Vector],
+        *,
+        graph_version: str,
     ) -> None: ...
 
     async def upsert_entities(
-        self, hospital_tenant_id: str, entities: Sequence[Entity], vectors: Sequence[Vector]
+        self,
+        hospital_tenant_id: str,
+        entities: Sequence[Entity],
+        vectors: Sequence[Vector],
+        *,
+        graph_version: str,
     ) -> None: ...
 
-    async def upsert_edges(self, hospital_tenant_id: str, edges: Sequence[Edge]) -> None: ...
+    async def upsert_edges(
+        self, hospital_tenant_id: str, edges: Sequence[Edge], *, graph_version: str
+    ) -> None: ...
 
     async def upsert_communities(
-        self, hospital_tenant_id: str, communities: Sequence[Community], vectors: Sequence[Vector]
+        self,
+        hospital_tenant_id: str,
+        communities: Sequence[Community],
+        vectors: Sequence[Vector],
+        *,
+        graph_version: str,
     ) -> None: ...
+
+    async def sweep(self, hospital_tenant_id: str, keep_graph_version: str) -> int:
+        """Delete the tenant's records written by any other graph version. Returns the number removed."""
+        ...
 
     async def write_manifest(self, manifest: IngestManifest) -> None: ...
 
@@ -108,6 +135,14 @@ class GraphStore(Protocol):
 
     async def latest_manifest(self) -> IngestManifest | None: ...
 
+    async def partition_version(self, hospital_tenant_id: str) -> str | None:
+        """The graph version stamped on the tenant's documents; ``None`` for an empty partition.
+
+        Between an upsert and its sweep two versions are present: the one that
+        stamps the most documents is returned.
+        """
+        ...
+
     # --- lifecycle -----------------------------------------------------------
     async def purge_tenant(self, hospital_tenant_id: str) -> int:
         """Delete everything in the tenant's partition. Returns the number of records removed."""
@@ -115,6 +150,10 @@ class GraphStore(Protocol):
 
     async def last_request_charge(self) -> float:
         """Request units of the most recent call (0.0 where the backend reports none)."""
+        ...
+
+    async def close(self) -> None:
+        """Release connections. Safe to call more than once."""
         ...
 
 

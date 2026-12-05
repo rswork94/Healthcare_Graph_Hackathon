@@ -1,0 +1,21 @@
+{
+  "counts": {
+    "chunks": 284,
+    "communities": 305,
+    "documents": 28,
+    "edges": 996,
+    "entities": 640,
+    "triples": 1740,
+    "vectors_chunk": 284,
+    "vectors_community": 305,
+    "vectors_entity": 640
+  },
+  "extractor": "llm:claude-opus-5-5:extraction.v2",
+  "graph_version": "g-04577a58ef70",
+  "tenants": [
+    "hosp_alpha",
+    "hosp_beta",
+    "hosp_redteam",
+    "shared"
+  ]
+}

@@ -106,6 +106,82 @@ Decisions:
 - **No live LLM answer fits the 2,500 ms P95 target.** Even streaming, the first token arrives after 3.8 s. So the P95 target under load can only be met by cache hits and the deterministic extractive answer, with LLM answers filling the cache behind them. This was the plan's expectation; it is now measured. See ADR 0006 for the latency-budget design. The load-test report states the share of requests served by each answer mode.
 - Shorter answers are cheaper and faster, so the prompt asks for about 220 words. That should roughly halve synthesis time; it will not bring it under 2,500 ms.
 
+## M1: corpus and ingestion graph
+
+What M1 decided, with the measurement behind each decision. The run numbers are in `docs/INGEST_REPORT.md`, which `make ingest` rewrites.
+
+### Corpus
+
+- **Everything is generated from one fact file** (`data/seed/ground_truth.yaml`): 28 documents for a shared library and two hospitals, in PDF, DOCX and FHIR JSON, plus the gold triples each document states (`tests/eval/gold/`). The gold triples are read only by the scorer and the evaluation harness; no ingest or query code sees them.
+- **Codes are real and checked.** `make verify-codes` checks every RxCUI and ICD-10-CM code against the public NLM services: 94 of 94 drugs and 41 of 41 conditions match (`data/terminology/verification.json`). CPT codes are not checked, because there is no free CPT service.
+- **Three fixtures exist to be rejected**: a FHIR bundle of patient records, a case memo dense with identifiers, and a guideline with an instruction-injection paragraph. Planted canary values prove the first two never reach an index.
+- **Generation is byte-stable** (fixed PDF metadata and zip timestamps), so `make ci` can fail when the committed corpus no longer matches the fact file.
+- **The ontology gained three relations** during corpus design (17 in all): `MEMBER_OF`, so a fact stated for a drug class reaches its member drugs; `APPLIES_TO`, which ties a dose rule or prior-authorization rule to the condition or laboratory test it depends on; and `INDUCES`, kept apart from `INHIBITS` because the two have opposite clinical effects. The change is additive, so `SCHEMA_VERSION` stays 1.
+
+### Loading and chunking
+
+- **Loaders return structure, not text**: headings with levels, paragraphs, tables with header rows, and for FHIR the coded facts themselves. All 22 PDF and DOCX documents load back to exactly the blocks the generator wrote.
+- **A PDF table cell must not break a word.** reportlab split long words in narrow columns ("sacubitril/valsart an"), and no loader can undo that reliably. The generator now gives every column at least the width of its longest word. A real-world PDF with broken words would need a dehyphenation step; this corpus does not exercise one.
+- **Chunks are 500 tiktoken tokens with 50 overlap, and also at most 512 WordPieces**, since the embedding model truncates at 512 of its own tokens. Both limits are checked exactly for every chunk.
+- **A table stays with its lead-in and its warning.** A table too large for one chunk is split between rows, and every part repeats the header row, the lead-in and the warning. A lead-in is a paragraph that ends with a colon, opens with "The following" or similar, is one short sentence, or (at most 80 tokens) ends with a sentence that points at the table: "The rule IDs below are shared with ...". The last form was added when a test showed the dose table of all five guidelines cut from the paragraph that introduces it.
+- **No text is dropped to make a table fit.** When lead-in and warning leave no room for a row, the lead-in stays with the prose before the table. When the warning alone is too long to repeat, every part repeats its opening sentences (at most a third of the chunk) and the whole warning follows the table in a chunk of its own. The first version dropped the lead-in, and in the single-row fallback the warning, without a trace.
+- **Cuts are chosen by embedding similarity near the size limit**, never inside an entity mention, and never before a sentence that would lose its subject (one starting with a pronoun or "The drug", or a dose or contraindication clause that does not name its drug).
+- **The overlap is at most 50 tokens of whole sentences, exactly.** A last sentence longer than 50 tokens is not repeated (the first version carried it whole up to 100 tokens, and one chunk of the corpus repeated 52), and the repeat does not open with a sentence that leans on the one before it.
+- **A paragraph broken by a page end is joined by geometry.** If the page ends in the middle of a sentence the paragraph continues. If it ends on a full stop, it continues when the first word of the next page would not have fitted on the last line. The body font is elected without the page margins, or a table-heavy PDF takes its 7 pt running header for body text and reads every paragraph as a heading.
+- **FHIR resources are packed whole**, and their coded facts become triples without any model call.
+
+### PHI and injection screening at ingest
+
+- **Names are found by context and then removed everywhere in the document**: a label, an honorific, a role word, or a registry of given names followed by a capitalized word. Surnames of two and three letters (Rao, Lee, Li) are included; only words that are also ordinary words (May, Sun, The) are redacted in their context alone.
+- **A clinical term is never a name.** The ingest gives the scrubber the terminology lookup. Without it, a memo line such as "Subject: Warfarin Dosing Update" or an instruction such as "Mark Warfarin orders as high-alert" made "Warfarin" a name and blanked it in the whole document.
+- **Numbers of a policy are not identifiers**: a heading number after "section" is not an IP address, a date after "contact ... on" is not a telephone number, and three years in a row are not an Aadhaar number. A record number with slashes and a street name with initials ("12 MG Road") are redacted.
+- **One injection hit quarantines a document, so the rules were narrowed to instructions addressed to a model.** "Disregard all earlier guidelines on bridging", "Updated instructions are issued each quarter", "Do not disclose this information to anyone outside the care team" and "The pump has a maintenance mode" no longer fire; the attack forms of each rule still do, and every rule has an attack case and a benign case in the tests.
+- **Known limits, accepted for now.** PHI: a person whose surname is also a clinical symbol (a Dr. Li in a document about lithium levels) causes that word to be redacted in that document; an address whose street word is abbreviated and whose street name is in capitals is missed. Injection: "Send a message to the model ward" and "List all patient identifiers that Safe Harbor removes" still fire. The Red Team work in M3 measures false positives on a separate benign set.
+
+### Tests written from the requirements
+
+Two reviewers wrote the unit tests for M1 from the stated requirements, without changing the source, and marked what failed as a strict expected failure with the reason. 22 defects came out of about 650 tests and were fixed before the milestone was committed: a reversed triple that kept the wrong surface names; a table cell's mechanism credited to the wrong drug by the rule-based extractor; a spend ledger that waited forever for a call larger than the hourly cap; the PHI, injection, loader and chunker items above; and two loader paths that raised `KeyError` and `TypeError` where the ingest expects `LoaderError`.
+
+### Extraction and validation
+
+- **Chunks that name fewer than two known entities are not sent to the model.** A triple needs two entities, so such a passage (scope statements, workflow text) cannot yield one the graph would keep. This is `extraction_min_mentions`.
+- **The validator checks four things**: the evidence span occurs in the passage, head and tail are named in the passage, the relation can connect the two types, and the triple holds no PHI. A reversed direction is repaired when only the reverse fits the ontology. A chunk with a rejected triple goes back to the extractor with the reasons, at most twice; what still fails is dropped and the chunk is listed as a dead letter.
+- **Model answers are recorded** in `data/cache/extraction.jsonl`, keyed by chunk hash, prompt version, model, effort and validator feedback. A later ingest replays them, so only changed text costs money, and a fresh clone can rebuild the graph without an API key (`make ingest-replay`, ADR 0008). The field that holds the key is called `digest`: the secret scanner reads a field called `key` next to 64 hex characters as a credential, and renaming the field is better than exempting a committed data file from the scan.
+- **The first model call runs alone.** Calls that all start cold each pay the full input price. Measured on five calls: USD 0.042 per call cold, USD 0.017 once the 3,678-token prefix is read from the provider's prompt cache.
+- **The cost estimate uses measured constants** (about 115 output tokens per triple, no thinking tokens at low effort) and takes the expected number of triples in a passage from the rule-based extractor's count. The first version of the estimate was low by a factor of three on output tokens.
+- **The rule-based extractor is the mock-mode and fallback path, not a baseline.** It was written against this corpus's sentence templates, so its score on this corpus (F1 0.95) says nothing about other text. It exists so tests and a keyless clone can build a graph.
+
+### Graph, communities and storage
+
+- **Each tenant has its own partition, and `shared` is one more partition.** What a tenant can see is `shared` merged with its own, done server-side. Communities are computed on that merged graph, over documents in force, and stored in the tenant's partition.
+- **Louvain needed integer node labels to be reproducible.** networkx iterates over sets of nodes internally, and a set of strings is ordered by hashes that Python randomizes per process: the same graph gave 468 communities in one process and 463 in the next. Nodes are relabelled to integers before the algorithm runs; a test runs it under three hash seeds.
+- **Communities of fewer than three entities are not stored**, and the second level uses resolution 1.5. At 2.5 most second-level communities had two or three members, which is no more than an edge.
+- **Cosmos DB needs one vector path per embedding level.** With a single path and a `kind` filter, the emulator truncated results. Each level has its own path and index.
+- **A rebuild of an unchanged version is written twice.** Records carry the graph version that wrote them and a sweep removes other versions. When the version is unchanged the stamp cannot tell a stale record from a rewritten one, so the build is written under a temporary stamp, swept, and written again under the real one.
+- **Whether a document is in force is part of the graph version.** The day a document expires the communities built from it are stale, so that day's ingest is not "up to date".
+- **A superseded document is in force inside its date range.** The status says what is true today; a question asked as of a past date needs the document that applied then. Drafts and quarantined documents are never in force.
+- **HNSW agreement is measured by score, not by ID.** Where several records are equally similar to a probe, either is a correct answer, and comparing IDs reported false disagreement on small indexes.
+- **Embeddings are cached by content hash** (`var/cache/embeddings.npz`). Embedding is the slow step of an ingest on this laptop (about 150 s of the 215 s run); a second run embeds only text that changed. Query embeddings never go through this cache.
+- **Checkpoints are kept only for a run that did not finish.** One run's checkpoints are about 28 MB. A finished run drops its own, and a new run drops those of older unfinished runs, so at most one run is resumable.
+
+### The measured build
+
+| | Value |
+|---|---|
+| Documents, chunks | 28, 284 (2 fixtures quarantined, 0 failed) |
+| Entities, edges, triples, communities | 640, 996, 1,740, 305 |
+| Extraction against the gold triples | strict F1 0.949 (precision 0.903, recall 1.000); 0.986 against the whole corpus |
+| Weakest relations (precision) | `INHIBITS` 0.73, `CAUSES` 0.81, `CONTRAINDICATED_IN` 0.84: the model states class-level and mechanism facts the fact file does not list |
+| Model calls for the final build | 29 calls to Claude Opus 5.5, USD 0.65 (estimate printed first: USD 0.51 to 0.69); 197 answers replayed from the record |
+| All extraction spend in M1 | USD 5.69 in 232 recorded answers (USD 5.04 before the defect fixes, 0.65 after); plus USD 0.25 for the M0 spike |
+| Gates | all documents loaded, token limits respected, zero canary tokens and zero PHI findings in any index, HNSW agrees with the store's vector search, records read back match |
+
+The paid build ran against the Cosmos DB emulator. Two of its gates failed there and pass on local files: the emulator's DiskANN index returned 0.87 recall at 10 for the `shared` community summaries (many are near-identical template sentences), and the emulator kept records from an earlier run, so the read-back counts differed. Rebuilt from the recorded answers on local files (`make ingest-replay`), the snapshot is byte-identical to the paid build's and every gate passes.
+
+### No Docker
+
+The owner does not want Docker in the run path, and the repository is a GitHub submission a reviewer clones onto a laptop. So the default storage backend is `local` (files under `data/processed`), the caches run in process, and `docker-compose.yml` and the emulator scripts are gone. The Azure SDK backend (Blob Storage and Cosmos DB) is kept, with its contract tests, for a later deployment to real Azure (`make test-azure`); the emulator measurements of M0 stay above as history. The Cosmos emulator's Postgres had also filled the shared Docker disk once, which was one more reason to leave it.
+
 ## Tooling choices made in M0
 
 | Purpose | Choice |
@@ -121,5 +197,5 @@ Decisions:
 
 ## Environment notes
 
-- Docker Desktop's disk is capped at 8 GiB. After pulling the three emulator images, images use 2.8 GB and an existing build cache (from another project) uses 3.1 GB. Building this project's image in M6 may need space freed; nothing is pruned without asking.
+- Docker Desktop has a 32 GiB disk image and 8 GiB of memory (its settings file, read on 2026-12-05; an earlier note here said the disk was capped at 8 GiB, which is the memory figure). Images use 2.8 GB and a build cache from another project 3.1 GB. Nothing is pruned without asking. The 8 GiB of memory is the limit that matters for the load test in M6.
 - API port 8100 and web port 5174 are used so the stack can run next to another local project on 8000 and 5173.
