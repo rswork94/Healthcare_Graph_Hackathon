@@ -8,7 +8,7 @@ UV := uv run
 .PHONY: help install warmup corpus verify-codes ingest ingest-mock ingest-replay ingest-estimate test test-azure \
 	lint fmt typecheck arch audit secrets openapi map graph ci spikes spikes-paid clean \
 	redteam redteam-live chaos-rca chaos-rca-live guard-bank golden-set eval eval-ablations eval-live kpi-report token-savings \
-	load-smoke load-k6 load-jmeter load-summary
+	load-smoke load-k6 load-jmeter load-summary web serve demo
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -172,3 +172,13 @@ load-summary: ## merge k6, JMeter and collector outputs into tests/load/results/
 	$(UV) python tests/load/summarize.py --k6 $(LOAD_OUT)/k6_summary.json --jmeter $(LOAD_OUT)/jmeter.jtl \
 		--timeline $(LOAD_OUT)/collector_timeline_k6.jsonl $(LOAD_OUT)/collector_timeline_jmeter.jsonl \
 		--out $(LOAD_OUT)/summary.json --note "$(LOAD_NOTE)"
+
+# --- running the app -------------------------------------------------------------------
+web: ## build the React UI into web/dist (served by the API at /)
+	cd web && npm ci && npm run build
+
+serve: ## the API and UI at http://127.0.0.1:8100 with the settings in .env (live Claude answers when a key is set)
+	HCGRAPH_DEMO_MODE=true $(UV) hcgraph serve --port 8100
+
+demo: ## the API and UI at http://127.0.0.1:8100 in mock mode: no API key, no cost
+	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true HCGRAPH_DEMO_MODE=true $(UV) hcgraph serve --port 8100
