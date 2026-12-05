@@ -385,6 +385,9 @@ class GraphSnapshot:
     #: Edges kept for history only (their documents are superseded or not yet in force).
     inactive_edge_ids: set[str] = field(default_factory=set)
     sources: dict[str, str] = field(default_factory=dict)
+    #: level -> (IDs, unit vectors), the same rows as the HNSW index: exact similarity for every candidate.
+    vectors: dict[EmbeddingLevel, tuple[list[str], Matrix]] = field(default_factory=dict)
+    _rows: dict[EmbeddingLevel, dict[str, int]] = field(default_factory=dict, repr=False)
 
     @classmethod
     def build(
@@ -429,6 +432,7 @@ class GraphSnapshot:
                 )
 
         indexes: dict[EmbeddingLevel, HnswIndex] = {}
+        kept_vectors: dict[EmbeddingLevel, tuple[list[str], Matrix]] = {}
         keep = {
             EmbeddingLevel.CHUNK: {c.chunk_id for c in chunks.values() if c.doc_id in in_force},
             EmbeddingLevel.ENTITY: set(entities),
@@ -437,6 +441,8 @@ class GraphSnapshot:
         for level in EmbeddingLevel:
             seen: set[str] = set()
             index: HnswIndex | None = None
+            level_ids: list[str] = []
+            level_rows: list[Matrix] = []
             for part in parts:
                 ids, matrix = part.vectors.get(level, ([], np.zeros((0, 0), dtype=np.float32)))
                 rows = [
@@ -448,8 +454,11 @@ class GraphSnapshot:
                     index = HnswIndex(int(matrix.shape[1]), ef_search=ef_search)
                 index.add([ids[i] for i in rows], matrix[rows])
                 seen.update(ids[i] for i in rows)
+                level_ids.extend(ids[i] for i in rows)
+                level_rows.append(HnswIndex.unit(matrix[rows]))
             if index is not None:
                 indexes[level] = index
+                kept_vectors[level] = (level_ids, np.vstack(level_rows))
         version = own.graph_version if own is not None else (parts[0].graph_version if parts else "")
         return cls(
             hospital_tenant_id=hospital_tenant_id,
@@ -463,6 +472,8 @@ class GraphSnapshot:
             graph=graph,
             indexes=indexes,
             inactive_edge_ids=set(edges) - active,
+            vectors=kept_vectors,
+            _rows={level: {rid: i for i, rid in enumerate(ids)} for level, (ids, _) in kept_vectors.items()},
         )
 
     # --- reads ----------------------------------------------------------------
@@ -470,6 +481,21 @@ class GraphSnapshot:
     def search(self, level: EmbeddingLevel, vector: npt.ArrayLike, k: int) -> list[tuple[str, float]]:
         index = self.indexes.get(level)
         return index.search(vector, k) if index is not None else []
+
+    def similarities(self, level: EmbeddingLevel, vector: npt.ArrayLike) -> dict[str, float]:
+        """Exact cosine similarity of ``vector`` to every record at ``level``."""
+        ids, matrix = self.vectors.get(level, ([], np.zeros((0, 0), dtype=np.float32)))
+        if not ids:
+            return {}
+        probe = HnswIndex.unit(vector)[0]
+        if probe.shape[0] != matrix.shape[1]:
+            return {}
+        scores = matrix @ probe
+        return dict(zip(ids, (float(x) for x in scores), strict=True))
+
+    def vector_of(self, level: EmbeddingLevel, record_id: str) -> Matrix | None:
+        row = self._rows.get(level, {}).get(record_id)
+        return None if row is None else self.vectors[level][1][row]
 
     def neighbors(self, entity_id: str) -> list[Edge]:
         """Active edges whose head or tail is ``entity_id``, heaviest first."""

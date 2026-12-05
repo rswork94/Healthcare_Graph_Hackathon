@@ -10,6 +10,8 @@
     "vectors_community": 305,
     "vectors_entity": 640
   },
+  "embedding_dim": 768,
+  "embedding_model": "BAAI/bge-base-en-v1.5",
   "extractor": "llm:claude-opus-5-5:extraction.v2",
   "graph_version": "g-04577a58ef70",
   "tenants": [

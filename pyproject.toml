@@ -63,7 +63,7 @@ asyncio_default_fixture_loop_scope = "function"
 addopts = "-q --disable-socket --allow-unix-socket"
 markers = [
     "live: calls a real LLM and costs money; excluded from make test",
-    "emulator: needs `make up` (Redis, Azurite, Cosmos emulator); run with make test-emulators",
+    "emulator: needs real Azure Blob and Cosmos DB endpoints set in .env; run with make test-azure",
 ]
 
 [tool.ruff]
@@ -83,6 +83,8 @@ ignore = [
 "tests/**" = ["S105", "S106", "S311"]
 "spikes/**" = ["S", "E501", "B023", "RUF007", "ASYNC110", "SIM105"]
 "scripts/**" = ["S603", "S607"]
+# Rule packs: detection regexes and refusal texts read better unwrapped.
+"src/hcgraph/agents/guard.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -95,6 +97,12 @@ warn_unused_ignores = true
 module = ["faiss.*", "fastembed.*", "networkx.*", "fastmcp.*", "redis.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
+
+# fastmcp is not type-checked (skipped above), so its decorators and base classes are Any.
+[[tool.mypy.overrides]]
+module = ["hcgraph.mcp_servers.*"]
+disallow_untyped_decorators = false
+disallow_subclassing_any = false
 
 # Architecture contracts, checked by `make arch` (import-linter).
 [tool.importlinter]

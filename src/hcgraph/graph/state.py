@@ -29,11 +29,20 @@ from hcgraph.schemas import (
     Incident,
     IngestManifest,
     McpCall,
+    QueryResponse,
     SreState,
     StructuredAnswer,
     TraceEvent,
     Triple,
 )
+
+
+def add_stage_ms(left: dict[str, float] | None, right: dict[str, float] | None) -> dict[str, float]:
+    """Reducer: stage timings from several nodes add up (two tool rounds are two syntheses)."""
+    merged = dict(left or {})
+    for stage, value in (right or {}).items():
+        merged[stage] = round(merged.get(stage, 0.0) + value, 3)
+    return merged
 
 
 class RetrievedEdge(TypedDict):
@@ -95,7 +104,8 @@ class QueryState(TypedDict, total=False):
     # --- hybrid_retrieve / sufficiency_check ---------------------------------
     seed_entity_ids: list[str]
     hop_radius: int
-    edges: list[RetrievedEdge]
+    #: Kept edges: the ``RetrievedEdge`` keys plus traversal extras (types, on_path, doc_ids).
+    edges: list[dict[str, Any]]
     chunk_ids: list[str]
     context_text: str
     baseline_context_tokens: int
@@ -131,6 +141,31 @@ class QueryState(TypedDict, total=False):
     mcp_calls: Annotated[list[McpCall], operator.add]
     errors: Annotated[list[str], operator.add]
     hop_expansions: int
+
+    # --- bookkeeping of the query graph (M2) ---------------------------------
+    #: ``time.perf_counter()`` when the request entered the graph.
+    started_at: float
+    #: Milliseconds per trace stage; nodes add to it.
+    stage_ms: Annotated[dict[str, float], add_stage_ms]
+    graph_version: str
+    namespace: str
+    query_vector: list[float] | None
+    answer_cache_key: str
+    semantic_filters: dict[str, str]
+    cache_similarity: float
+    #: ref ID -> documents it may be cited with; ref ID -> text behind it.
+    citable: dict[str, list[str]]
+    evidence: dict[str, str]
+    paths: list[list[str]]
+    community_ids: list[str]
+    claims: int
+    removed_claims: int
+    guard_reasons: list[str]
+    llm_429s: int
+    late_answer: bool
+    followups: list[str]
+    #: The finished response, set by the ``observability`` node.
+    response: QueryResponse
 
 
 class IngestState(TypedDict, total=False):

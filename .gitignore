@@ -41,3 +41,8 @@ graphify-out/graph.html
 .DS_Store
 .idea/
 .vscode/
+
+# Graphify incremental-build caches: local state, rebuilt by `make graph`
+graphify-out/.graphify_partition_cache.json
+graphify-out/.graphify_build_state.json
+graphify-out/.graphify_labels.pending.json

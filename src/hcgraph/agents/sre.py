@@ -1,0 +1,204 @@
+"""The SRE agent: health checks over the rollups, the degrade ladder, and incidents.
+
+Ladder:
+- **normal**: Claude Opus 5.5, the configured ``max_hops``, no deadline.
+- **elevated**: ``max_hops`` 1, Claude Sonnet 5.5, a 1.8 s deadline (a late answer still fills the cache).
+- **open**: no model call; a deterministic extractive answer built from the pruned triples, with citations.
+
+Any alert moves the ladder up one step; a critical one, or an alert that
+persists while elevated, opens the breaker. After ``recover_ticks`` healthy
+ticks it steps down one level, so recovery is gradual and a fault that is still
+there sends it straight back up. A low-faithfulness alert opens an incident
+and an RCA but does not move the ladder: fewer hops would not fix it.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections import deque
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+from hcgraph.config import Hyperparameters, Settings
+from hcgraph.schemas import Alert, AlertType, BreakerState, HealthSample, Incident, IncidentStatus, SreState
+
+_ORDER = [BreakerState.NORMAL, BreakerState.ELEVATED, BreakerState.OPEN]
+
+
+@dataclass(frozen=True)
+class Thresholds:
+    p95_ms: float = 2500.0
+    min_requests: int = 5
+    llm_429s: int = 3
+    cosmos_throttles: int = 3
+    mcp_timeouts: int = 3
+    error_rate: float = 0.05
+    faithfulness: float = 0.95
+    critical_429s: int = 10
+    critical_error_rate: float = 0.25
+    critical_timeouts: int = 10
+
+
+class SreController:
+    def __init__(self, settings: Settings, hyperparameters: Hyperparameters, recover_ticks: int = 3) -> None:
+        self.settings = settings
+        self.hyperparameters = hyperparameters
+        self.thresholds = Thresholds(p95_ms=settings.p95_target_ms, faithfulness=settings.faithfulness_target)
+        self.recover_ticks = recover_ticks
+        self.state = self._state_for(BreakerState.NORMAL, "start")
+        self.healthy_ticks = 0
+        self.persisting_ticks = 0
+        self.transitions: deque[dict[str, Any]] = deque(maxlen=200)
+        self.last_sample: HealthSample | None = None
+        self.last_alerts: list[Alert] = []
+        self.ticks = 0
+
+    def _state_for(self, level: BreakerState, reason: str) -> SreState:
+        hops = self.hyperparameters.max_hops
+        if level is BreakerState.NORMAL:
+            return SreState(
+                state=level, effective_max_hops=hops, model=self.settings.llm_primary_model, reason=reason
+            )
+        if level is BreakerState.ELEVATED:
+            return SreState(
+                state=level,
+                effective_max_hops=1,
+                model=self.settings.llm_fallback_model,
+                deadline_ms=self.settings.elevated_deadline_ms,
+                reason=reason,
+            )
+        return SreState(state=level, effective_max_hops=1, model="", reason=reason)
+
+    def set_level(self, level: BreakerState, reason: str) -> SreState:
+        previous = self.state.state
+        if level is not previous:
+            self.state = self._state_for(level, reason)
+            self.transitions.append(
+                {
+                    "at": datetime.now(UTC).isoformat(),
+                    "from": previous.value,
+                    "to": level.value,
+                    "reason": reason,
+                }
+            )
+        return self.state
+
+    def update_hyperparameters(self, hyperparameters: Hyperparameters) -> None:
+        self.hyperparameters = hyperparameters
+        if self.state.state is BreakerState.NORMAL:
+            self.state = self._state_for(BreakerState.NORMAL, "configuration changed")
+
+    # --- health -------------------------------------------------------------------
+
+    def alerts_for(self, sample: HealthSample) -> tuple[list[Alert], bool]:
+        t = self.thresholds
+        alerts: list[Alert] = []
+        critical = False
+
+        def raise_alert(kind: AlertType, message: str, severity: str = "warning") -> None:
+            alerts.append(
+                Alert(
+                    alert_id=f"alt-{uuid.uuid4().hex[:10]}",
+                    type=kind,
+                    severity=severity,
+                    message=message,
+                    sample=sample,
+                )
+            )
+
+        if sample.requests >= t.min_requests and sample.p95_ms > t.p95_ms:
+            severe = sample.p95_ms > 2 * t.p95_ms
+            critical |= severe
+            raise_alert(
+                AlertType.LATENCY_SPIKE,
+                f"P95 {sample.p95_ms:.0f} ms over {sample.window_s} s exceeds the {t.p95_ms:.0f} ms target",
+                "critical" if severe else "warning",
+            )
+        if sample.llm_429s >= t.llm_429s:
+            severe = sample.llm_429s >= t.critical_429s
+            critical |= severe
+            raise_alert(
+                AlertType.LLM_RATE_LIMIT,
+                f"{sample.llm_429s} LLM rate-limit responses (HTTP 429) in {sample.window_s} s",
+                "critical" if severe else "warning",
+            )
+        if sample.cosmos_throttles >= t.cosmos_throttles:
+            raise_alert(
+                AlertType.COSMOS_THROTTLE,
+                f"{sample.cosmos_throttles} graph-store throttling responses "
+                f"(HTTP 429) in {sample.window_s} s",
+            )
+        if sample.mcp_timeouts >= t.mcp_timeouts:
+            severe = sample.mcp_timeouts >= t.critical_timeouts
+            critical |= severe
+            raise_alert(
+                AlertType.MCP_TIMEOUT,
+                f"{sample.mcp_timeouts} MCP tool calls timed out in {sample.window_s} s",
+                "critical" if severe else "warning",
+            )
+        if sample.requests >= 2 * t.min_requests and sample.error_rate > t.error_rate:
+            severe = sample.error_rate > t.critical_error_rate
+            critical |= severe
+            raise_alert(
+                AlertType.ERROR_RATE,
+                f"error rate {sample.error_rate:.1%} over {sample.requests} requests",
+                "critical" if severe else "warning",
+            )
+        if (
+            sample.rolling_faithfulness is not None
+            and sample.requests >= 3
+            and sample.rolling_faithfulness < t.faithfulness
+        ):
+            raise_alert(
+                AlertType.LOW_FAITHFULNESS,
+                f"rolling faithfulness {sample.rolling_faithfulness:.3f} is "
+                f"below the {t.faithfulness:.2f} target",
+            )
+        return alerts, critical
+
+    def tick(self, sample: HealthSample) -> tuple[list[Alert], str | None]:
+        """Evaluate one health sample. Returns the alerts and the ladder transition, if any."""
+        self.ticks += 1
+        self.last_sample = sample
+        alerts, critical = self.alerts_for(sample)
+        self.last_alerts = alerts
+        ladder_alerts = [a for a in alerts if a.type is not AlertType.LOW_FAITHFULNESS]
+        before = self.state.state
+        if ladder_alerts:
+            self.healthy_ticks = 0
+            reason = "; ".join(a.message for a in ladder_alerts)
+            if critical or (before is BreakerState.ELEVATED and self.persisting_ticks >= 2):
+                self.set_level(BreakerState.OPEN, reason)
+            elif before is BreakerState.NORMAL:
+                self.set_level(BreakerState.ELEVATED, reason)
+            self.persisting_ticks = self.persisting_ticks + 1 if before is not BreakerState.NORMAL else 0
+        else:
+            self.persisting_ticks = 0
+            self.healthy_ticks += 1
+            if before is not BreakerState.NORMAL and self.healthy_ticks >= self.recover_ticks:
+                self.healthy_ticks = 0
+                self.set_level(
+                    _ORDER[_ORDER.index(before) - 1],
+                    f"recovered: no alerts for {self.recover_ticks} health checks",
+                )
+        after = self.state.state
+        return alerts, None if after is before else f"{before.value}->{after.value}"
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "state": self.state.model_dump(mode="json"),
+            "ticks": self.ticks,
+            "healthy_ticks": self.healthy_ticks,
+            "last_sample": self.last_sample.model_dump(mode="json") if self.last_sample else None,
+            "last_alerts": [a.model_dump(mode="json", exclude={"sample"}) for a in self.last_alerts],
+            "transitions": list(self.transitions)[-20:],
+        }
+
+
+def new_incident(alert: Alert) -> Incident:
+    return Incident(
+        incident_id=f"inc-{datetime.now(UTC):%Y%m%d%H%M%S}-{uuid.uuid4().hex[:6]}",
+        alert=alert,
+        status=IncidentStatus.OPEN,
+    )

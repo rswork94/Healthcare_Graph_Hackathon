@@ -1,38 +1,48 @@
 """FastAPI application factory.
 
-M0 ships the shell: versioned prefix, authentication, roles, health and
-readiness, version information and the hyperparameter registry. Query,
-graph, telemetry and agent routers are added by their milestones.
+One process serves the versioned API (``/api/v1``), the three MCP servers over
+streamable HTTP (``/mcp/terminology/``, ``/mcp/graph/``, ``/mcp/telemetry/``,
+bearer API keys with the ``mcp`` scope), the probes, and the built web UI at ``/``.
+The query engine is built here and started in the lifespan: MCP sessions,
+the trace writer, the embedding model and the SRE health-check loop.
 """
 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
-from typing import Annotated
+from contextlib import AsyncExitStack, asynccontextmanager
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
 from hcgraph import __version__
+from hcgraph.api import routes_admin, routes_graph, routes_ops, routes_query
 from hcgraph.api.deps import AppState, State, not_killed, require
 from hcgraph.audit import AuditLog
 from hcgraph.config import (
     HYPERPARAMETER_REGISTRY,
+    REPO_ROOT,
     HyperparameterSpec,
     Settings,
     get_settings,
     load_flags,
     load_hyperparameters,
 )
+from hcgraph.graph.engine import QueryEngine
 from hcgraph.llm import CAPABILITY_TABLE_VERSION
 from hcgraph.logsetup import configure_logging
 from hcgraph.prompts import prompt_identities
 from hcgraph.schemas import SCHEMA_VERSION, Record
-from hcgraph.security import ApiKeyStore, Principal, Scope
+from hcgraph.security import ApiKeyStore, Principal, Role, Scope
 from hcgraph.versioning import GUARD_RULES_VERSION, NO_GRAPH, git_sha
+
+#: Tenants whose graphs are loaded before the service reports ready.
+WARM_TENANTS = ["hosp_alpha", "hosp_beta"]
+WEB_DIST = REPO_ROOT / "web" / "dist"
 
 API_PREFIX = "/api/v1"
 
@@ -77,26 +87,63 @@ class WhoAmIResponse(Record):
 
 def build_state(settings: Settings | None = None) -> AppState:
     cfg = settings or get_settings()
+    hyperparameters = load_hyperparameters(cfg.hyperparameters_file)
+    flags = load_flags(cfg.flags_file)
     return AppState(
         settings=cfg,
-        hyperparameters=load_hyperparameters(cfg.hyperparameters_file),
-        flags=load_flags(cfg.flags_file),
+        hyperparameters=hyperparameters,
+        flags=flags,
         keys=ApiKeyStore(cfg.api_keys_file),
         audit=AuditLog(cfg.var_dir / "audit" / "audit.jsonl"),
+        engine=QueryEngine(cfg, hyperparameters, flags),
     )
+
+
+def _graph_version(state: AppState) -> str:
+    if state.engine is None:
+        return NO_GRAPH
+    loaded = state.engine.snapshots.loaded()
+    versions = sorted({snapshot.graph_version for snapshot in loaded.values()})
+    return ",".join(versions) or NO_GRAPH
+
+
+def issue_demo_keys(state: AppState) -> dict[str, str]:
+    """Demo mode: fresh local keys for the UI (older demo keys are revoked)."""
+    for record in state.keys.list():
+        if record.label.startswith("demo:") and record.active:
+            state.keys.revoke(record.key_id)
+    issued: dict[str, str] = {}
+    for label, tenant, role in (
+        ("alpha_viewer", "hosp_alpha", Role.VIEWER),
+        ("alpha_operator", "hosp_alpha", Role.OPERATOR),
+        ("alpha_admin", "hosp_alpha", Role.ADMIN),
+        ("beta_viewer", "hosp_beta", Role.VIEWER),
+    ):
+        key, _ = state.keys.create(hospital_tenant_id=tenant, role=role, label=f"demo:{label}")
+        issued[label] = key
+    return issued
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or get_settings()
     configure_logging(cfg.log_level, cfg.log_json)
 
+    mcp_apps: dict[str, Any] = {}
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         state: AppState = app.state.hc
-        # M1 and M2 load the embedding model and the graph snapshot here before flipping ready.
-        state.ready = True
-        yield
-        state.ready = False
+        async with AsyncExitStack() as stack:
+            for sub_app in mcp_apps.values():
+                await stack.enter_async_context(sub_app.lifespan(sub_app))
+            if state.engine is not None:
+                await state.engine.start(WARM_TENANTS)
+                stack.push_async_callback(state.engine.close)
+            if cfg.demo_mode:
+                state.demo_keys = issue_demo_keys(state)
+            state.ready = True
+            yield
+            state.ready = False
 
     app = FastAPI(
         title="hcgraph: Healthcare Graph RAG",
@@ -153,7 +200,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             git_sha=git_sha(),
             capability_table_version=CAPABILITY_TABLE_VERSION,
             guard_rules_version=GUARD_RULES_VERSION,
-            graph_version=NO_GRAPH,
+            graph_version=_graph_version(state),
             config_snapshot_id=state.hyperparameters.snapshot_id(),
             prompts=prompt_identities(state.settings.prompts_dir),
             primary_model=state.settings.llm_primary_model,
@@ -184,5 +231,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             registry=list(HYPERPARAMETER_REGISTRY.values()),
         )
 
+    for module in (routes_query, routes_graph, routes_ops, routes_admin):
+        v1.include_router(module.router)
     app.include_router(v1)
+    app.include_router(routes_ops.metrics_router)
+
+    engine = app.state.hc.engine
+    if engine is not None:
+        mcp_apps.update(engine.hub.http_apps(app.state.hc.keys.authenticate))
+        for path, sub_app in mcp_apps.items():
+            app.mount(f"/mcp/{path}", sub_app)
+
+    if (WEB_DIST / "index.html").exists():
+        app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
     return app

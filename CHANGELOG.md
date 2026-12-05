@@ -4,6 +4,23 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added (M2: query graph, MCP, tools, agents and API)
+- Cyclic query `StateGraph` (`hcgraph.graph.query_graph`): `sre_gate`, `red_team_guard`, `phi_scrub_in`, `understand_query`, `entity_resolve`, `cache_lookup`, `hybrid_retrieve`, `sufficiency_check`, `reason`, `tools`, `citation_verify`, `phi_scrub_out`, `cache_store`, `observability`. Three cycles: the hop radius grows while the context is insufficient, the model may call one round of tools, and a draft that fails verification is retried once and then answered extractively.
+- CO-STAR system message with a cached static block and a per-request dynamic block; retrieved evidence is fenced and stripped of fence tags.
+- Three MCP servers on fastmcp: `mcp-clinical-terminology`, `mcp-azure-cosmos-graph` (restricted read-only Cypher subset) and `mcp-telemetry-store`. In-process through `langchain.mcp.MCPAdapter` on the hot path, over HTTP at `/mcp/terminology/`, `/mcp/graph/`, `/mcp/telemetry/` with an API key that has the `mcp` scope. The tenant comes from the key, never from a tool argument.
+- Typed tools `phi_redaction_scrubber`, `multi_hop_subgraph_retriever` and `citation_verifier`.
+- Hybrid retrieval: HNSW seeds on three levels, graph traversal, reciprocal-rank fusion, top-K pruning per seed, token-budgeted context; token accounting against the unpruned k-hop baseline.
+- Four cache layers: exact answer, semantic answer (gated on tenant, version namespace, entity set, hop limit and mode before cosine), subgraph and embedding. Only verified model answers are stored.
+- Model router: Opus 5.5 primary, Sonnet 5.5 fallback on a 429, extractive answer when both are unavailable; admission token bucket and hourly spend cap; elevated-state deadline whose late answer still fills the cache.
+- Agents: Observability (rollups, sampled traces, stored responses for replay), SRE controller (normal, elevated, open), RCA (evidence, correlation, rule-based hypotheses, report with summary, timeline, evidence, root cause, remediation and follow-ups), Red Team guard (pattern layer plus a Sonnet classifier for grey cases when live).
+- Ops `StateGraph` driven by a background tick: health check, incident lifecycle, evidence collection through the telemetry MCP server, correlation, hypothesis, report.
+- Chaos faults: model 429, model latency, store throttling, MCP timeout, low faithfulness, cache outage.
+- API: `/query`, `/query/stream` (server-sent events), `/query/compare` (graph against flat retrieval), `/dag`, `/traces`, `/replay`, `/feedback`; graph explorer (`/graph/*`, restricted Cypher); `/telemetry/*`, `/kpis`, `/sre`, `/incidents`, `/chaos`, `/mcp`, `/metrics`; `/config` with validation and history, `/flags`, `/audit`, and `/demo/keys` for this machine only in demo mode.
+
+### Changed (M2)
+- The snapshot manifest records the embedding model and dimension.
+- Gazetteer names formulary tiers; the ingest manifest is written from the run's own settings.
+
 ### Added (M1: corpus and ingestion graph)
 - Fact file (`data/seed/ground_truth.yaml`) and a generator that writes 28 synthetic documents (PDF, DOCX, FHIR JSON) for a shared library and two hospitals, with the gold triples each document states and PHI canary values. Generation is byte-stable and checked in `make ci`.
 - Gazetteer of drugs, classes, conditions, enzymes, laboratory tests, billing codes and regulation sections, with RxNorm and ICD-10-CM codes verified against the public NLM services.

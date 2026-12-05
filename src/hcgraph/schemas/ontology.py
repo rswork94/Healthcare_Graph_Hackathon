@@ -111,3 +111,63 @@ def describe_ontology_violation(relation: RelationType, head_type: NodeType, tai
 def edge_weight(confidence: float, supporting_chunks: int, relation: RelationType) -> float:
     """``confidence x ln(1 + supporting chunks) x relation prior`` (the "highest-weight" in edge pruning)."""
     return round(confidence * math.log1p(max(1, supporting_chunks)) * RELATION_PRIOR[relation], 6)
+
+
+#: How a relation reads in a sentence: ``<head> <phrase> <tail>``.
+RELATION_PHRASES: dict[RelationType, str] = {
+    _R.INTERACTS_WITH: "interacts with",
+    _R.INHIBITS: "inhibits",
+    _R.INDUCES: "induces",
+    _R.METABOLIZED_BY: "is metabolized by",
+    _R.CAUSES: "can cause",
+    _R.CONTRAINDICATED_IN: "is contraindicated in",
+    _R.REQUIRES_DOSE_ADJUSTMENT: "requires the dose adjustment",
+    _R.MONITORED_BY: "is monitored by",
+    _R.TREATS: "treats",
+    _R.REQUIRES_PRIOR_AUTH: "requires prior authorization under",
+    _R.STEP_THERAPY_AFTER: "is covered only after step therapy with",
+    _R.COVERED_UNDER: "is covered under",
+    _R.CODED_AS: "is coded as",
+    _R.BILLED_WITH: "is billed with",
+    _R.GOVERNED_BY: "is governed by",
+    _R.MEMBER_OF: "is a member of",
+    _R.APPLIES_TO: "applies to",
+}
+
+
+def relation_phrase(relation: RelationType | str) -> str:
+    try:
+        return RELATION_PHRASES[RelationType(relation)]
+    except ValueError:
+        return str(relation).lower().replace("_", " ")
+
+
+#: Edge attributes in the order an answer states them; ``source`` is bookkeeping and never shown.
+FACT_ATTRIBUTE_ORDER = (
+    "severity", "mechanism", "effect", "management", "dose", "threshold", "criteria",
+    "frequency", "quantity_limit", "denial_code", "rule", "note",
+)  # fmt: skip
+
+
+def fact_attributes(attributes: dict[str, str]) -> list[tuple[str, str]]:
+    known = [(k, attributes[k]) for k in FACT_ATTRIBUTE_ORDER if attributes.get(k)]
+    other = sorted(
+        (k, v) for k, v in attributes.items() if k not in FACT_ATTRIBUTE_ORDER and k != "source" and v
+    )
+    return known + other
+
+
+def fact_sentence(
+    head: str,
+    relation: RelationType | str,
+    tail: str,
+    attributes: dict[str, str],
+    citation: str,
+    max_details: int = 3,
+) -> str:
+    """One cited sentence for one edge: ``Head phrase tail (detail; detail) [Source: Doc | Edge].``"""
+    details = "; ".join(
+        f"{k.replace('_', ' ')}: {v.rstrip('.')}" for k, v in fact_attributes(attributes)[:max_details]
+    )
+    text = f"{head} {relation_phrase(relation)} {tail}" + (f" ({details})" if details else "")
+    return f"{text[:1].upper()}{text[1:]} {citation}."

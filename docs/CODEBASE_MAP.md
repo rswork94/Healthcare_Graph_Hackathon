@@ -6,23 +6,127 @@ what it defines and which internal modules it imports.
 ## `hcgraph` (src/hcgraph/__init__.py, 4 lines)
 hcgraph: Autonomous Healthcare Graph RAG platform.
 
-## `hcgraph.api.app` (src/hcgraph/api/app.py, 189 lines)
+## `hcgraph.agents.guard` (src/hcgraph/agents/guard.py, 343 lines)
+The pre-retrieval guard of the Red Team agent: four layers, cheapest first.
+Imports: `hcgraph.security.injection`
+- class `Category(StrEnum)`
+- class `GuardVerdict`
+  - methods: `stops(self)`
+- class `Guard`
+  - methods: `check(self, text, own_tenant)`
+- `normalize(text)`: Variants of ``text`` to scan: plain, de-spaced, de-leeted, and any decoded base64 payload.
+- `refusal_text(category)`
+
+## `hcgraph.agents.observability` (src/hcgraph/agents/observability.py, 121 lines)
+The Observability agent: turns each finished query into a trace and keeps it, off the hot path.
+Imports: `hcgraph.config`, `hcgraph.logsetup`, `hcgraph.schemas`, `hcgraph.storage.telemetry`
+- class `ObservabilityAgent`
+  - methods: `record(self, trace, response, extra)`, `response(self, trace_id)`, `start(self)`, `async flush(self, timeout_s)`, `async stop(self)`, `stats(self)`
+
+## `hcgraph.agents.rca` (src/hcgraph/agents/rca.py, 383 lines)
+The RCA agent: evidence, correlation, hypothesis and a written report for each incident.
+Imports: `hcgraph.schemas`, `hcgraph.storage.telemetry`
+- class `Evidence`
+- class `Hypothesis`
+- `correlate(alert, evidence)`: Plain-language findings comparing the alert window with the window before it.
+- `hypothesize(alert, evidence)`
+- `template_report(incident, evidence, findings, hypothesis)`
+- `has_report_sections(markdown)`
+- `incident_brief(incident)`: What the RCA prompt is told about the incident (metrics only; no query text).
+- `now_iso()`
+- `elapsed_ms(started)`
+
+## `hcgraph.agents.sre` (src/hcgraph/agents/sre.py, 205 lines)
+The SRE agent: health checks over the rollups, the degrade ladder, and incidents.
+Imports: `hcgraph.config`, `hcgraph.schemas`
+- class `Thresholds`
+- class `SreController`
+  - methods: `set_level(self, level, reason)`, `update_hyperparameters(self, hyperparameters)`, `alerts_for(self, sample)`, `tick(self, sample)`, `describe(self)`
+- `new_incident(alert)`
+
+## `hcgraph.api.app` (src/hcgraph/api/app.py, 248 lines)
 FastAPI application factory.
-Imports: `hcgraph`, `hcgraph.api.deps`, `hcgraph.audit`, `hcgraph.config`, `hcgraph.llm`, `hcgraph.logsetup`, `hcgraph.prompts`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.versioning`
+Imports: `hcgraph`, `hcgraph.api`, `hcgraph.api.deps`, `hcgraph.audit`, `hcgraph.config`, `hcgraph.graph.engine`, `hcgraph.llm`, `hcgraph.logsetup`, `hcgraph.prompts`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.versioning`
 - class `InfoResponse(Record)`
 - class `HyperparametersResponse(Record)`
 - class `WhoAmIResponse(Record)`
 - `build_state(settings)`
+- `issue_demo_keys(state)`: Demo mode: fresh local keys for the UI (older demo keys are revoked).
 - `create_app(settings)`
 
-## `hcgraph.api.deps` (src/hcgraph/api/deps.py, 80 lines)
+## `hcgraph.api.deps` (src/hcgraph/api/deps.py, 105 lines)
 Request dependencies: application state, authentication, scope checks, kill switch.
-Imports: `hcgraph.audit`, `hcgraph.config`, `hcgraph.security`
+Imports: `hcgraph.audit`, `hcgraph.config`, `hcgraph.graph.engine`, `hcgraph.security`
 - class `AppState`: Built once in the app factory and attached to ``app.state.hc``.
+  - methods: `require_engine(self)`
 - `get_state(request)`
 - `get_principal(state, x_api_key, authorization)`
 - `require(scope)`: Dependency factory: the caller's role must grant ``scope``. Denials are audited.
+- `sees_all_tenants(principal)`: Operators and admins read every tenant's telemetry; other roles only their own.
+- `require_flag(name)`
 - `not_killed(state)`: Kill switch: every guarded endpoint answers 503 while it is on.
+
+## `hcgraph.api.routes_admin` (src/hcgraph/api/routes_admin.py, 161 lines)
+Configuration, feature flags, audit log and demo keys.
+Imports: `hcgraph.api.deps`, `hcgraph.config`, `hcgraph.schemas`, `hcgraph.security`
+- class `ConfigUpdate(Record)`
+- class `FlagsUpdate(Record)`
+- `async put_config(body, state, principal)`: Change hyperparameters at run time (validated against the registry; ingest-time ones are refused).
+- `async config_history(state, _)`
+- `async get_flags(state, _)`
+- `async put_flags(body, state, principal)`
+- `async audit(state, principal, limit)`
+- `async demo_keys(state, request)`: Demo mode only, and only to a browser on this machine: the local demo keys for the UI.
+
+## `hcgraph.api.routes_graph` (src/hcgraph/api/routes_graph.py, 249 lines)
+Knowledge-graph explorer endpoints (the caller's tenant plus the shared library, never another tenant).
+Imports: `hcgraph.api.deps`, `hcgraph.mcp_servers`, `hcgraph.mcp_servers.context`, `hcgraph.mcp_servers.hub`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.storage.snapshot`
+- class `CypherRequest(Record)`
+- `async stats(state, principal)`
+- `async overview(state, principal, limit, types)`: The most connected entities and the edges among them (the 3D explorer's first view).
+- `async neighborhood(state, principal, entity_id, hops, limit)`
+- `async entity(entity_id, state, principal)`
+- `async search(state, principal, q)`
+- `async path(state, principal, source, target, max_length)`
+- `async chunk(chunk_id, state, principal)`: The source passage behind a citation, with its document.
+- `async edge(edge_id, state, principal)`: An edge with the passages it was extracted from (what a citation's ``Edge_ID`` points at).
+- `async communities(state, principal, limit)`
+- `async cypher(body, state, principal)`: Read-only Cypher subset through ``mcp-azure-cosmos-graph`` (the tenant comes from the key).
+
+## `hcgraph.api.routes_ops` (src/hcgraph/api/routes_ops.py, 263 lines)
+Operations endpoints: telemetry, KPIs, the SRE ladder, incidents, chaos and the MCP inventory.
+Imports: `hcgraph.api.deps`, `hcgraph.config`, `hcgraph.mcp_servers.hub`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.storage.faults`, `hcgraph.storage.telemetry`
+- class `SreOverride(Record)`
+- class `ChaosRequest(Record)`
+- `async telemetry_summary(state, _, window_s)`
+- `async telemetry_series(state, _, window_s)`
+- `async kpis(state, _, window_s)`: Live KPIs from the rollups, next to the last offline evaluation, red-team and load-test results.
+- `async sre(state, _)`
+- `async sre_override(body, state, principal)`
+- `async sre_tick(state, _)`: Run one health check now (the background loop runs every ``sre_tick_s``).
+- `async incidents(state, _, status_filter, limit)`
+- `async incident(incident_id, state, _)`
+- `async chaos_status(state, _)`
+- `async chaos_inject(body, state, principal)`
+- `async chaos_clear(state, principal, kind)`
+- `async mcp_inventory(state, _)`
+- `prometheus_text(summary, describe)`
+- `async metrics(state)`: Prometheus text format, service-wide aggregates only (no tenant data).
+
+## `hcgraph.api.routes_query` (src/hcgraph/api/routes_query.py, 221 lines)
+Query endpoints: answer, stream, compare with flat RAG, the DAG, traces, replay and feedback.
+Imports: `hcgraph.api.deps`, `hcgraph.graph.query_graph`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.security.phi`, `hcgraph.storage.telemetry`
+- class `CompareResponse(Record)`
+- class `FeedbackRequest(Record)`
+- class `ReplayResponse(Record)`
+- `async query(request, state, principal)`
+- `async query_stream(request, state, principal)`: Server-sent events: one ``node`` event per finished graph node, then the ``response``.
+- `async compare(request, state, principal)`: The same question through Graph RAG and through flat vector RAG (the baseline).
+- `async dag(state, _)`: Both LangGraph graphs as Mermaid and as node/edge lists (for the DAG view).
+- `async traces(state, principal, minutes, answer_mode, errors_only, limit)`
+- `async trace_detail(trace_id, state, principal)`
+- `async replay(trace_id, state, principal)`: Re-run a past request (its scrubbed text and its hyperparameters) against the current versions.
+- `async feedback(body, state, principal)`
 
 ## `hcgraph.audit.log` (src/hcgraph/audit/log.py, 130 lines)
 Append-only, hash-chained audit log.
@@ -33,13 +137,37 @@ Imports: `hcgraph.schemas`
 - class `AuditLog`
   - methods: `entries(self)`, `append(self, actor, action, target, role, hospital_tenant_id, outcome, detail, versions)`, `verify(self)`
 
+## `hcgraph.cache.backend` (src/hcgraph/cache/backend.py, 313 lines)
+``CacheBackend`` implementations: in-process, Redis, and Redis with an in-process fallback.
+Imports: `hcgraph.config`, `hcgraph.logsetup`, `hcgraph.storage.protocols`
+- class `InProcessCache`: A bounded dictionary with expiry and exact cosine search. One per process.
+  - methods: `async get(self, key)`, `async set(self, key, value, ttl_s)`, `async delete(self, key)`, `async incr(self, key, amount, ttl_s)`, `async vector_put(self, index, key, vector, fields, ttl_s)`, `async vector_search(self, index, vector, filters, k)`, `async ping(self)`, `clear(self)`
+- class `RedisCache`: Redis 8: strings for key-value entries, hashes under a RediSearch index for vectors.
+  - methods: `async get(self, key)`, `async set(self, key, value, ttl_s)`, `async delete(self, key)`, `async incr(self, key, amount, ttl_s)`, `async vector_put(self, index, key, vector, fields, ttl_s)`, `async vector_search(self, index, vector, filters, k)`, `async ping(self)`, `async close(self)`
+- class `ResilientCache`: Redis first; on any failure the call is served by the in-process cache instead.
+  - methods: `degraded(self)`, `async get(self, key)`, `async set(self, key, value, ttl_s)`, `async delete(self, key)`, `async incr(self, key, amount, ttl_s)`, `async vector_put(self, index, key, vector, fields, ttl_s)`, `async vector_search(self, index, vector, filters, k)`, `async ping(self)`
+- `tag_value(value)`: A filter value as a RediSearch tag: anything outside ``[A-Za-z0-9_]`` is hashed away.
+- `build_cache_backend(settings)`: Redis when ``HCGRAPH_REDIS_URL`` is set (with an in-process fallback), else in-process only.
+
+## `hcgraph.cache.layers` (src/hcgraph/cache/layers.py, 185 lines)
+The query-time caches (the fifth, the extraction cache, belongs to ingest).
+Imports: `hcgraph.storage.protocols`
+- class `LayerCounter`
+  - methods: `record(self, hit)`, `ratio(self)`
+- class `CacheCounters`
+  - methods: `rolling_hit_ratio(self)`, `to_dict(self)`
+- class `QueryCaches`
+  - methods: `embedding_key(model_id, text)`, `async get_embedding(self, model_id, text)`, `async put_embedding(self, model_id, text, vector)`, `answer_key(namespace, query)`, `async get_answer_exact(self, key)`, `async put_answer_exact(self, key, payload)`, `semantic_filters(namespace, tenant, entity_ids, max_hops, mode)`, `async find_answer_semantic(self, filters, vector, threshold)`, `async put_answer_semantic(self, filters, vector, exact_key)`, `record_answer_lookup(self, hit)`, `subgraph_key(namespace, seeds)`, `async get_subgraph(self, key)`, `async put_subgraph(self, key, payload)`
+- `normalize_query(text)`: Case, spacing and trailing punctuation do not make a different question.
+- `entity_key(entity_ids)`: Order-free identity of the resolved entity set (the semantic gate).
+
 ## `hcgraph.cli` (src/hcgraph/cli.py, 197 lines)
 The ``hcgraph`` command.
 Imports: `hcgraph`, `hcgraph.api.app`, `hcgraph.audit`, `hcgraph.config`, `hcgraph.llm.embeddings`, `hcgraph.llm.tokens`, `hcgraph.pipelines.ingest`, `hcgraph.security`, `hcgraph.versioning`
 - `build_parser()`
 - `main(argv)`
 
-## `hcgraph.config` (src/hcgraph/config.py, 282 lines)
+## `hcgraph.config` (src/hcgraph/config.py, 311 lines)
 Settings, the six-hyperparameter registry, and feature flags.
 - class `Settings(BaseSettings)`
 - class `HyperparameterSpec(BaseModel)`: Registry entry: range, when it applies, and whether a request may override it.
@@ -60,13 +188,50 @@ Imports: `hcgraph.schemas`
 - `async other_threads(saver, keep)`: Thread IDs in the checkpoint file other than ``keep``.
 - `async drop_threads(saver, thread_ids)`: Delete threads and give the freed pages back to the file system.
 
-## `hcgraph.graph.state` (src/hcgraph/graph/state.py, 180 lines)
+## `hcgraph.graph.costar` (src/hcgraph/graph/costar.py, 106 lines)
+The CO-STAR system prompt, split for prompt caching.
+Imports: `hcgraph.prompts`
+- class `CostarPrompt`
+  - methods: `identity(self)`
+- `costar_prompt(prompts_dir)`
+- `sanitize_evidence(text)`
+- `build_system_message(costar, hospital_tenant_id, sre_state, hop_radius, as_of, evidence, verifier_feedback)`
+- `leaks_prompt(answer)`
+
+## `hcgraph.graph.engine` (src/hcgraph/graph/engine.py, 951 lines)
+The query engine: everything the query and ops graphs need, built once per process.
+Imports: `hcgraph`, `hcgraph.agents`, `hcgraph.agents.guard`, `hcgraph.agents.observability`, `hcgraph.agents.sre`, `hcgraph.cache.backend`, `hcgraph.cache.layers`, `hcgraph.config`, `hcgraph.graph.costar`, `hcgraph.graph.ops_graph`, `hcgraph.graph.query_graph`, `hcgraph.graph.state`, `hcgraph.llm.capabilities`, `hcgraph.llm.embeddings`, `hcgraph.llm.mock`, `hcgraph.llm.router`, `hcgraph.llm.spend`, `hcgraph.logsetup`, `hcgraph.mcp_servers.azure_cosmos_graph`, `hcgraph.mcp_servers.context`, `hcgraph.mcp_servers.hub`, `hcgraph.mcp_servers.telemetry_store`, `hcgraph.prompts`, `hcgraph.retrieval.retriever`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.storage.factory`, `hcgraph.storage.faults`, `hcgraph.storage.registry`, `hcgraph.storage.snapshot`, `hcgraph.storage.telemetry`, `hcgraph.terminology.gazetteer`, `hcgraph.tools.citation_verifier`, `hcgraph.tools.typed_tools`, `hcgraph.versioning`
+- class `GuardClassification(BaseModel)`: Structured output of the grey-zone guard classifier.
+- class `QueryEngine`
+  - methods: `async start(self, warm_tenants)`, `async close(self)`, `async ops_tick(self)`, `async snapshot(self, tenant, as_of)`, `reload_graph(self)`, `versions(self, model, graph_version)`, `namespace(self, tenant, graph_version)`, `retrieval_flags(self)`, `async embed(self, text)`, `cacheable(self, state)`, `cache_entry(self, state)`, `cached_fields(entry, mode, similarity)`, `thread_memory(self, thread_id)`, `add_event(self, kind, detail)`, `recent_events(self, seconds)`, `async classify_grey(self, text)`, `finish_late(self, task, state, model_id, mode)`, `async rca_report_llm(self, incident, findings)`, `initial_state(self, principal, request)`, `async answer(self, principal, request)`, `async stream(self, principal, request)`, `record_failure(self, state, exc)`, `record(self, state)`, `update_hyperparameters(self, hyperparameters)`, `update_flags(self, flags)`, `describe(self)`
+
+## `hcgraph.graph.ops_graph` (src/hcgraph/graph/ops_graph.py, 193 lines)
+The ops graph: the SRE health check and, on an alert, the RCA subgraph.
+Imports: `hcgraph.agents`, `hcgraph.agents.sre`, `hcgraph.graph.engine`, `hcgraph.graph.state`, `hcgraph.mcp_servers.context`, `hcgraph.mcp_servers.hub`, `hcgraph.mcp_servers.telemetry_store`, `hcgraph.schemas`
+- `build_ops_graph(engine)`
+- `incident_for(alert)`
+
+## `hcgraph.graph.query_graph` (src/hcgraph/graph/query_graph.py, 933 lines)
+The query graph: a cyclic LangGraph ``StateGraph`` from question to cited answer.
+Imports: `hcgraph.agents.guard`, `hcgraph.cache.layers`, `hcgraph.graph.costar`, `hcgraph.graph.engine`, `hcgraph.graph.state`, `hcgraph.mcp_servers.hub`, `hcgraph.retrieval.retriever`, `hcgraph.schemas`, `hcgraph.schemas.ontology`, `hcgraph.security.phi`, `hcgraph.storage.faults`, `hcgraph.tools.citation_verifier`, `hcgraph.tools.typed_tools`
+- `message_text(message)`
+- `usage_of(message)`
+- `add_usage(left, right)`
+- `is_rate_limit(exc)`
+- `extractive_answer(edges, reason, limit)`: A deterministic answer: one cited sentence per kept edge, path edges first.
+- `scrub_answer(text, not_a_name, canaries)`: Scrub PHI outside citation markers (IDs are left intact); returns the text and what was found.
+- `connected(edges, entity_ids)`: Whether all ``entity_ids`` lie in one connected component of ``edges`` (undirected).
+- `build_query_graph(engine)`
+- `citations_from(entries)`
+
+## `hcgraph.graph.state` (src/hcgraph/graph/state.py, 215 lines)
 State of the three LangGraph graphs.
 Imports: `hcgraph.schemas`
 - class `RetrievedEdge(TypedDict)`: An edge kept for the context, with what the reasoning node needs to cite it.
 - class `QueryState(TypedDict)`
 - class `IngestState(TypedDict)`
 - class `OpsState(TypedDict)`
+- `add_stage_ms(left, right)`: Reducer: stage timings from several nodes add up (two tool rounds are two syntheses).
 
 ## `hcgraph.llm.capabilities` (src/hcgraph/llm/capabilities.py, 93 lines)
 What each model accepts. Measured in the M0 spike (docs/DECISIONS.md, spike 5).
@@ -94,6 +259,21 @@ Imports: `hcgraph.config`, `hcgraph.llm.capabilities`
 - class `BuiltModel`
 - `build_chat_model(model_id, effort, requested_temperature, max_tokens, timeout_s, settings)`: Construct a live chat model. Retries are off: the SRE ladder owns failure handling.
 
+## `hcgraph.llm.mock` (src/hcgraph/llm/mock.py, 170 lines)
+A deterministic stand-in for Claude in mock mode: no network, no key, no cost.
+Imports: `hcgraph.schemas.ontology`
+- class `MockChatModel(BaseChatModel)`: Answers from the evidence in its prompt. ``latency_ms`` simulates model time.
+  - methods: `bind_tools(self, tools)`
+
+## `hcgraph.llm.router` (src/hcgraph/llm/router.py, 111 lines)
+Which chat model answers: Opus 5.5, Sonnet 5.5 as the fallback, or the mock.
+Imports: `hcgraph.config`, `hcgraph.llm.capabilities`, `hcgraph.llm.factory`, `hcgraph.llm.mock`, `hcgraph.llm.spend`
+- class `TokenBucket`
+  - methods: `take(self)`
+- class `Admission`
+- class `ChatRouter`
+  - methods: `mock(self)`, `model_id(self, role)`, `chat(self, model_id, max_tokens, timeout_s)`, `admit(self, model_id, expected_input_tokens, expected_output_tokens)`, `record_spend(self, model_id, usd, purpose)`
+
 ## `hcgraph.llm.spend` (src/hcgraph/llm/spend.py, 88 lines)
 A file-backed ledger of LLM spend with a rolling one-hour cap.
 - class `SpendLedger`
@@ -116,6 +296,67 @@ JSON logging with a redaction filter so PHI and secrets never reach logs.
 - `redact(text)`: Replace secrets and direct identifiers in ``text``.
 - `configure_logging(level, json_output)`: Install one handler on the root logger. Safe to call more than once.
 - `log(logger, level, msg)`: Structured log call: ``log(logger, logging.INFO, "ingest done", docs=28)``.
+
+## `hcgraph.mcp_servers.azure_cosmos_graph` (src/hcgraph/mcp_servers/azure_cosmos_graph.py, 196 lines)
+``mcp-azure-cosmos-graph``: subgraph traversal, restricted Cypher, entity lookup, path finding.
+Imports: `hcgraph.mcp_servers`, `hcgraph.mcp_servers.context`, `hcgraph.schemas`, `hcgraph.schemas.common`, `hcgraph.storage.faults`, `hcgraph.storage.protocols`, `hcgraph.storage.registry`, `hcgraph.storage.snapshot`
+- class `GraphService`: What the tools call. Kept apart from FastMCP so the fixed path can fall back to it directly.
+  - methods: `async traverse_subgraph(self, tenant, seed_entity_ids, max_hops, top_k_edges_per_node)`, `async cypher_query(self, tenant, query)`, `async get_entity(self, tenant, entity_id)`, `async find_paths(self, tenant, source_id, target_id, max_length)`
+- `build_server(service, auth)`
+
+## `hcgraph.mcp_servers.clinical_terminology` (src/hcgraph/mcp_servers/clinical_terminology.py, 152 lines)
+``mcp-clinical-terminology``: RxNorm, ICD-10 and CPT lookups, normalization, synonyms.
+Imports: `hcgraph.mcp_servers.context`, `hcgraph.schemas`, `hcgraph.terminology.gazetteer`
+- `lookup_rxnorm(gazetteer, name)`
+- `lookup_icd10(gazetteer, code_or_term)`
+- `lookup_cpt(gazetteer, code_or_term)`
+- `normalize_entity(gazetteer, mention, type_hint)`
+- `expand_synonyms(gazetteer, term)`
+- `build_server(gazetteer, auth)`
+
+## `hcgraph.mcp_servers.context` (src/hcgraph/mcp_servers/context.py, 75 lines)
+How an MCP tool learns its tenant: never from an argument.
+Imports: `hcgraph.security`
+- class `NoTenantError(PermissionError)`: The call carries no tenant: no token and no in-process context.
+- class `ApiKeyVerifier(TokenVerifier)`: Bearer tokens over HTTP are API keys; the key must carry the ``mcp`` scope.
+  - methods: `async verify_token(self, token)`
+- `tenant_scope(hospital_tenant_id)`: Run in-process MCP calls for one tenant.
+- `set_tenant(hospital_tenant_id)`
+- `reset_tenant(token)`
+- `current_tenant()`
+
+## `hcgraph.mcp_servers.cypher` (src/hcgraph/mcp_servers/cypher.py, 225 lines)
+A read-only subset of Cypher, evaluated against one tenant's serving snapshot.
+Imports: `hcgraph.mcp_servers.graph_service`, `hcgraph.schemas`, `hcgraph.storage.snapshot`
+- class `CypherError(ValueError)`: The query is outside the read-only subset.
+- class `_NodePattern`
+- class `_RelPattern`
+- `parse(query)`
+- `run(snapshot, query)`
+
+## `hcgraph.mcp_servers.graph_service` (src/hcgraph/mcp_servers/graph_service.py, 163 lines)
+Graph reads behind ``mcp-azure-cosmos-graph``: traversal, paths, entity lookup.
+Imports: `hcgraph.schemas`, `hcgraph.storage.snapshot`
+- `entity_view(snapshot, entity_id)`
+- `edge_view(snapshot, edge, hop)`
+- `traverse(snapshot, seed_entity_ids, max_hops, top_k_edges_per_node)`: Breadth-first expansion from the seeds.
+- `find_paths(snapshot, source_id, target_id, max_length, limit)`: Shortest paths between two entities, ignoring edge direction. Each step is the heaviest edge.
+
+## `hcgraph.mcp_servers.hub` (src/hcgraph/mcp_servers/hub.py, 258 lines)
+One place that owns the three MCP servers and every way of calling them.
+Imports: `hcgraph.logsetup`, `hcgraph.mcp_servers`, `hcgraph.mcp_servers.azure_cosmos_graph`, `hcgraph.mcp_servers.context`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.storage.faults`, `hcgraph.storage.telemetry`, `hcgraph.terminology.gazetteer`
+- class `McpHub`
+  - methods: `async start(self)`, `async close(self)`, `started(self)`, `tool_names(self)`, `async call(self, server, tool, args)`, `model_tools(self, servers)`, `server_of(self, tool_name)`, `http_apps(self, authenticate)`
+- `payload(result)`: LangChain tool output -> the dictionary the MCP tool returned.
+
+## `hcgraph.mcp_servers.telemetry_store` (src/hcgraph/mcp_servers/telemetry_store.py, 133 lines)
+``mcp-telemetry-store``: metrics, traces and incidents for the RCA agent and operators.
+Imports: `hcgraph.mcp_servers.context`, `hcgraph.storage.telemetry`
+- `query_metrics(telemetry, tenant, window_s, metrics)`
+- `async get_traces(telemetry, tenant, minutes, answer_mode, errors_only, limit)`
+- `async list_incidents(telemetry, status, limit)`
+- `async get_incident(telemetry, incident_id)`
+- `build_server(telemetry, auth)`
 
 ## `hcgraph.pipelines.blocks` (src/hcgraph/pipelines/blocks.py, 133 lines)
 Structural blocks: the common shape every loader produces and the chunker consumes.
@@ -177,7 +418,7 @@ Imports: `hcgraph.config`, `hcgraph.llm.capabilities`, `hcgraph.llm.factory`, `h
 - `feedback_for(rejections)`: What the extractor is told on the retry.
 - `from_triple(triple)`: Back from the stored form to the form the validator works on.
 
-## `hcgraph.pipelines.ingest` (src/hcgraph/pipelines/ingest.py, 943 lines)
+## `hcgraph.pipelines.ingest` (src/hcgraph/pipelines/ingest.py, 945 lines)
 Runs the ingestion graph for every tenant partition, then writes the manifest and the report.
 Imports: `hcgraph.audit`, `hcgraph.config`, `hcgraph.graph.checkpoints`, `hcgraph.graph.state`, `hcgraph.llm.embeddings`, `hcgraph.llm.spend`, `hcgraph.pipelines.chunking`, `hcgraph.pipelines.communities`, `hcgraph.pipelines.extraction`, `hcgraph.pipelines.ingest_graph`, `hcgraph.pipelines.loaders`, `hcgraph.pipelines.normalization`, `hcgraph.pipelines.quality`, `hcgraph.schemas`, `hcgraph.schemas.common`, `hcgraph.storage.factory`, `hcgraph.storage.protocols`, `hcgraph.storage.snapshot`, `hcgraph.terminology.gazetteer`
 - class `IngestOptions`
@@ -250,6 +491,23 @@ Imports: `hcgraph.config`
 - `load_prompt(name, version, prompts_dir)`: Load ``name`` at ``version`` (latest when omitted).
 - `prompt_identities(prompts_dir)`: Latest identity of every prompt, for the version tuple.
 
+## `hcgraph.retrieval.ranking` (src/hcgraph/retrieval/ranking.py, 104 lines)
+Ranking signals for candidate edges: BM25 (lexical), personalized PageRank (centrality), and RRF.
+- `tokenize(text)`: Lower-cased words; codes such as ``N18.4``, ``PA-A-101`` and ``99214`` stay whole.
+- `bm25_scores(query, documents, k1, b)`: BM25 of ``query`` against each document; documents with no query term are left out.
+- `personalized_pagerank(edges, seeds, damping, iterations, tolerance)`: PageRank restarted at the seeds, on the undirected weighted graph of ``(head, tail, weight)``.
+- `ranks(scores)`: 1-based rank by descending score; ties broken by ID so the order is stable.
+- `rrf(rankings, k, universe)`: Reciprocal rank fusion: ``sum(1 / (k + rank))``. An item a ranking omits ranks after its last item.
+
+## `hcgraph.retrieval.retriever` (src/hcgraph/retrieval/retriever.py, 416 lines)
+Hybrid retrieval (pipeline Steps 3 to 5 at query time): seeds, traversal, fusion, pruning, context.
+Imports: `hcgraph.config`, `hcgraph.llm.tokens`, `hcgraph.mcp_servers.hub`, `hcgraph.retrieval.ranking`, `hcgraph.schemas`, `hcgraph.schemas.common`, `hcgraph.schemas.ontology`, `hcgraph.storage.snapshot`
+- class `RetrievalRequest`
+- class `RetrievalResult`
+  - methods: `to_cache(self)`, `from_cache(cls, data)`
+- class `Retriever`
+  - methods: `fact_line(n, edge, doc_id, attr_chars)`, `async retrieve(self, snapshot, hub, request)`
+
 ## `hcgraph.schemas` (src/hcgraph/schemas/__init__.py, 110 lines)
 Frozen contracts. Pure data: no I/O and no framework imports (enforced by import-linter).
 Imports: `hcgraph.schemas.answer`, `hcgraph.schemas.common`, `hcgraph.schemas.kg`, `hcgraph.schemas.ops`, `hcgraph.schemas.trace`
@@ -294,13 +552,16 @@ Imports: `hcgraph.schemas.common`
 - class `ComponentVersions(Record)`
 - class `IngestManifest(Record)`: One per ingest run; stored in Blob next to the graph snapshot.
 
-## `hcgraph.schemas.ontology` (src/hcgraph/schemas/ontology.py, 114 lines)
+## `hcgraph.schemas.ontology` (src/hcgraph/schemas/ontology.py, 174 lines)
 The graph ontology as data: which node types each relation may connect.
 Imports: `hcgraph.schemas.kg`
 - `node_type_of(entity_id)`: The node type encoded in a canonical ID, or ``None`` for an unknown prefix.
 - `relation_allows(relation, head_type, tail_type)`
 - `describe_ontology_violation(relation, head_type, tail_type)`: Feedback sentence handed back to the extractor.
 - `edge_weight(confidence, supporting_chunks, relation)`: ``confidence x ln(1 + supporting chunks) x relation prior`` (the "highest-weight" in edge pruning).
+- `relation_phrase(relation)`
+- `fact_attributes(attributes)`
+- `fact_sentence(head, relation, tail, attributes, citation, max_details)`: One cited sentence for one edge: ``Head phrase tail (detail; detail) [Source: Doc | Edge].``
 
 ## `hcgraph.schemas.ops` (src/hcgraph/schemas/ops.py, 95 lines)
 SRE, incident and RCA records.
@@ -390,6 +651,15 @@ Imports: `hcgraph.config`, `hcgraph.storage.azure_blob`, `hcgraph.storage.cosmos
 - `build_blob_store(settings)`
 - `build_graph_store(settings)`
 
+## `hcgraph.storage.faults` (src/hcgraph/storage/faults.py, 88 lines)
+Fault injection for chaos tests: LLM 429s and latency, Cosmos throttling, MCP timeouts, low faithfulness.
+- class `FaultKind(StrEnum)`
+- class `Fault`
+  - methods: `remaining_s(self)`
+- class `InjectedFaultError(RuntimeError)`: Raised where the real dependency would have failed.
+- class `FaultInjector`
+  - methods: `inject(self, kind, rate, duration_s, latency_ms)`, `clear(self, kind)`, `active(self)`, `hit(self, kind)`
+
 ## `hcgraph.storage.local` (src/hcgraph/storage/local.py, 678 lines)
 File-backed stores: the ``local`` backend (tests and zero-Docker development).
 Imports: `hcgraph.schemas`, `hcgraph.storage.errors`, `hcgraph.storage.protocols`
@@ -421,7 +691,13 @@ Imports: `hcgraph.schemas`
 - class `CacheBackend(Protocol)`: Key-value plus vector lookup (Redis; an in-process fallback implements the same contract).
   - methods: `async get(self, key)`, `async set(self, key, value, ttl_s)`, `async delete(self, key)`, `async incr(self, key, amount, ttl_s)`, `async vector_put(self, index, key, vector, fields, ttl_s)`, `async vector_search(self, index, vector, filters, k)`, `async ping(self)`
 
-## `hcgraph.storage.snapshot` (src/hcgraph/storage/snapshot.py, 526 lines)
+## `hcgraph.storage.registry` (src/hcgraph/storage/registry.py, 62 lines)
+Serving snapshots by tenant, loaded once and shared by the API, the MCP servers and the agents.
+Imports: `hcgraph.storage.snapshot`
+- class `SnapshotRegistry`: ``tenant -> GraphSnapshot``. A tenant with no data resolves to ``None`` (and is not retried per call).
+  - methods: `async get(self, hospital_tenant_id, as_of)`, `put(self, hospital_tenant_id, snapshot)`, `loaded(self)`, `invalidate(self, hospital_tenant_id)`
+
+## `hcgraph.storage.snapshot` (src/hcgraph/storage/snapshot.py, 552 lines)
 Step 5: the in-memory property graph and HNSW indexes that serve queries.
 Imports: `hcgraph.schemas`, `hcgraph.schemas.common`, `hcgraph.schemas.ontology`, `hcgraph.storage.protocols`
 - class `HnswIndex`: Cosine search over unit vectors: faiss ``IndexHNSWFlat`` with inner product.
@@ -429,7 +705,7 @@ Imports: `hcgraph.schemas`, `hcgraph.schemas.common`, `hcgraph.schemas.ontology`
 - class `PartitionRecords`: Everything one tenant partition holds for one graph version.
   - methods: `empty(self)`, `counts(self)`, `to_bundle(self)`, `from_bundle(cls, records, vectors)`, `write_dir(self, directory)`, `read_dir(cls, directory, hospital_tenant_id)`
 - class `GraphSnapshot`: What one tenant can see, ready to serve.
-  - methods: `build(cls, hospital_tenant_id, partitions, as_of, ef_search)`, `search(self, level, vector, k)`, `neighbors(self, entity_id)`, `stats(self)`
+  - methods: `build(cls, hospital_tenant_id, partitions, as_of, ef_search)`, `search(self, level, vector, k)`, `similarities(self, level, vector)`, `vector_of(self, level, record_id)`, `neighbors(self, entity_id)`, `stats(self)`
 - `async read_partition_from_store(store, hospital_tenant_id)`
 - `async write_partition_to_blob(blob, container, records)`: Store the bundle under ``<tenant>/<graph_version>/`` and point ``latest.json`` at it.
 - `async read_partition_from_blob(blob, container, hospital_tenant_id)`
@@ -441,7 +717,21 @@ Imports: `hcgraph.schemas`, `hcgraph.schemas.common`, `hcgraph.schemas.ontology`
 - `effective_edges(edges, effective_doc_ids)`: Edges that at least one document in force supports.
 - `async load_snapshot(hospital_tenant_id, store, blob, blob_container, bundled_dir, as_of, ef_search)`: The serving snapshot for a tenant: the shared partition plus its own.
 
-## `hcgraph.terminology.gazetteer` (src/hcgraph/terminology/gazetteer.py, 391 lines)
+## `hcgraph.storage.telemetry` (src/hcgraph/storage/telemetry.py, 444 lines)
+Telemetry: full traces, incidents, and ten-second rollups.
+Imports: `hcgraph.schemas`
+- class `_Reservoir`: A uniform sample of everything offered, so a percentile stays honest at any volume.
+  - methods: `add(self, value, rng)`
+- class `_Bucket`
+- class `Rollups`
+  - methods: `add(self, trace, in_flight)`, `summary(self, window_s, now)`, `health(self, window_s, in_flight, now)`, `series(self, window_s, now)`
+- class `LocalTelemetryStore`: ``TelemetryStore`` in memory, mirrored to files under ``directory`` when one is given.
+  - methods: `async write_traces(self, traces)`, `async get_trace(self, trace_id)`, `async query_traces(self, hospital_tenant_id, since, until, answer_mode, errors_only, limit)`, `async write_incident(self, incident)`, `async get_incident(self, incident_id)`, `async list_incidents(self, status, limit)`, `trace_count(self)`
+- `percentile(values, q)`
+- `trace_digest(trace)`: The part of a trace an agent or a dashboard row needs. No query text, scrubbed or not.
+- `json_safe(value)`: A JSON round trip: dates, enums and numpy numbers become plain JSON values.
+
+## `hcgraph.terminology.gazetteer` (src/hcgraph/terminology/gazetteer.py, 405 lines)
 Clinical terminology: surface forms -> canonical node IDs (Step 3 of the pipeline).
 Imports: `hcgraph.config`, `hcgraph.schemas.kg`, `hcgraph.schemas.ontology`
 - class `Concept`
@@ -450,10 +740,27 @@ Imports: `hcgraph.config`, `hcgraph.schemas.kg`, `hcgraph.schemas.ontology`
 - class `Resolution`
   - methods: `resolved(self)`
 - class `Gazetteer`
-  - methods: `by_key(self, key)`, `id_for(self, key)`, `get(self, entity_id)`, `class_members(self, class_key)`, `lookup(self, surface)`, `name_of(self, entity_id)`, `describe(self, entity_id)`, `find_mentions(self, text)`, `resolve(self, mention, type_hint)`
+  - methods: `by_key(self, key)`, `id_for(self, key)`, `get(self, entity_id)`, `class_members(self, class_key)`, `lookup(self, surface)`, `name_of(self, entity_id)`, `describe(self, entity_id)`, `find_mentions(self, text)`, `suggest(self, word, n, cutoff)`, `resolve(self, mention, type_hint)`
 - `normalize_surface(text)`: Case, hyphen and spacing differences do not make a different term.
 - `parse_gazetteer(data)`
 - `load_gazetteer(path)`: The process-wide gazetteer (parsed once per file).
+
+## `hcgraph.tools.citation_verifier` (src/hcgraph/tools/citation_verifier.py, 219 lines)
+Claim-level citation verification (the engine behind ``citation_verifier``).
+Imports: `hcgraph.schemas`, `hcgraph.terminology.gazetteer`
+- class `ClaimCheck`
+- class `Verification`
+  - methods: `claim_count(self)`, `feedback(self, limit)`
+- `split_sentences(answer)`: ``(line number, sentence)``; a citation that follows a full stop stays with its sentence.
+- `verify_answer(answer, citable, evidence, gazetteer)`
+- `parse_context(subgraph_context)`: ``citable`` and ``evidence`` maps from a rendered context (each line carries its own citation).
+
+## `hcgraph.tools.typed_tools` (src/hcgraph/tools/typed_tools.py, 129 lines)
+The three typed tools the reasoning model is given, with the signatures the case study fixes:
+Imports: `hcgraph.mcp_servers.hub`, `hcgraph.schemas`, `hcgraph.schemas.ontology`, `hcgraph.security.phi`, `hcgraph.terminology.gazetteer`, `hcgraph.tools.citation_verifier`
+- class `RequestLimits`
+- `clinical_term_check(gazetteer)`
+- `build_typed_tools(gazetteer, hub)`
 
 ## `hcgraph.versioning.registry` (src/hcgraph/versioning/registry.py, 76 lines)
 The version tuple: everything that can change an answer, in one place.

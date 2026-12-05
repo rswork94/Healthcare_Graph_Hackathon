@@ -62,6 +62,11 @@ class Settings(BaseSettings):
     llm_timeout_s: float = 30.0
     #: Hard spend cap enforced by the admission bucket.
     llm_budget_usd_per_hour: float = 5.0
+    #: Admission bucket in front of every live call: sustained rate and burst.
+    llm_admission_rate_per_s: float = 2.0
+    llm_admission_burst: int = 6
+    #: Simulated model time of the mock model (the load test sets it to imitate a live model).
+    mock_llm_latency_ms: int = 0
 
     # --- storage -------------------------------------------------------------
     #: "local" = files under data/processed (tests, zero Docker);
@@ -115,6 +120,30 @@ class Settings(BaseSettings):
     quarantine_direct_identifiers: int = 5
     #: ...or this many PHI findings per 1,000 tokens.
     quarantine_phi_per_1k_tokens: float = 15.0
+
+    # --- query path ----------------------------------------------------------
+    #: Tokens of graph facts plus passages sent to the model.
+    context_token_budget: int = 2200
+    #: Passages (chunks) added after the graph facts.
+    context_max_passages: int = 4
+    #: Fixed-path MCP calls give up after this and use the direct fallback.
+    mcp_timeout_ms: int = 800
+    #: "snapshot" serves traversal from memory; "store" point-reads adjacency from the graph store.
+    graph_backend: Literal["snapshot", "store"] = "snapshot"
+    answer_cache_ttl_s: int = 6 * 3600
+    #: Deadline for a live answer when the SRE ladder is elevated; a late answer still fills the cache.
+    elevated_deadline_ms: int = 1800
+
+    # --- agents --------------------------------------------------------------
+    sre_tick_s: float = 5.0
+    sre_window_s: int = 60
+    p95_target_ms: float = 2500.0
+    faithfulness_target: float = 0.95
+    #: Keep every trace below this request rate; above it keep a sample (and every error).
+    trace_full_below_rps: float = 20.0
+    trace_sample_rate: float = 0.1
+    #: Demo mode: issue local demo API keys at start-up and hand them to the UI. Local use only.
+    demo_mode: bool = False
 
     # --- operations ----------------------------------------------------------
     #: Kill switch: when true the API answers 503 for every query endpoint.

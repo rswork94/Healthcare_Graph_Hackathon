@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Annotated
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import Depends, Header, HTTPException, Request, status
 
 from hcgraph.audit import AuditLog
 from hcgraph.config import FeatureFlags, Hyperparameters, Settings
-from hcgraph.security import ApiKeyStore, Principal, Scope, has_scope
+from hcgraph.security import ApiKeyStore, Principal, Role, Scope, has_scope
+
+if TYPE_CHECKING:
+    from hcgraph.graph.engine import QueryEngine
 
 
 @dataclass
@@ -23,6 +26,15 @@ class AppState:
     keys: ApiKeyStore
     audit: AuditLog
     ready: bool = False
+    engine: QueryEngine | None = None
+    #: Plaintext demo keys, only in demo mode and only for the local UI.
+    demo_keys: dict[str, str] = field(default_factory=dict)
+    config_history: list[dict[str, Any]] = field(default_factory=list)
+
+    def require_engine(self) -> QueryEngine:
+        if self.engine is None or not self.engine.started:
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "the query engine is still starting")
+        return self.engine
 
 
 def get_state(request: Request) -> AppState:
@@ -67,6 +79,19 @@ def require(scope: Scope) -> Callable[[Principal, AppState], Principal]:
                 status.HTTP_403_FORBIDDEN, f"role {principal.role.value!r} lacks scope {scope.value!r}"
             )
         return principal
+
+    return checker
+
+
+def sees_all_tenants(principal: Principal) -> bool:
+    """Operators and admins read every tenant's telemetry; other roles only their own."""
+    return principal.role in {Role.OPERATOR, Role.ADMIN}
+
+
+def require_flag(name: str) -> Callable[[AppState], None]:
+    def checker(state: State) -> None:
+        if not state.flags.enabled(name):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"feature {name!r} is switched off")
 
     return checker
 

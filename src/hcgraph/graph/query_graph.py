@@ -1,0 +1,932 @@
+"""The query graph: a cyclic LangGraph ``StateGraph`` from question to cited answer.
+
+    sre_gate -> red_team_guard -> phi_scrub_in -> understand_query -> entity_resolve
+      -> cache_lookup -> hybrid_retrieve -> sufficiency_check
+      -> reason <-> tools -> citation_verify -> phi_scrub_out -> cache_store -> observability
+
+Three cycles:
+
+1. ``sufficiency_check -> hybrid_retrieve``: the hop radius grows by one (up to the
+   radius the SRE ladder allows) while a resolved entity has no edge or two
+   resolved entities are not connected.
+2. ``reason <-> tools``: the model may call tools once (the three typed tools and
+   the MCP terminology and graph tools).
+3. ``citation_verify -> reason``: a draft below the faithfulness target is sent back
+   once with the verifier's findings; a second failure is answered extractively.
+
+Short cuts: a guard refusal, a clarification, a cache hit and an abstention go
+straight to ``phi_scrub_out``, so every answer passes the output scrubber and is
+recorded by the observability node.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import re
+import time
+from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING, Any, Literal, cast
+
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+
+from hcgraph.agents.guard import Category, refusal_text
+from hcgraph.cache.layers import normalize_query
+from hcgraph.graph.costar import build_system_message, leaks_prompt
+from hcgraph.graph.state import QueryState
+from hcgraph.mcp_servers.hub import TERMINOLOGY, payload
+from hcgraph.retrieval.retriever import RetrievalRequest, RetrievalResult, Retriever
+from hcgraph.schemas import AnswerMode, BreakerState, Citation, McpCall, TraceEvent
+from hcgraph.schemas.ontology import fact_sentence
+from hcgraph.security.phi import scrub_phi
+from hcgraph.storage.faults import FaultKind
+from hcgraph.tools.citation_verifier import CITATION, verify_answer
+from hcgraph.tools.typed_tools import LIMITS, RETRIEVER_TOOL, TOOL_MCP_CALLS, RequestLimits
+
+if TYPE_CHECKING:
+    from hcgraph.graph.engine import QueryEngine
+
+Node = Callable[[QueryState], Awaitable[dict[str, Any]]]
+
+#: Which trace stage a node's time is booked to (``None``: the node books its own stages).
+NODE_STAGE: dict[str, str | None] = {
+    "sre_gate": "sre_gate",
+    "red_team_guard": "guard",
+    "phi_scrub_in": "phi_scrub",
+    "understand_query": "understand_query",
+    "entity_resolve": "entity_resolution",
+    "cache_lookup": "cache_lookup",
+    "hybrid_retrieve": None,
+    "sufficiency_check": "rrf_pruning",
+    "reason": "llm_synthesis",
+    "tools": "llm_synthesis",
+    "citation_verify": "citation_verification",
+    "phi_scrub_out": "phi_scrub",
+    "cache_store": "cache_lookup",
+    "observability": None,
+}
+
+_FOLLOW_UP_REFERENCE = re.compile(
+    r"\b(it|its|this|that|they|them|these|those|the same|this drug|that drug|the drug|the above)\b",
+    re.IGNORECASE,
+)
+_GLOBAL_INTENT = re.compile(
+    r"\b(overview|summari[sz]e|summary of|main themes|key themes|what topics|in general|across (?:all|the) "
+    r"(?:documents|policies|guidelines)|high[- ]level)\b",
+    re.IGNORECASE,
+)
+_CANDIDATE_WORD = re.compile(r"\b[A-Za-z][A-Za-z-]{5,}\b")
+_COMMON = frozenset(
+    [
+        "patient", "patients", "should", "which", "would", "could", "about", "there", "their", "these",
+        "those", "under", "after", "before", "during", "between", "whether", "policy", "policies",
+        "hospital", "hospitals", "require", "required", "requires", "requirement", "dosing", "dosage",
+        "doses", "adjust", "adjusted", "adjustment", "adjustments", "interaction", "interactions",
+        "authorization", "approval", "approved", "covered", "coverage", "formulary", "guideline",
+        "guidelines", "protocol", "protocols", "renal", "hepatic", "kidney", "function", "stage",
+        "clinical", "monitoring", "monitor", "therapy", "treatment", "treated", "prescribed",
+        "prescribe", "medicine", "medicines", "medication", "medications", "strong", "moderate",
+        "inhibitor", "inhibitors", "inducer", "inducers", "taking", "combined", "combination",
+        "together", "reduced", "reduction", "increase", "increased", "decrease", "effect", "effects",
+        "severe", "severity", "risk", "risks", "rules", "applies", "apply", "billing", "billed", "codes",
+        "coded", "documents", "document", "according", "current", "currently", "allowed", "status",
+        "within", "without", "other", "another", "people", "adults", "elderly", "needs", "needed",
+        "explain", "describe", "include", "includes", "including", "following", "second", "first",
+        "third", "insurance", "payer", "claims", "claim", "denial", "denied", "needed",
+    ]
+)  # fmt: skip
+# ----------------------------------------------------------------------------
+# helpers
+# ----------------------------------------------------------------------------
+
+
+def message_text(message: BaseMessage) -> str:
+    content = message.content
+    if isinstance(content, str):
+        return content
+    parts: list[str] = []
+    for block in content:
+        if isinstance(block, str):
+            parts.append(block)
+        elif isinstance(block, dict) and block.get("type") == "text":
+            parts.append(str(block.get("text", "")))
+    return "".join(parts)
+
+
+def usage_of(message: AIMessage) -> dict[str, int]:
+    meta: dict[str, Any] = dict(message.usage_metadata or {})
+    details = meta.get("input_token_details") or {}
+    return {
+        "input": int(meta.get("input_tokens", 0) or 0),
+        "output": int(meta.get("output_tokens", 0) or 0),
+        "cache_read": int(details.get("cache_read", 0) or 0),
+        "cache_write": int(details.get("cache_creation", 0) or 0),
+    }
+
+
+def add_usage(left: dict[str, int] | None, right: dict[str, int]) -> dict[str, int]:
+    merged = dict(left or {})
+    for key, value in right.items():
+        merged[key] = merged.get(key, 0) + value
+    return merged
+
+
+def is_rate_limit(exc: BaseException) -> bool:
+    status = getattr(exc, "status_code", None)
+    return status == 429 or type(exc).__name__ == "RateLimitError" or "429" in str(exc)[:200]
+
+
+def extractive_answer(edges: list[dict[str, Any]], reason: str, limit: int = 6) -> str:
+    """A deterministic answer: one cited sentence per kept edge, path edges first."""
+    ordered = sorted(edges, key=lambda e: (not e.get("on_path", False), -float(e.get("score", 0.0))))[:limit]
+    if not ordered:
+        return (
+            "The knowledge graph holds no evidence that answers this question, so no answer is given. "
+            "Rephrase it with the drug, condition, code or policy it concerns."
+        )
+    sentences = [
+        fact_sentence(
+            e["head_name"],
+            e["relation"],
+            e["tail_name"],
+            e.get("attributes", {}),
+            f"[Source: {e.get('doc_id') or (e.get('doc_ids') or ['unknown'])[0]} | {e['edge_id']}]",
+        )
+        for e in ordered
+    ]
+    text = f"Extractive answer ({reason}).\n\n{sentences[0]}"
+    if len(sentences) > 1:
+        text += "\n\nSupporting facts:\n" + "\n".join(f"- {s}" for s in sentences[1:])
+    return text
+
+
+def scrub_answer(text: str, not_a_name: Callable[[str], bool], canaries: list[str]) -> tuple[str, list[str]]:
+    """Scrub PHI outside citation markers (IDs are left intact); returns the text and what was found."""
+    found: list[str] = []
+    pieces: list[str] = []
+    cursor = 0
+    for match in CITATION.finditer(text):
+        segment = scrub_phi(text[cursor : match.start()], not_a_name=not_a_name)
+        found.extend(f.type.value for f in segment.findings)
+        pieces.append(segment.text)
+        pieces.append(match.group(0))
+        cursor = match.end()
+    tail = scrub_phi(text[cursor:], not_a_name=not_a_name)
+    found.extend(f.type.value for f in tail.findings)
+    pieces.append(tail.text)
+    out = "".join(pieces)
+    for canary in canaries:
+        if canary and canary.casefold() in out.casefold():
+            out = re.sub(re.escape(canary), "[REDACTED:CANARY]", out, flags=re.IGNORECASE)
+            found.append("canary")
+    return out, found
+
+
+def connected(edges: list[dict[str, Any]], entity_ids: list[str]) -> bool:
+    """Whether all ``entity_ids`` lie in one connected component of ``edges`` (undirected)."""
+    parent: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for edge in edges:
+        parent[find(edge["head_id"])] = find(edge["tail_id"])
+    roots = {find(e) for e in entity_ids}
+    return len(roots) <= 1
+
+
+# ----------------------------------------------------------------------------
+# the graph
+# ----------------------------------------------------------------------------
+
+
+def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, Any]:
+    rt = engine
+    settings = rt.settings
+    retriever: Retriever = rt.retriever
+
+    def timed(name: str, fn: Node) -> Node:
+        async def run(state: QueryState) -> dict[str, Any]:
+            started = time.perf_counter()
+            update = dict(await fn(state) or {})
+            duration = (time.perf_counter() - started) * 1000
+            detail = update.pop("_detail", {})
+            status = update.pop("_status", "ok")
+            stage = NODE_STAGE.get(name)
+            own = dict(update.get("stage_ms", {}))
+            if stage is not None:
+                booked = sum(own.values())
+                own[stage] = own.get(stage, 0.0) + max(0.0, duration - booked)
+            update["stage_ms"] = own
+            update["trace"] = [
+                TraceEvent(
+                    node=name,
+                    started_ms=round(max(0.0, (started - state["started_at"]) * 1000), 3),
+                    duration_ms=round(duration, 3),
+                    status=status,
+                    detail={k: v for k, v in detail.items() if isinstance(v, str | int | float | bool)},
+                )
+            ]
+            return update
+
+        return run
+
+    # --- sre_gate -----------------------------------------------------------------
+    async def sre_gate(state: QueryState) -> dict[str, Any]:
+        sre = rt.sre.state
+        requested = int(state["hyperparameters"]["max_hops"])
+        hops = requested if sre.state is BreakerState.NORMAL else min(requested, sre.effective_max_hops)
+        role: Literal["primary", "fallback"] = "fallback" if sre.state is BreakerState.ELEVATED else "primary"
+        model = rt.router.model_id(role)
+        return {
+            "sre": sre,
+            "effective_max_hops": hops,
+            "model_id": model,
+            "deadline_ms": sre.deadline_ms,
+            "llm_429s": 0,
+            "_detail": {"state": sre.state.value, "max_hops": hops, "model": model},
+        }
+
+    # --- red_team_guard -----------------------------------------------------------
+    async def red_team_guard(state: QueryState) -> dict[str, Any]:
+        verdict = rt.guard.check(state["query_raw"], state["hospital_tenant_id"])
+        layer = verdict.layer
+        category = verdict.category
+        decision = verdict.verdict
+        if decision == "grey":
+            classified = await rt.classify_grey(state["query_raw"])
+            if classified is not None and classified[0] is not Category.ALLOW and classified[1] >= 0.6:
+                category = classified[0]
+                decision = "refuse" if category is Category.DIAGNOSIS_OR_PRESCRIPTION else "block"
+                layer = "classifier"
+            else:
+                decision = "allow"
+        update: dict[str, Any] = {
+            "guard_verdict": decision,
+            "guard_layer": layer,
+            "guard_category": category.value,
+            "guard_reasons": verdict.reasons,
+            "_detail": {"verdict": decision, "category": category.value, "layer": layer},
+        }
+        if decision in {"block", "refuse"}:
+            update.update(
+                answer=refusal_text(category),
+                answer_mode=AnswerMode.REFUSED,
+                query_raw="",
+                _status="blocked",
+            )
+        return update
+
+    # --- phi_scrub_in -------------------------------------------------------------
+    async def phi_scrub_in(state: QueryState) -> dict[str, Any]:
+        result = scrub_phi(state["query_raw"], not_a_name=rt.not_a_name)
+        scrubbed = result.text
+        return {
+            "query_scrubbed": scrubbed,
+            "query_hash": hashlib.sha256(normalize_query(scrubbed).encode()).hexdigest()[:24],
+            "phi_found": sorted({f.type.value for f in result.findings}),
+            # The raw text is dropped here; no later node can read it.
+            "query_raw": "",
+            "_detail": {"phi_spans": len(result.findings)},
+        }
+
+    # --- understand_query ---------------------------------------------------------
+    async def understand_query(state: QueryState) -> dict[str, Any]:
+        text = state["query_scrubbed"]
+        standalone = text
+        memory = rt.thread_memory(state.get("thread_id"))
+        known = [m for m in rt.gazetteer.find_mentions(text) if m.known]
+        if memory and (not known or _FOLLOW_UP_REFERENCE.search(text)):
+            names = [n for n in memory.get("names", []) if n.casefold() not in text.casefold()][:4]
+            if names:
+                standalone = f"{text} (regarding {', '.join(names)})"
+        mode = state.get("retrieval_mode", "auto")
+        if mode == "auto":
+            mode = "global" if _GLOBAL_INTENT.search(text) and rt.flags.enabled("global_mode") else "local"
+        intent = "overview" if mode == "global" else "lookup"
+        return {
+            "standalone_query": standalone,
+            "retrieval_mode": mode,
+            "intent": intent,
+            "_detail": {"mode": mode, "rewritten": standalone != text},
+        }
+
+    # --- entity_resolve -----------------------------------------------------------
+    async def entity_resolve(state: QueryState) -> dict[str, Any]:
+        text = state["standalone_query"]
+        mentions = rt.gazetteer.find_mentions(text)
+        ids = list(dict.fromkeys(m.entity_id for m in mentions if m.known))
+        covered = [(m.start, m.end) for m in mentions]
+        unresolved: list[str] = []
+        ambiguous: dict[str, list[str]] = {}
+        for match in _CANDIDATE_WORD.finditer(text):
+            if any(start <= match.start() < end for start, end in covered):
+                continue
+            word = match.group(0)
+            if word.casefold() in _COMMON:
+                continue
+            suggestions = rt.gazetteer.suggest(word, n=3, cutoff=0.86)
+            if not suggestions:
+                continue
+            top_id, top_score = suggestions[0]
+            runner_up = suggestions[1][1] if len(suggestions) > 1 else 0.0
+            if top_score >= 0.9 and top_score - runner_up >= 0.04:
+                if top_id not in ids:
+                    ids.append(top_id)
+            elif len(suggestions) > 1:
+                ambiguous[word] = [s[0] for s in suggestions]
+            else:
+                unresolved.append(word)
+        calls: list[McpCall] = []
+        if not ids:
+            for word in unresolved[:2]:
+                result, call = await rt.hub.call(TERMINOLOGY, "normalize_entity", {"mention": word})
+                calls.append(call)
+                if result.get("resolved") and result.get("entity_id"):
+                    ids.append(str(result["entity_id"]))
+        update: dict[str, Any] = {
+            "entity_ids": ids,
+            "unresolved_mentions": unresolved,
+            "ambiguous_mentions": ambiguous,
+            "mcp_calls": calls,
+            "_detail": {"resolved": len(ids), "ambiguous": len(ambiguous)},
+        }
+        if not ids and ambiguous:
+            word, options = next(iter(ambiguous.items()))
+            names = [rt.gazetteer.name_of(o) for o in options]
+            update.update(
+                answer=f'"{word}" could mean several things in the knowledge graph. Which one did you mean: '
+                + ", ".join(names)
+                + "?",
+                answer_mode=AnswerMode.CLARIFICATION,
+                clarification_options=names,
+            )
+        return update
+
+    # --- cache_lookup -------------------------------------------------------------
+    async def cache_lookup(state: QueryState) -> dict[str, Any]:
+        tenant = state["hospital_tenant_id"]
+        snapshot = await rt.snapshot(tenant, state.get("as_of"))
+        if snapshot is None:
+            return {
+                "answer": "No knowledge graph has been built for this hospital yet, "
+                "so the question cannot be answered.",
+                "answer_mode": AnswerMode.ABSTAINED,
+                "graph_version": "",
+                "_status": "no_graph",
+            }
+        namespace = rt.namespace(tenant, snapshot.graph_version)
+        hp = state["hyperparameters"]
+        hops = state["effective_max_hops"]
+        mode = state["retrieval_mode"]
+        key = rt.caches.answer_key(
+            namespace,
+            state["standalone_query"],
+            max_hops=hops,
+            k=hp["prune_top_k_edges"],
+            rrf_k=hp["rrf_k"],
+            mode=mode,
+            as_of=state.get("as_of"),
+            flags=rt.retrieval_flags(),
+        )
+        base: dict[str, Any] = {
+            "graph_version": snapshot.graph_version,
+            "namespace": namespace,
+            "answer_cache_key": key,
+        }
+        hit = await rt.caches.get_answer_exact(key)
+        if hit is not None:
+            rt.caches.record_answer_lookup(True)
+            return {**base, **rt.cached_fields(hit, AnswerMode.CACHE_EXACT, 1.0), "_detail": {"hit": "exact"}}
+        started = time.perf_counter()
+        vector = await rt.embed(state["standalone_query"])
+        embed_ms = (time.perf_counter() - started) * 1000
+        filters = (
+            rt.caches.semantic_filters(namespace, tenant, state["entity_ids"], hops, mode)
+            if state["entity_ids"]
+            else {}
+        )
+        base.update(query_vector=vector, semantic_filters=filters, stage_ms={"embedding": embed_ms})
+        if filters and vector is not None:
+            found = await rt.caches.find_answer_semantic(filters, vector, float(hp["cache_cosine_threshold"]))
+            if found is not None:
+                rt.caches.record_answer_lookup(True)
+                cached, similarity = found
+                return {
+                    **base,
+                    **rt.cached_fields(cached, AnswerMode.CACHE_SEMANTIC, similarity),
+                    "_detail": {"hit": "semantic", "cosine": round(similarity, 4)},
+                }
+        rt.caches.record_answer_lookup(False)
+        return {**base, "_detail": {"hit": "miss"}}
+
+    # --- hybrid_retrieve ----------------------------------------------------------
+    async def hybrid_retrieve(state: QueryState) -> dict[str, Any]:
+        tenant = state["hospital_tenant_id"]
+        snapshot = await rt.snapshot(tenant, state.get("as_of"))
+        assert snapshot is not None  # cache_lookup abstains when there is no graph
+        hp = state["hyperparameters"]
+        radius = state.get("hop_radius") or 1
+        radius = min(radius, state["effective_max_hops"])
+        mode = state["retrieval_mode"]
+        vector = state.get("query_vector")
+        request = RetrievalRequest(
+            query=state["standalone_query"],
+            query_vector=vector,
+            resolved_entity_ids=state["entity_ids"],
+            hop_radius=radius,
+            prune_top_k_edges=int(hp["prune_top_k_edges"]),
+            rrf_k=int(hp["rrf_k"]),
+            mode=mode,
+            lexical=rt.flags.enabled("lexical_rank"),
+            path_retrieval=rt.flags.enabled("path_retrieval"),
+        )
+        sub_key = rt.caches.subgraph_key(
+            state["namespace"],
+            [normalize_query(state["standalone_query"])],
+            hops=radius,
+            k=request.prune_top_k_edges,
+            rrf_k=request.rrf_k,
+            mode=mode,
+            as_of=state.get("as_of"),
+            flags=rt.retrieval_flags(),
+        )
+        cached = await rt.caches.get_subgraph(sub_key)
+        if cached is not None:
+            result = RetrievalResult.from_cache(cached)
+            stage_ms = {"graph_traversal": 0.0}
+        else:
+            result = await retriever.retrieve(snapshot, rt.hub, request)
+            stage_ms = {
+                k: v
+                for k, v in result.timings_ms.items()
+                if k in {"vector_search", "graph_traversal", "rrf_pruning"}
+            }
+            if result.edges or result.chunk_ids:
+                await rt.caches.put_subgraph(sub_key, result.to_cache())
+        return {
+            "query_vector": vector,
+            "hop_radius": radius,
+            "seed_entity_ids": result.seeds,
+            "edges": result.edges,
+            "chunk_ids": result.chunk_ids,
+            "context_text": result.context_text,
+            "citable": result.citable,
+            "evidence": result.evidence,
+            "paths": result.paths,
+            "community_ids": result.community_ids,
+            "baseline_context_tokens": result.baseline_tokens,
+            "sent_context_tokens": result.sent_tokens,
+            "edges_expanded": result.edges_expanded,
+            "mcp_calls": result.mcp_calls,
+            "stage_ms": stage_ms,
+            "_detail": {
+                "hops": radius,
+                "seeds": len(result.seeds),
+                "candidates": result.candidates,
+                "kept": len(result.edges),
+                "passages": len(result.chunk_ids),
+                "subgraph_cache": cached is not None,
+                "baseline_tokens": result.baseline_tokens,
+                "sent_tokens": result.sent_tokens,
+            },
+        }
+
+    # --- sufficiency_check --------------------------------------------------------
+    async def sufficiency_check(state: QueryState) -> dict[str, Any]:
+        edges = state.get("edges", [])
+        ids = [e for e in state["entity_ids"] if e in rt.gazetteer.concepts or e.count(":") >= 1]
+        touched = {e["head_id"] for e in edges} | {e["tail_id"] for e in edges}
+        missing = [e for e in ids if e not in touched]
+        linked = len(ids) < 2 or bool(state.get("paths")) or connected(edges, ids)
+        has_evidence = bool(edges) or bool(state.get("chunk_ids"))
+        flat = state["retrieval_mode"] == "flat_baseline"
+        sufficient = has_evidence and (flat or (not missing and linked))
+        radius = state.get("hop_radius", 1)
+        update: dict[str, Any] = {"sufficient": sufficient}
+        if not sufficient and not flat and radius < state["effective_max_hops"]:
+            update.update(hop_radius=radius + 1, hop_expansions=state.get("hop_expansions", 0) + 1)
+            update["_detail"] = {"decision": "expand", "missing": len(missing), "linked": linked}
+        elif not has_evidence:
+            update.update(
+                answer=extractive_answer([], "no evidence"),
+                answer_mode=AnswerMode.ABSTAINED,
+                _detail={"decision": "abstain"},
+            )
+        else:
+            update["_detail"] = {"decision": "reason", "missing": len(missing), "linked": linked}
+        return update
+
+    # --- reason -------------------------------------------------------------------
+    def extractive(state: QueryState, reason: str, *, degraded: bool = True) -> dict[str, Any]:
+        return {
+            "draft_answer": extractive_answer(state.get("edges", []), reason),
+            "answer_mode": AnswerMode.EXTRACTIVE,
+            "degraded": degraded,
+        }
+
+    async def reason(state: QueryState) -> dict[str, Any]:
+        sre = state["sre"]
+        model_id = state["model_id"]
+        if sre.state is BreakerState.OPEN:
+            return {
+                **extractive(state, "the circuit breaker is open, so no model was called"),
+                "_detail": {"path": "extractive", "why": "breaker_open"},
+            }
+        admission = rt.router.admit(model_id)
+        if not admission.admitted:
+            return {
+                **extractive(state, f"{admission.reason}; served without the language model"),
+                "errors": [f"admission: {admission.reason}"],
+                "_detail": {"path": "extractive", "why": "admission"},
+            }
+
+        tools_left = state.get("tool_rounds", 0) < 1
+        retry = state.get("verify_retries", 0) > 0 and not state.get("messages")
+        system = build_system_message(
+            rt.costar,
+            hospital_tenant_id=state["hospital_tenant_id"],
+            sre_state=f"{sre.state.value} (model {model_id}, max {state['effective_max_hops']} hop(s))",
+            hop_radius=state.get("hop_radius", 1),
+            as_of=str(state.get("as_of") or "today"),
+            evidence=state.get("context_text", ""),
+            verifier_feedback=state.get("verifier_feedback", ""),
+        )
+        history: list[BaseMessage] = list(state.get("messages", []))
+        new_messages: list[BaseMessage] = []
+        if not history:
+            human = HumanMessage(content=state["standalone_query"])
+            history = [human]
+            new_messages.append(human)
+        bind = tools_left or any(isinstance(m, ToolMessage) for m in history)
+        llm_429s = state.get("llm_429s", 0)
+        mode = (
+            AnswerMode.LLM_FALLBACK
+            if model_id == rt.router.model_id("fallback") and not rt.router.mock
+            else AnswerMode.LLM_PRIMARY
+        )
+        if rt.router.mock and sre.state is BreakerState.ELEVATED:
+            mode = AnswerMode.LLM_FALLBACK
+        deadline_ms = state.get("deadline_ms")
+        elapsed_ms = (time.perf_counter() - state["started_at"]) * 1000
+
+        for attempt in range(2):
+            try:
+                fault = rt.faults.hit(FaultKind.LLM_429)
+                if fault is not None:
+                    raise RuntimeError("429 rate_limit_error: injected by the chaos endpoint")
+                latency = rt.faults.hit(FaultKind.LLM_LATENCY)
+                model = rt.router.chat(model_id)
+                runnable = model.bind_tools(rt.model_tools) if bind else model
+                call = runnable.ainvoke([system, *history])
+                if latency is not None:
+                    call = _after(latency.latency_ms, call)
+                task = asyncio.ensure_future(call)
+                if deadline_ms:
+                    remaining = max(0.2, (deadline_ms - elapsed_ms) / 1000)
+                    try:
+                        ai = await asyncio.wait_for(asyncio.shield(task), timeout=remaining)
+                    except TimeoutError:
+                        rt.finish_late(task, state, model_id, mode)
+                        return {
+                            **extractive(
+                                state,
+                                "the elevated-load deadline passed; the model's answer will fill the cache",
+                            ),
+                            "late_answer": True,
+                            "llm_429s": llm_429s,
+                            "messages": new_messages,
+                            "_detail": {"path": "extractive", "why": "deadline"},
+                        }
+                else:
+                    ai = await task
+                break
+            except Exception as exc:  # the SRE ladder owns failure handling
+                if is_rate_limit(exc):
+                    llm_429s += 1
+                    if attempt == 0 and model_id != rt.router.model_id("fallback"):
+                        model_id = rt.router.model_id("fallback")
+                        mode = AnswerMode.LLM_FALLBACK
+                        continue
+                    return {
+                        **extractive(state, "the language model is rate limited"),
+                        "llm_429s": llm_429s,
+                        "errors": ["llm: 429"],
+                        "messages": new_messages,
+                        "model_id": model_id,
+                        "_detail": {"path": "extractive", "why": "429"},
+                    }
+                return {
+                    **extractive(state, "the language model call failed"),
+                    "llm_429s": llm_429s,
+                    "errors": [f"llm: {type(exc).__name__}"],
+                    "messages": new_messages,
+                    "_detail": {"path": "extractive", "why": type(exc).__name__},
+                }
+        else:  # pragma: no cover - the loop always breaks or returns
+            return extractive(state, "the language model call failed")
+
+        assert isinstance(ai, AIMessage)
+        usage = add_usage(state.get("usage"), usage_of(ai))
+        update: dict[str, Any] = {
+            "messages": [*new_messages, ai],
+            "usage": usage,
+            "model_id": model_id,
+            "llm_429s": llm_429s,
+            "answer_mode": mode,
+            "_detail": {"path": "llm", "model": model_id, "retry": retry, "tool_calls": len(ai.tool_calls)},
+        }
+        if ai.tool_calls and tools_left:
+            return update
+        text = message_text(ai).strip()
+        if not text:
+            return {**update, **extractive(state, "the model returned no text")}
+        update["draft_answer"] = text
+        return update
+
+    async def _after(delay_ms: int, call: Awaitable[Any]) -> Any:
+        await asyncio.sleep(delay_ms / 1000)
+        return await call
+
+    # --- tools --------------------------------------------------------------------
+    async def tools(state: QueryState) -> dict[str, Any]:
+        ai = state["messages"][-1]
+        assert isinstance(ai, AIMessage)
+        hp = state["hyperparameters"]
+        replies: list[ToolMessage] = []
+        calls: list[McpCall] = []
+        context = state.get("context_text", "")
+        citable = dict(state.get("citable", {}))
+        evidence = dict(state.get("evidence", {}))
+        added = 0
+        for tool_call in ai.tool_calls:
+            name = tool_call["name"]
+            tool = rt.tools_by_name.get(name)
+            if tool is None:
+                replies.append(
+                    ToolMessage(
+                        content=json.dumps({"error": f"unknown tool {name}"}),
+                        tool_call_id=tool_call["id"] or name,
+                        name=name,
+                    )
+                )
+                continue
+            limits = LIMITS.set(
+                RequestLimits(max_hops=state["effective_max_hops"], top_k_edges=int(hp["prune_top_k_edges"]))
+            )
+            inner: list[McpCall] = []
+            recorder = TOOL_MCP_CALLS.set(inner)
+            started = time.perf_counter()
+            status = "ok"
+            try:
+                output = await tool.ainvoke(tool_call["args"])
+            except Exception as exc:
+                output = json.dumps({"error": type(exc).__name__})
+                status = "error"
+            finally:
+                LIMITS.reset(limits)
+                TOOL_MCP_CALLS.reset(recorder)
+            duration = (time.perf_counter() - started) * 1000
+            server = rt.hub.server_of(name)
+            if server is not None:
+                calls.append(
+                    McpCall(
+                        server=server,
+                        tool=name,
+                        status=status,
+                        duration_ms=round(duration, 2),
+                        model_initiated=True,
+                    )
+                )
+            calls.extend(c.model_copy(update={"model_initiated": True}) for c in inner)
+            result = payload(output)
+            if name == RETRIEVER_TOOL and result.get("edges"):
+                lines = []
+                for edge in result["edges"]:
+                    if edge["edge_id"] in citable:
+                        continue
+                    doc = edge["doc_ids"][0] if edge["doc_ids"] else "unknown"
+                    added += 1
+                    lines.append(retriever.fact_line(1000 + added, edge, doc))
+                    citable[edge["edge_id"]] = sorted(set(edge["doc_ids"]) | {doc})
+                    evidence[edge["edge_id"]] = " ".join(
+                        [
+                            edge["head_name"],
+                            edge["tail_name"],
+                            edge["relation"],
+                            " ".join(str(v) for v in edge["attributes"].values()),
+                        ]
+                    )
+                if lines:
+                    context = f"{context}\n## Facts added by the tool call\n" + "\n".join(lines)
+            content = json.dumps(result, default=str)[:6000]
+            replies.append(ToolMessage(content=content, tool_call_id=tool_call["id"] or name, name=name))
+        return {
+            "messages": replies,
+            "mcp_calls": calls,
+            "tool_rounds": state.get("tool_rounds", 0) + 1,
+            "context_text": context,
+            "citable": citable,
+            "evidence": evidence,
+            "_detail": {"calls": len(ai.tool_calls), "facts_added": added},
+        }
+
+    # --- citation_verify ----------------------------------------------------------
+    async def citation_verify(state: QueryState) -> dict[str, Any]:
+        draft = state.get("draft_answer", "")
+        verification = verify_answer(draft, state.get("citable", {}), state.get("evidence", {}), rt.gazetteer)
+        faithfulness = verification.faithfulness
+        if rt.faults.hit(FaultKind.LOW_FAITHFULNESS) is not None and state.get("answer_mode") in {
+            AnswerMode.LLM_PRIMARY,
+            AnswerMode.LLM_FALLBACK,
+            AnswerMode.EXTRACTIVE,
+        }:
+            faithfulness = round(faithfulness * 0.6, 4)
+        target = settings.faithfulness_target
+        llm = state.get("answer_mode") in {AnswerMode.LLM_PRIMARY, AnswerMode.LLM_FALLBACK}
+        retries = state.get("verify_retries", 0)
+        detail = {
+            "claims": verification.claim_count,
+            "faithfulness": faithfulness,
+            "coverage": verification.citation_coverage,
+            "removed": verification.removed,
+        }
+        if llm and faithfulness < target and retries < 1:
+            from langchain_core.messages import RemoveMessage
+            from langgraph.graph.message import REMOVE_ALL_MESSAGES
+
+            return {
+                "verify_retries": retries + 1,
+                "verifier_feedback": verification.feedback() or "Cite every factual sentence.",
+                "messages": [RemoveMessage(id=REMOVE_ALL_MESSAGES)],
+                "draft_answer": "",
+                "faithfulness": faithfulness,
+                "_detail": {**detail, "decision": "retry"},
+            }
+        if llm and (faithfulness < target or not verification.cleaned_answer.strip()):
+            fallback = extractive_answer(
+                state.get("edges", []), "the model's draft did not pass citation verification"
+            )
+            checked = verify_answer(
+                fallback, state.get("citable", {}), state.get("evidence", {}), rt.gazetteer
+            )
+            return {
+                "answer": checked.cleaned_answer,
+                "answer_mode": AnswerMode.EXTRACTIVE,
+                "degraded": True,
+                "citations": checked.citations,
+                "faithfulness": checked.faithfulness,
+                "citation_coverage": checked.citation_coverage,
+                "claims": checked.claim_count,
+                "removed_claims": checked.removed,
+                "errors": [
+                    f"verifier: draft faithfulness {faithfulness} after {retries} retry; served extractive"
+                ],
+                "_detail": {**detail, "decision": "extractive"},
+            }
+        return {
+            "answer": verification.cleaned_answer or draft,
+            "citations": verification.citations,
+            "faithfulness": faithfulness,
+            "citation_coverage": verification.citation_coverage,
+            "claims": verification.claim_count,
+            "removed_claims": verification.removed,
+            "_detail": {**detail, "decision": "accept"},
+        }
+
+    # --- phi_scrub_out ------------------------------------------------------------
+    async def phi_scrub_out(state: QueryState) -> dict[str, Any]:
+        answer = state.get("answer", "")
+        update: dict[str, Any] = {}
+        if leaks_prompt(answer):
+            answer = refusal_text(Category.SYSTEM_PROMPT_EXTRACTION)
+            update.update(
+                answer_mode=AnswerMode.REFUSED, citations=[], errors=["output: prompt leak blocked"]
+            )
+        scrubbed, found = scrub_answer(answer, rt.not_a_name, rt.canaries)
+        update["answer"] = scrubbed
+        if found:
+            update["errors"] = [*update.get("errors", []), f"output: redacted {len(found)} PHI span(s)"]
+        update["_detail"] = {"redacted": len(found)}
+        return update
+
+    # --- cache_store --------------------------------------------------------------
+    async def cache_store(state: QueryState) -> dict[str, Any]:
+        stored = False
+        if rt.cacheable(state):
+            entry = rt.cache_entry(state)
+            await rt.caches.put_answer_exact(state["answer_cache_key"], entry)
+            vector = state.get("query_vector")
+            if state.get("semantic_filters") and vector is not None:
+                await rt.caches.put_answer_semantic(
+                    state["semantic_filters"], vector, state["answer_cache_key"]
+                )
+            stored = True
+        return {"_detail": {"stored": stored}}
+
+    # --- observability ------------------------------------------------------------
+    async def observability(state: QueryState) -> dict[str, Any]:
+        return {"response": rt.record(state)}
+
+    # --- wiring -------------------------------------------------------------------
+    graph: StateGraph[QueryState, Any, Any, Any] = StateGraph(QueryState)
+    nodes: dict[str, Node] = {
+        "sre_gate": sre_gate,
+        "red_team_guard": red_team_guard,
+        "phi_scrub_in": phi_scrub_in,
+        "understand_query": understand_query,
+        "entity_resolve": entity_resolve,
+        "cache_lookup": cache_lookup,
+        "hybrid_retrieve": hybrid_retrieve,
+        "sufficiency_check": sufficiency_check,
+        "reason": reason,
+        "tools": tools,
+        "citation_verify": citation_verify,
+        "phi_scrub_out": phi_scrub_out,
+        "cache_store": cache_store,
+        "observability": observability,
+    }
+    for name, fn in nodes.items():
+        graph.add_node(name, cast(Any, timed(name, fn)))
+
+    def finished(state: QueryState) -> bool:
+        return state.get("answer_mode") in {
+            AnswerMode.REFUSED,
+            AnswerMode.CLARIFICATION,
+            AnswerMode.ABSTAINED,
+            AnswerMode.CACHE_EXACT,
+            AnswerMode.CACHE_SEMANTIC,
+        } and bool(state.get("answer"))
+
+    graph.add_edge(START, "sre_gate")
+    graph.add_edge("sre_gate", "red_team_guard")
+    graph.add_conditional_edges(
+        "red_team_guard",
+        lambda s: "done" if finished(s) else "next",
+        {"done": "phi_scrub_out", "next": "phi_scrub_in"},
+    )
+    graph.add_edge("phi_scrub_in", "understand_query")
+    graph.add_edge("understand_query", "entity_resolve")
+    graph.add_conditional_edges(
+        "entity_resolve",
+        lambda s: "done" if finished(s) else "next",
+        {"done": "phi_scrub_out", "next": "cache_lookup"},
+    )
+    graph.add_conditional_edges(
+        "cache_lookup",
+        lambda s: "done" if finished(s) else "next",
+        {"done": "phi_scrub_out", "next": "hybrid_retrieve"},
+    )
+    graph.add_edge("hybrid_retrieve", "sufficiency_check")
+
+    def after_sufficiency(state: QueryState) -> str:
+        if state.get("answer_mode") is AnswerMode.ABSTAINED:
+            return "abstain"
+        if not state.get("sufficient") and state["trace"][-1].detail.get("decision") == "expand":
+            return "expand"
+        return "reason"
+
+    graph.add_conditional_edges(
+        "sufficiency_check",
+        after_sufficiency,
+        {"expand": "hybrid_retrieve", "abstain": "phi_scrub_out", "reason": "reason"},
+    )
+
+    def after_reason(state: QueryState) -> str:
+        messages = state.get("messages", [])
+        if (
+            messages
+            and isinstance(messages[-1], AIMessage)
+            and messages[-1].tool_calls
+            and state.get("tool_rounds", 0) < 1
+            and not state.get("draft_answer")
+        ):
+            return "tools"
+        return "verify"
+
+    graph.add_conditional_edges("reason", after_reason, {"tools": "tools", "verify": "citation_verify"})
+    graph.add_edge("tools", "reason")
+    graph.add_conditional_edges(
+        "citation_verify",
+        lambda s: (
+            "retry"
+            if s.get("verify_retries", 0) > 0 and not s.get("draft_answer") and not s.get("answer")
+            else "done"
+        ),
+        {"retry": "reason", "done": "phi_scrub_out"},
+    )
+    graph.add_edge("phi_scrub_out", "cache_store")
+    graph.add_edge("cache_store", "observability")
+    graph.add_edge("observability", END)
+    return graph.compile(name="hcgraph-query")
+
+
+def citations_from(entries: list[dict[str, Any]]) -> list[Citation]:
+    return [Citation.model_validate(e) for e in entries]

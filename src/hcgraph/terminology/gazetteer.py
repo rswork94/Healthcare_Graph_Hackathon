@@ -185,6 +185,8 @@ class Gazetteer:
         concept = self.concepts.get(entity_id)
         if concept is not None:
             return concept.name
+        if entity_id.startswith("tier:"):
+            return f"Formulary Tier {entity_id.split(':', 1)[1]}"
         return entity_id.split(":", 1)[1] if ":" in entity_id else entity_id
 
     def describe(self, entity_id: str) -> str:
@@ -249,6 +251,18 @@ class Gazetteer:
                 taken.append(mention)
         taken.sort(key=lambda mention: mention.start)
         return taken
+
+    def suggest(self, word: str, n: int = 3, cutoff: float = 0.8) -> list[tuple[str, float]]:
+        """Concepts named like ``word``: ``(entity ID, similarity)``, best first, one per concept."""
+        norm = normalize_surface(word)
+        if len(norm) < 4:
+            return []
+        found: dict[str, float] = {}
+        for form in difflib.get_close_matches(norm, self._fuzzy_forms, n=n * 4, cutoff=cutoff):
+            entity_id = self._by_form[form].entity_id
+            score = round(difflib.SequenceMatcher(None, norm, form).ratio(), 3)
+            found[entity_id] = max(score, found.get(entity_id, 0.0))
+        return sorted(found.items(), key=lambda item: -item[1])[:n]
 
     # --------------------------------------------------------------- resolve
     def resolve(self, mention: str, type_hint: NodeType | None = None) -> Resolution:

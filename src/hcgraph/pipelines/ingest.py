@@ -582,6 +582,8 @@ async def run_ingest(
                         "graph_version": graph_version,
                         "tenants": sorted(deps.partitions),
                         "extractor": extractor.name,
+                        "embedding_model": embedding_model_id(cfg),
+                        "embedding_dim": cfg.embedding_dim,
                         "counts": dict(totals),
                     },
                     indent=2,
