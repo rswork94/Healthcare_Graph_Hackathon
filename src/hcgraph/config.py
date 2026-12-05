@@ -97,7 +97,6 @@ class Settings(BaseSettings):
     api_port: int = 8100
     web_origin: str = "http://127.0.0.1:5174"
     api_keys_file: Path = REPO_ROOT / "config" / "api_keys.yaml"
-    mcp_bearer_token: SecretStr | None = None
     max_request_bytes: int = 64_000
 
     # --- paths ---------------------------------------------------------------

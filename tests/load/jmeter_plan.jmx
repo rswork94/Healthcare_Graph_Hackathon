@@ -188,7 +188,7 @@ def issued = new JsonSlurper().parseText(prev.getResponseDataAsString()).get('ke
             </collectionProp>
           </elementProp>
           <stringProp name="HTTPSampler.domain">${host}</stringProp>
-          <stringProp name="HTTPSampler.port">${port}</stringProp>
+          <stringProp name="HTTPSampler.port">${target_port}</stringProp>
           <stringProp name="HTTPSampler.protocol">${protocol}</stringProp>
           <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
           <stringProp name="HTTPSampler.path">/api/v1/query</stringProp>
@@ -228,6 +228,9 @@ def issued = new JsonSlurper().parseText(prev.getResponseDataAsString()).get('ke
 def raw = props.getProperty('key_' + vars.get('tenant'), '')
 def keys = raw.split(',').collect { it.trim() }.findAll { it }
 vars.put('api_key', keys ? keys[ctx.getThreadNum() % keys.size()] : '')
+// -Jreplicas=N spreads threads over N replicas on consecutive ports from -Jport (the replicas share keys).
+def replicas = Math.max(1, props.getProperty('replicas', '1') as int)
+vars.put('target_port', String.valueOf((vars.get('port') as int) + ctx.getThreadNum() % replicas))
 </stringProp>
           </JSR223PreProcessor>
           <hashTree/>
@@ -312,7 +315,7 @@ prev.setSampleLabel('query [' + mode + ']')
             </collectionProp>
           </elementProp>
           <stringProp name="HTTPSampler.domain">${host}</stringProp>
-          <stringProp name="HTTPSampler.port">${port}</stringProp>
+          <stringProp name="HTTPSampler.port">${target_port}</stringProp>
           <stringProp name="HTTPSampler.protocol">${protocol}</stringProp>
           <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
           <stringProp name="HTTPSampler.path">/api/v1/query</stringProp>
@@ -352,6 +355,9 @@ prev.setSampleLabel('query [' + mode + ']')
 def raw = props.getProperty('key_' + vars.get('tenant'), '')
 def keys = raw.split(',').collect { it.trim() }.findAll { it }
 vars.put('api_key', keys ? keys[ctx.getThreadNum() % keys.size()] : '')
+// -Jreplicas=N spreads threads over N replicas on consecutive ports from -Jport (the replicas share keys).
+def replicas = Math.max(1, props.getProperty('replicas', '1') as int)
+vars.put('target_port', String.valueOf((vars.get('port') as int) + ctx.getThreadNum() % replicas))
 </stringProp>
           </JSR223PreProcessor>
           <hashTree/>

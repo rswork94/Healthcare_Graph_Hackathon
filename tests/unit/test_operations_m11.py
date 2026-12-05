@@ -517,3 +517,28 @@ def test_operator_cli_commands(
     capsys.readouterr()
     assert main(["retention", "apply", "--dry-run"]) == 0
     assert '"dry_run": true' in capsys.readouterr().out
+
+
+def test_key_cli_create_list_rotate_revoke(
+    state: Settings, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`hcgraph key create` without --rate-limit (the service default) is the documented form."""
+    from hcgraph.cli import main
+    from hcgraph.config import get_settings
+
+    monkeypatch.setenv("HCGRAPH_API_KEYS_FILE", str(state.api_keys_file))
+    monkeypatch.setenv("HCGRAPH_VAR_DIR", str(state.var_dir))
+    get_settings.cache_clear()
+    assert main(["key", "create", "--tenant", "hosp_alpha", "--role", "viewer", "--label", "cli"]) == 0
+    out = capsys.readouterr().out
+    key_id = next(line.split(": ", 1)[1] for line in out.splitlines() if line.startswith("key id"))
+    assert main(["key", "create", "--tenant", "hosp_beta", "--role", "operator", "--rate-limit", "30"]) == 0
+    assert main(["key", "rotate", key_id]) == 0
+    capsys.readouterr()
+    assert main(["key", "list"]) == 0
+    listing = capsys.readouterr().out
+    assert key_id in listing and "revoked" in listing
+    entries = list(AuditLog(state.var_dir / "audit" / "audit.jsonl").entries())
+    created = [e for e in entries if e.action == "key.created"]
+    assert [e.detail.get("rate_limit_per_minute") for e in created] == [None, 30]
+    assert [e.action for e in entries][-1] == "key.rotated"

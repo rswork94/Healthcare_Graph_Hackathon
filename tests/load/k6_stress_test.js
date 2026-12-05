@@ -7,7 +7,9 @@
 // records whether the breaker opened and which ladder steps (normal, elevated, open) were seen.
 //
 // Every setting comes from the environment (k6 run -e NAME=value, or exported variables):
-//   BASE_URL          API origin                                   http://127.0.0.1:8100
+//   BASE_URL          API origin, or several comma-separated       http://127.0.0.1:8100
+//                     replicas: each VU sticks to one (VU id modulo the count), as an ingress would
+//                     spread users; keys, the SRE watcher and the server's view cover every replica
 //   STAGE_TARGETS     VU level of each step                        50,500,1000
 //   STAGE_DURATIONS   ramp,hold per step, then the ramp-down       1m,2m,2m,3m,2m,5m,1m
 //   THINK_TIME_S      mean think time; each pause is 0.5x to 1.5x   1
@@ -32,7 +34,8 @@ import { Counter, Gauge, Rate, Trend } from 'k6/metrics';
 
 // --- configuration ------------------------------------------------------------------------------
 
-const BASE_URL = (__ENV.BASE_URL || 'http://127.0.0.1:8100').replace(/\/+$/, '');
+const BASE_URLS = splitList(__ENV.BASE_URL || 'http://127.0.0.1:8100').map((u) => u.replace(/\/+$/, ''));
+const BASE_URL = BASE_URLS.join(', ');
 const QUERIES_CSV = __ENV.QUERIES_CSV || './queries.csv';
 const THINK_TIME_S = Number(__ENV.THINK_TIME_S || 1);
 const REQUEST_TIMEOUT = __ENV.REQUEST_TIMEOUT || '30s';
@@ -166,24 +169,27 @@ export const options = {
 // --- setup: keys and the SRE endpoint ---------------------------------------------------------------
 
 export function setup() {
-  const health = http.get(`${BASE_URL}/healthz`, { tags: { name: 'GET /healthz' } });
-  if (health.status !== 200) {
-    throw new Error(`${BASE_URL}/healthz answered ${health.status}; start the API first`);
-  }
-  const keys = resolveKeys();
-  const srePath = WATCH_SRE && keys.operator ? resolveSrePath(keys.operator) : '';
-  if (WATCH_SRE && !srePath) {
-    console.warn('no readable SRE endpoint: breaker activation will not be recorded');
-  }
-  return {
-    startedAt: new Date().toISOString(),
-    queryKeys: keys.query,
-    operatorKey: keys.operator,
-    srePath,
-  };
+  const replicas = BASE_URLS.map((url) => {
+    const health = http.get(`${url}/healthz`, { tags: { name: 'GET /healthz' } });
+    if (health.status !== 200) {
+      throw new Error(`${url}/healthz answered ${health.status}; start the API first`);
+    }
+    const keys = resolveKeys(url);
+    const srePath = WATCH_SRE && keys.operator ? resolveSrePath(url, keys.operator) : '';
+    if (WATCH_SRE && !srePath) {
+      console.warn(`${url}: no readable SRE endpoint: breaker activation will not be recorded there`);
+    }
+    return { url, queryKeys: keys.query, operatorKey: keys.operator, srePath };
+  });
+  return { startedAt: new Date().toISOString(), replicas, srePath: replicas[0].srePath };
 }
 
-function resolveKeys() {
+function replicaOf(data) {
+  return data.replicas[exec.vu.idInTest % data.replicas.length];
+}
+
+// Keys from the environment are used on every replica; otherwise each replica's demo keys.
+function resolveKeys(baseUrl) {
   const query = {};
   for (const tenant of TENANTS) {
     const fromEnv = splitList(__ENV[`KEY_${tenant.toUpperCase()}`] || '');
@@ -194,7 +200,7 @@ function resolveKeys() {
   let operator = __ENV.KEY_OPERATOR || '';
   const missing = TENANTS.filter((t) => !query[t]);
   if (missing.length || (WATCH_SRE && !operator)) {
-    const res = http.get(`${BASE_URL}/api/v1/demo/keys`, {
+    const res = http.get(`${baseUrl}/api/v1/demo/keys`, {
       tags: { name: 'GET /api/v1/demo/keys' },
       responseCallback: http.expectedStatuses(200, 403, 404),
     });
@@ -226,10 +232,10 @@ function resolveKeys() {
   return { query, operator };
 }
 
-function resolveSrePath(operatorKey) {
+function resolveSrePath(baseUrl, operatorKey) {
   const candidates = __ENV.SRE_PATH ? [__ENV.SRE_PATH] : SRE_CANDIDATE_PATHS;
   for (const path of candidates) {
-    const res = http.get(`${BASE_URL}${path}`, {
+    const res = http.get(`${baseUrl}${path}`, {
       headers: { 'X-API-Key': operatorKey },
       tags: { name: 'GET sre (probe)' },
       responseCallback: http.expectedStatuses(200, 401, 403, 404, 405),
@@ -245,14 +251,15 @@ function resolveSrePath(operatorKey) {
 
 export function askQuestion(data) {
   const row = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
-  const keys = data.queryKeys[row.tenant] || [];
+  const replica = replicaOf(data);
+  const keys = replica.queryKeys[row.tenant] || [];
   if (!keys.length) {
     missingKey.add(1);
     queryErrors.add(true);
     think();
     return;
   }
-  const res = http.post(`${BASE_URL}/api/v1/query`, JSON.stringify({ query: row.query }), {
+  const res = http.post(`${replica.url}/api/v1/query`, JSON.stringify({ query: row.query }), {
     headers: { 'Content-Type': 'application/json', 'X-API-Key': keys[exec.vu.idInTest % keys.length] },
     tags: {
       name: 'POST /api/v1/query',
@@ -308,15 +315,17 @@ function think() {
 const countedTransitions = {};
 
 export function watchSre(data) {
-  if (data.srePath && data.operatorKey) {
-    pollSre(data);
+  for (const replica of data.replicas) {
+    if (replica.srePath && replica.operatorKey) {
+      pollSre(data, replica);
+    }
   }
   sleep(SRE_POLL_S);
 }
 
-function pollSre(data) {
-  const res = http.get(`${BASE_URL}${data.srePath}`, {
-    headers: { 'X-API-Key': data.operatorKey },
+function pollSre(data, replica) {
+  const res = http.get(`${replica.url}${replica.srePath}`, {
+    headers: { 'X-API-Key': replica.operatorKey },
     tags: { name: 'GET sre', endpoint: 'sre' },
     timeout: '10s',
   });
@@ -330,7 +339,7 @@ function pollSre(data) {
     ladderSteps[sre.level].add(1);
     breakerLevel.add(LADDER.indexOf(sre.level));
     if (sre.level === 'open') {
-      markOpened(`poll:${sre.since}`);
+      markOpened(`poll:${replica.url}:${sre.since}`);
     }
   }
   if (typeof sre.hops === 'number') {
@@ -339,7 +348,7 @@ function pollSre(data) {
   const since = data.startedAt.slice(0, 19);
   for (const t of sre.transitions) {
     const at = String(t.at || '');
-    const key = `${at}|${t.from}|${t.to}`;
+    const key = `${replica.url}|${at}|${t.from}|${t.to}`;
     if (at.slice(0, 19) < since || countedTransitions[key]) {
       continue;
     }
@@ -349,7 +358,7 @@ function pollSre(data) {
       breakerLevel.add(LADDER.indexOf(t.to));
     }
     if (t.to === 'open') {
-      markOpened(`transition:${at}`);
+      markOpened(`transition:${replica.url}:${at}`);
     }
   }
 }
@@ -387,34 +396,52 @@ function readSre(res) {
 
 // --- teardown: a last SRE look and the server's own view of the run ---------------------------------
 
+// With several replicas the server's view is combined: requests summed, ratios weighted by
+// requests, and P95 the highest replica's P95 (percentiles of separate replicas cannot be merged).
 export function teardown(data) {
-  if (!data.operatorKey) {
-    return;
-  }
-  if (data.srePath) {
-    pollSre(data);
-  }
   // The rollups use 10 s buckets: the run plus a little slack, so earlier traffic stays out.
   const window = Math.min(21600, Math.max(10, Math.ceil(TOTAL_SECONDS) + 15));
-  const res = http.get(`${BASE_URL}/api/v1/telemetry/summary?window_s=${window}`, {
-    headers: { 'X-API-Key': data.operatorKey },
-    tags: { name: 'GET /api/v1/telemetry/summary' },
-    responseCallback: http.expectedStatuses(200, 403, 404),
-  });
-  if (res.status !== 200) {
+  const views = [];
+  for (const replica of data.replicas) {
+    if (!replica.operatorKey) {
+      continue;
+    }
+    if (replica.srePath) {
+      pollSre(data, replica);
+    }
+    const res = http.get(`${replica.url}/api/v1/telemetry/summary?window_s=${window}`, {
+      headers: { 'X-API-Key': replica.operatorKey },
+      tags: { name: 'GET /api/v1/telemetry/summary' },
+      responseCallback: http.expectedStatuses(200, 403, 404),
+    });
+    if (res.status === 200) {
+      views.push(res.json());
+    }
+  }
+  if (!views.length) {
     return;
   }
-  const s = res.json();
+  const num = (v) => (typeof v === 'number' ? v : null);
+  const requests = views.reduce((sum, s) => sum + (num(s.requests) || 0), 0);
+  const weighted = (field) => {
+    const parts = views.filter((s) => num(s[field]) !== null && num(s.requests));
+    const n = parts.reduce((sum, s) => sum + s.requests, 0);
+    return n ? parts.reduce((sum, s) => sum + s[field] * s.requests, 0) / n : null;
+  };
+  const highest = (field) => {
+    const found = views.map((s) => num(s[field])).filter((v) => v !== null);
+    return found.length ? Math.max(...found) : null;
+  };
   const put = (gauge, value) => {
     if (typeof value === 'number') {
       gauge.add(value);
     }
   };
-  put(serverP95, s.p95_ms);
-  put(serverCacheHitP95, s.cache_hit_p95_ms);
-  put(serverCacheHitRatio, s.cache_hit_ratio);
-  put(serverRequests, s.requests);
-  put(serverErrorRate, s.error_rate);
+  put(serverP95, highest('p95_ms'));
+  put(serverCacheHitP95, highest('cache_hit_p95_ms'));
+  put(serverCacheHitRatio, weighted('cache_hit_ratio'));
+  put(serverRequests, requests);
+  put(serverErrorRate, weighted('error_rate'));
 }
 
 // --- summary -----------------------------------------------------------------------------------------
@@ -484,6 +511,7 @@ function derive(data) {
   return {
     tool: 'k6',
     base_url: BASE_URL,
+    replicas: BASE_URLS.length,
     started_at: setup.startedAt || null,
     test_duration_s: round(((data.state || {}).testRunDurationMs || 0) / 1000),
     stages: STAGES,
@@ -538,7 +566,7 @@ function facts(r) {
     : 'not watched';
   const s = r.server;
   return [
-    ['Target', r.base_url],
+    ['Target', `${r.base_url} (${r.replicas} replica${r.replicas === 1 ? '' : 's'})`],
     ['Started', r.started_at],
     ['Duration', `${r.test_duration_s} s, peak ${r.peak_vus} VUs (configured ${r.configured_peak_vus})`],
     ['Requests', `${r.requests} (${r.throughput_rps} req/s)`],

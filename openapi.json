@@ -3376,7 +3376,7 @@
     },
     "/api/v1/eval/runs": {
       "get": {
-        "description": "Stored evaluation, gate and shadow runs, newest first.",
+        "description": "Stored evaluation, gate and shadow runs: live-model runs first, then newest first.",
         "operationId": "eval_runs_api_v1_eval_runs_get",
         "parameters": [
           {

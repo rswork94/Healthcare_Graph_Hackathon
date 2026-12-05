@@ -213,6 +213,11 @@ def test_history_lists_runs_and_refuses_paths(tmp_path: Path) -> None:
     )
     dirs = [committed, scratch]
     assert [r.name for r in list_runs(dirs)] == ["mock-test-2", "gate-ci-1", "mock-test"]
+    # A live run comes first even when mock runs are newer: the console opens on it.
+    live = {**run("2026-11-30T00:00:00+00:00", 0.98), "mode": "live"}
+    (committed / "live-test.json").write_text(json.dumps(live))
+    assert [r.name for r in list_runs(dirs)][:2] == ["live-test", "mock-test-2"]
+    (committed / "live-test.json").unlink()
     assert load_run(dirs, "mock-test")["run_at"].startswith("2026-12-01")
     for bad in ("../results/mock-test", "sweep", "/etc/passwd", "", "mock-test.json/.."):
         with pytest.raises(RunNotFoundError):

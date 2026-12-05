@@ -165,7 +165,7 @@ APP=https://<fqdn printed by deploy.sh>
 KEY=<an operator key from step 2>      # better: read it from your password manager into the variable
 
 curl -fsS "$APP/healthz"                                   # {"status":"ok"}
-curl -fsS "$APP/readyz"                                    # {"ready":true,"kill_switch":false}
+curl -fsS "$APP/readyz"                                    # {"ready":true,"kill_switch":false,"checks":{...},...}
 curl -fsS -H "X-API-Key: $KEY" "$APP/api/v1/whoami"        # your key id, tenant and role
 curl -fsS -H "X-API-Key: $KEY" "$APP/api/v1/info"          # versions, models, mock_llm, storage_backend "azure"
 curl -fsS -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
@@ -180,8 +180,10 @@ Then check the negative cases:
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' "$APP/api/v1/whoami"                          # 401, no key
 curl -s -o /dev/null -w '%{http_code}\n' -H "X-API-Key: <viewer key>" "$APP/api/v1/audit"  # 403, audited
-curl -s -o /dev/null -w '%{http_code}\n' "$APP/metrics"                                # 404 while the prometheus_metrics flag is off
+curl -s -o /dev/null -w '%{http_code}\n' "$APP/metrics"                                # 200: see below
 ```
+
+`/readyz` answers 503 until the replica has loaded the embedding model and both hospitals' graphs and its model client is ready, and while it drains; its `checks` say which one is missing. `/metrics` needs no key and the `prometheus_metrics` flag is on in the image, so with the external ingress it is reachable from the internet. It holds service-wide aggregates only (no tenant labels, key IDs or query text), but if nothing scrapes it, set `prometheus_metrics: false` in `config/flags.yaml` before building the image.
 
 The web console is served by the same app at `https://<fqdn>/`. It shows a key prompt (there are no demo keys in Azure); a pasted key stays in the browser's memory and is not stored.
 
@@ -227,7 +229,7 @@ REV=$(az containerapp revision list -g "$RESOURCE_GROUP" -n hcgraph --query "[?p
 az containerapp revision restart -g "$RESOURCE_GROUP" -n hcgraph --revision "$REV"
 ```
 
-Verify with `GET /api/v1/telemetry/summary` (a key with `telemetry:read`: auditor, curator, operator or admin): under `engine.graph`, each tenant's `source` must now be `store` rather than `bundled`, and `graph_version` matches the ingest run.
+Verify with `GET /api/v1/telemetry/summary` (a key with `telemetry:read`: auditor, curator, operator or admin): under `engine.graph`, each tenant's `source` must now be `store` (or `version registry`, once a snapshot has been rebuilt from the registry) rather than `bundled`, and `graph_version` matches the ingest run. The version registry lives in `/app/var/versions` on the `EmptyDir` volume, so each restarted replica registers what it loads from Cosmos DB as the active version; see section 6.
 
 ### Step 7. Turn on live answers (optional, costs money)
 
@@ -243,6 +245,7 @@ Spend controls, all in the code:
 
 - `HCGRAPH_LLM_BUDGET_USD_PER_HOUR` (default here: 1) is the hourly cap the admission check enforces before every live call, using the spend ledger in `/app/var/spend_ledger.jsonl`. **The ledger is per replica and starts empty when a replica starts**, so the worst case is `MAX_REPLICAS` times the cap, plus whatever replicas that restart within the hour spend again.
 - `HCGRAPH_LLM_ADMISSION_RATE_PER_S` and `HCGRAPH_LLM_ADMISSION_BURST` (defaults 2 and 6) bound the call rate per replica.
+- `HCGRAPH_TENANT_BUDGET_USD_PER_DAY` (default 25) caps each hospital's model spend per UTC day; past it that hospital gets extractive answers until midnight UTC. The meter is in `/app/var/metering/usage.json`, so this budget is per replica too and starts again when a replica's volume is new.
 - When a call is refused, the answer is extractive (quoted evidence, no model) and is labelled as such.
 - Set a spend limit on the Anthropic key itself as the outer bound.
 
@@ -254,7 +257,7 @@ To go back to mock mode, run `infra/azure/deploy.sh --skip-image` without `--liv
 |---|---|
 | Deploy a new commit | Commit, then `infra/azure/deploy.sh` (the tag is the new short SHA). `activeRevisionsMode: Single` replaces the old revision once the new one is ready. |
 | Roll back | `IMAGE_TAG=<previous sha> infra/azure/deploy.sh --skip-image`. The registry keeps earlier tags. |
-| Add, revoke or rotate an API key | With the same three variables as step 2: `uv run hcgraph key create ...`, `uv run hcgraph key revoke <key id>` or `uv run hcgraph key rotate <key id>`. Then `infra/azure/deploy.sh --skip-image` to store the new registry and restart the revision as in step 6. The registry is loaded once when the process starts, so a revoked key keeps working until the restart. Container Apps refreshes Key Vault references periodically rather than instantly; confirm with `curl -H "X-API-Key: <revoked key>" $APP/api/v1/whoami`, which must return 401. |
+| Add, revoke or rotate an API key | With the same three variables as step 2: `uv run hcgraph key create ...`, `uv run hcgraph key revoke <key id>` or `uv run hcgraph key rotate <key id>`. Then `infra/azure/deploy.sh --skip-image` to store the new registry and restart the revision as in step 6. The server reads the registry file again whenever the file changes, so a revoked key stops working as soon as a replica's mounted copy is updated; Container Apps refreshes Key Vault references periodically rather than instantly, and the restart makes sure every replica has the new registry. Confirm with `curl -H "X-API-Key: <revoked key>" $APP/api/v1/whoami`, which must return 401. |
 | Stop serving answers now | `az containerapp update -g "$RESOURCE_GROUP" -n hcgraph --set-env-vars HCGRAPH_KILL_SWITCH=true`. Every `/api/v1` endpoint returns 503; the probes keep answering. Re-run `deploy.sh --skip-image` to turn it off again. |
 | Scale | `MIN_REPLICAS`, `MAX_REPLICAS`, `HTTP_CONCURRENCY`, then `deploy.sh --skip-image`. Read sections 6 and 8 first. |
 | Re-seed after a corpus change | Commit the new `data/cache/extraction.jsonl` and `data/snapshot`, deploy the new image, then step 6 again (add `--force` to rebuild a graph version that is already stored). |
@@ -274,7 +277,7 @@ Every setting is an `HCGRAPH_` environment variable read by `hcgraph.config.Sett
 | Graph store | `LocalGraphStore` (JSON files) | `CosmosGraphStore`: `HCGRAPH_COSMOS_ENDPOINT`, `HCGRAPH_COSMOS_DATABASE=hcgraph`, `HCGRAPH_COSMOS_CONTAINER_GRAPH=kg`, `HCGRAPH_COSMOS_KEY` | endpoint from `az cosmosdb show`; key from Key Vault `cosmos-key` |
 | Vector dimension | `HCGRAPH_EMBEDDING_DIM=768` | same, and the Cosmos DB vector policy is generated with it | `EMBEDDING_DIM` |
 | Blob store | `LocalBlobStore` (`data/processed/blob`) | `AzureBlobStore`: `HCGRAPH_BLOB_CONNECTION_STRING`, `HCGRAPH_BLOB_CONTAINER_RAW=raw-docs`, `HCGRAPH_BLOB_CONTAINER_SNAPSHOTS=graph-snapshots` | Key Vault `blob-connection-string` |
-| Answer, embedding and subgraph caches | no `HCGRAPH_REDIS_URL`: in-process | `HCGRAPH_REDIS_URL=rediss://...` (Redis first, in-process fallback for 5 s after a Redis error) | Key Vault `redis-url`; unset with `REDIS_MODE=none` |
+| Answer, embedding and subgraph caches | no `HCGRAPH_REDIS_URL`: in-process (behind the same cache breaker) | `HCGRAPH_REDIS_URL=rediss://...` (Redis first with a 150 ms timeout; a failed call is served in-process, and once the cache breaker opens Redis is skipped until a trial call succeeds) | Key Vault `redis-url`; unset with `REDIS_MODE=none` |
 | Traversal | `HCGRAPH_GRAPH_BACKEND=snapshot` (in memory) | same | literal |
 | Serving snapshot | graph store, else bundled `data/snapshot` | Cosmos DB, else bundled `/app/data/snapshot` | the image |
 | API keys | `config/api_keys.yaml` (git-ignored) | `HCGRAPH_API_KEYS_FILE=/app/secrets/api_keys.yaml` (secret volume) | Key Vault `api-keys-yaml`, from `var/deploy/api_keys.yaml` |
@@ -286,8 +289,9 @@ Every setting is an `HCGRAPH_` environment variable read by `hcgraph.config.Sett
 | Logs | text on stderr | `HCGRAPH_LOG_JSON=true`, `HCGRAPH_LOG_LEVEL=INFO`, to Log Analytics | YAML |
 | Version shown in `/api/v1/info` | `git rev-parse` | `HCGRAPH_GIT_SHA=<image tag>` | build arg and YAML |
 | Kill switch | `HCGRAPH_KILL_SWITCH=false` | same; flip it with `az containerapp update --set-env-vars` | literal |
+| Request limits | defaults (`HCGRAPH_LOAD_PROFILE=standard`); local load runs set `load_test` | defaults; `load_test` is refused because `HCGRAPH_ENV=prod` | `hcgraph.config.Settings` |
 
-Settings not listed keep their defaults in `hcgraph.config.Settings` (hop budget, token budget, timeouts, SRE thresholds); `config/hyperparameters.yaml` and `config/flags.yaml` are baked into the image.
+Settings not listed keep their defaults in `hcgraph.config.Settings` (hop budget, token budget, timeouts, SRE thresholds, breakers, rate limits, quotas and tenant budgets, retention; the alert webhook and OpenTelemetry export stay off); `config/hyperparameters.yaml` and `config/flags.yaml` are baked into the image.
 
 ## 6. What is shared and what is per replica
 
@@ -302,11 +306,15 @@ With more than one replica, some state lives in each replica's process or in its
 | Traces and telemetry (`/app/var/telemetry`) | EmptyDir | the console shows the replica that answered; lost on restart |
 | Audit log (`/app/var/audit/audit.jsonl`) | EmptyDir | one hash chain per replica; **lost on restart** (see SECURITY.md) |
 | Spend ledger | EmptyDir | the hourly cap is per replica and resets on restart |
+| Rate-limit counters, attack flags, tenant meter (`/app/var/metering`), tenant registry (`/app/var/tenants`) | memory and EmptyDir | each replica applies the full per-key and per-tenant rates, the daily quota and the tenant budget to its own traffic; the meter resets on restart |
+| Circuit breakers, load shedder, single-flight | memory | each replica protects itself; a dependency can be open on one replica and closed on another |
+| Graph version registry (`/app/var/versions`), curator overrides | EmptyDir | per replica, lost on restart: a restarted replica serves what it loads from Cosmos DB; promotions and curation decisions made through the API reach only the replica that took them |
+| Incident lifecycle, remediation proposals, SLO counters (`/app/var/ops`) | EmptyDir | per replica, lost on restart |
 | Conversation thread memory | memory | a follow-up question routed to another replica loses its context |
 | Configuration history, feedback | EmptyDir | per replica, lost on restart |
-| API key registry | Key Vault secret, read at start | shared; a change needs a restart |
+| API key registry | Key Vault secret mounted as a file, re-read when it changes | shared; restart after a change so every replica has it |
 
-For a demonstration, `MIN_REPLICAS=1 MAX_REPLICAS=1` keeps the console, traces, audit and spend cap coherent. Making them shared (audit and traces to Blob or Log Analytics, the ladder and ledger to Redis) is listed as future work in [ARCHITECTURE.md](ARCHITECTURE.md#known-gaps).
+For a demonstration, `MIN_REPLICAS=1 MAX_REPLICAS=1` keeps the console, traces, audit, spend cap, request limits, budgets and graph versions coherent. Making them shared (audit and traces to Blob or Log Analytics, the ladder and ledger to Redis) is listed as future work in [ARCHITECTURE.md](ARCHITECTURE.md#known-gaps).
 
 ## 7. Costs to expect
 
@@ -328,6 +336,8 @@ Ways to spend less: `MIN_REPLICAS=0` (scale to zero; the first request after idl
 ## 8. Scaling notes
 
 - One `uvicorn` worker per replica (`hcgraph serve --workers 1`): the audit log has a single writer per process and the SRE agent runs inside the process. Scale with replicas, not workers.
+- On shutdown (SIGTERM, for example when a revision is replaced or scaled in) a replica drains: `/readyz` turns 503, new queries get 503 with `Retry-After`, and in-flight queries get up to `HCGRAPH_DRAIN_TIMEOUT_S` (20 s) to finish.
+- Within a replica, queries beyond `HCGRAPH_MAX_IN_FLIGHT` (1,024) in flight are shed with 503 and `Retry-After` (evaluation and batch keys earlier), and at most `HCGRAPH_LLM_MAX_CONCURRENCY` (32) model calls run at once; a question that finds the model pool full gets the extractive answer.
 - The HTTP scale rule adds a replica per `HTTP_CONCURRENCY` (default 40) concurrent requests. Read section 6 before setting `MAX_REPLICAS` above 1.
 - Memory: 4 GiB per replica is a starting point sized for the bge-base ONNX model, the in-memory snapshot and its HNSW indexes at this corpus size. It has not been measured in a container; check the replica's memory metric before lowering it.
 
@@ -349,11 +359,13 @@ Use the same `SUBSCRIPTION`, `PREFIX`, `SUFFIX`, `LOCATION` and `RESOURCE_GROUP`
 | `az keyvault secret set` returns 403 | Your Key Vault Secrets Officer role has not propagated yet. The script retries for two minutes; re-run if it still fails. |
 | The revision fails with a Key Vault reference error | The app's Key Vault Secrets User role had not propagated. Raise `RBAC_WAIT_S` and re-run with `--skip-image`. |
 | `az containerapp update --yaml` rejects the file | Run `--dry-run` and read the printed YAML. The CLI's YAML schema changes between versions; update the `containerapp` extension. |
-| The app never becomes ready | `az containerapp logs show ... --follow`. With `HCGRAPH_ENV=prod` and `--live`, a missing `anthropic-api-key` stops startup on purpose. |
+| The app never becomes ready | `curl $APP/readyz`: the `checks` name what is not ready (engine started, graph snapshot loaded, embedding model loaded, model ready, not draining). Then `az containerapp logs show ... --follow`. With `HCGRAPH_ENV=prod` and `--live`, a missing `anthropic-api-key` stops startup on purpose. |
+| Clients get 429 with `Retry-After` | A per-key or per-tenant rate limit, the daily quota or the attack throttle. `GET /api/v1/security/limits` (operator) shows the refusals by scope and any flagged key. Spread traffic over more keys or raise the limit with `hcgraph key create --rate-limit`. |
+| Clients get 503 with `Retry-After` | Load shedding (more than `HCGRAPH_MAX_IN_FLIGHT` queries in flight on that replica) or a drain. `GET /api/v1/dependencies` shows the shedder and the breakers. |
 | Ready, but every `/api/v1` call is 401 | The key registry is empty (no `var/deploy/api_keys.yaml` at deploy time). Do step 2 and re-run with `--skip-image`, then restart. |
 | Answers come from the bundled snapshot after seeding | The replica loaded its partitions before the seed. Restart the revision (step 6). |
-| Redis errors in the logs, answers still served | `ResilientCache` fell back to in-process caches; it retries Redis 5 s later. Check `az redisenterprise show` and that RediSearch is listed in the modules. |
-| Many extractive answers in live mode | The hourly cap or the admission bucket refused calls. Check `/api/v1/sre` and the spend in the traces; raise `LLM_BUDGET_USD_PER_HOUR` deliberately. |
+| Redis errors in the logs, answers still served | `ResilientCache` served the calls from the in-process cache; once the cache breaker opens it skips Redis for `HCGRAPH_BREAKER_OPEN_S` (10 s), then lets one trial call through. Check `GET /api/v1/dependencies`, `az redisenterprise show` and that RediSearch is listed in the modules. |
+| Many extractive answers in live mode | The hourly cap or the admission bucket refused calls, a hospital used up its daily budget, the LLM breaker is open or the model pool was full. Check `/api/v1/sre`, `/api/v1/tenants/usage`, `/api/v1/dependencies` and the spend in the traces; raise `LLM_BUDGET_USD_PER_HOUR` deliberately. |
 
 ## 11. What was deliberately not done, and what was checked
 
@@ -373,6 +385,7 @@ Deliberate simplifications to revisit before real use:
 
 - Public endpoints. There is no virtual network, no private endpoints, no Front Door or WAF and no custom domain. Cosmos DB, Storage and Redis are reachable from the internet and protected by keys.
 - Keys rather than Entra ID for Cosmos DB, Blob and Redis, because the application takes a key or connection string (`CosmosGraphStore`, `AzureBlobStore`, `HCGRAPH_REDIS_URL`). The keys never leave Key Vault except into the app's environment.
-- The audit log, traces and spend ledger are not durable (section 6).
-- No Azure Monitor or OpenTelemetry exporter is configured; logs go to Log Analytics through stdout only.
-- Per-key rate limits are stored with each key but not enforced (see [SECURITY.md](SECURITY.md#known-gaps)).
+- The audit log, traces, spend ledger, tenant meter and graph version registry are not durable (section 6).
+- No Azure Monitor or OpenTelemetry exporter is configured: the app can send spans over OTLP (`HCGRAPH_OTEL_EXPORTER=otlp`, `HCGRAPH_OTEL_ENDPOINT`), but `deploy.sh` sets neither, and logs go to Log Analytics through stdout only.
+- Rate limits, quotas and tenant budgets are enforced per replica, not across replicas (section 6).
+- `/metrics` is on and needs no key, so it is reachable through the external ingress (step 5; see [SECURITY.md](SECURITY.md#unauthenticated-surface)).

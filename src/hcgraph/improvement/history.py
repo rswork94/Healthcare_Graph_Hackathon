@@ -42,7 +42,7 @@ def _runs(directories: Iterable[Path]) -> dict[str, tuple[Path, dict[str, Any]]]
 
 
 def list_runs(directories: Sequence[Path]) -> list[EvalRunInfo]:
-    """Newest first."""
+    """Live-model runs first (they hold the KPIs of record), then newest first."""
     infos = [
         EvalRunInfo(
             name=name,
@@ -54,7 +54,7 @@ def list_runs(directories: Sequence[Path]) -> list[EvalRunInfo]:
         )
         for name, (_, run) in _runs(directories).items()
     ]
-    return sorted(infos, key=lambda i: (i.run_at, i.name), reverse=True)
+    return sorted(infos, key=lambda i: (i.mode == "live", i.run_at, i.name), reverse=True)
 
 
 def load_run(directories: Sequence[Path], name: str) -> dict[str, Any]:

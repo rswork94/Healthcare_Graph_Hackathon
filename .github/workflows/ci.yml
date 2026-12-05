@@ -129,9 +129,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # vitest exits 1 when it finds no test files; the flag keeps the job green until there are some.
       - name: Test
-        run: npm test -- --passWithNoTests
+        run: npm test
 
       - name: Build
         run: npm run build

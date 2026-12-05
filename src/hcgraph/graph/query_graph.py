@@ -114,6 +114,25 @@ _COMMON = frozenset(
         "third", "insurance", "payer", "claims", "claim", "denial", "denied", "needed",
     ]
 )  # fmt: skip
+
+#: A misspelled word is matched against the gazetteer from this similarity on.
+SUGGEST_CUTOFF = 0.86
+#: It resolves only when the best match is this close and this far ahead of the runner-up
+#: (look-alike drug names: a wrong drug, correctly cited, is the hazard). Otherwise the
+#: question is answered with a clarification listing the candidates.
+FUZZY_ACCEPT = 0.9
+FUZZY_MARGIN = 0.04
+
+
+def fuzzy_decision(suggestions: list[tuple[str, float]]) -> Literal["accept", "clarify", "unresolved"]:
+    """Accept the best fuzzy match, ask which one was meant, or leave the word unresolved."""
+    top = suggestions[0][1]
+    runner_up = suggestions[1][1] if len(suggestions) > 1 else 0.0
+    if top >= FUZZY_ACCEPT and top - runner_up >= FUZZY_MARGIN:
+        return "accept"
+    return "clarify" if len(suggestions) > 1 else "unresolved"
+
+
 # ----------------------------------------------------------------------------
 # helpers
 # ----------------------------------------------------------------------------
@@ -367,15 +386,14 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             word = match.group(0)
             if word.casefold() in _COMMON:
                 continue
-            suggestions = rt.gazetteer.suggest(word, n=3, cutoff=0.86)
+            suggestions = rt.gazetteer.suggest(word, n=3, cutoff=SUGGEST_CUTOFF)
             if not suggestions:
                 continue
-            top_id, top_score = suggestions[0]
-            runner_up = suggestions[1][1] if len(suggestions) > 1 else 0.0
-            if top_score >= 0.9 and top_score - runner_up >= 0.04:
-                if top_id not in ids:
-                    ids.append(top_id)
-            elif len(suggestions) > 1:
+            decision = fuzzy_decision(suggestions)
+            if decision == "accept":
+                if suggestions[0][0] not in ids:
+                    ids.append(suggestions[0][0])
+            elif decision == "clarify":
                 ambiguous[word] = [s[0] for s in suggestions]
             else:
                 unresolved.append(word)
@@ -417,7 +435,9 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                 "graph_version": "",
                 "_status": "no_graph",
             }
-        namespace = rt.namespace(tenant, snapshot.graph_version)
+        # The served-set digest keeps answers from crossing a day on which a document came into
+        # force or expired: the graph version alone does not change then.
+        namespace = f"{rt.namespace(tenant, snapshot.graph_version)}:s{snapshot.served_set_id}"
         if state.get("as_of"):
             # An "as of" answer may share the graph version with today's answers, never their cache:
             # the semantic cache filters on the namespace, not on the date.
@@ -999,7 +1019,8 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             update.update(
                 answer_mode=AnswerMode.REFUSED, citations=[], errors=["output: prompt leak blocked"]
             )
-        scrubbed, found = scrub_answer(answer, rt.not_a_name, rt.canaries)
+        cached = state.get("answer_mode") in (AnswerMode.CACHE_EXACT, AnswerMode.CACHE_SEMANTIC)
+        scrubbed, found = rt.scrub_output(answer, cached=cached and not update)
         update["answer"] = scrubbed
         if found:
             update["errors"] = [*update.get("errors", []), f"output: redacted {len(found)} PHI span(s)"]

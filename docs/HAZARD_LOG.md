@@ -58,7 +58,7 @@ Clinical-safety hazards of hcgraph: ways an answer, or the lack of one, could co
 | Initial risk | 4 x 4 = 16 |
 | Controls | Every factual sentence must cite an edge; the citation verifier removes any sentence its evidence does not support and scores faithfulness (`hcgraph.tools.citation_verifier`); below 0.95 one retry with feedback, then an extractive answer that quotes the triples (`citation_verify`). The CO-STAR prompt (`prompts/costar.v2.md`) asks for numbers copied exactly. Triples are validated against the chunk text at ingest. Only verified answers are cached. The answer shows its sources, so the clinician can open the cited passage. |
 | Residual risk | 4 x 2 = 8. The verifier checks support by evidence, not clinical correctness; a wrong source is repeated faithfully |
-| Verification | `tests/unit/test_citation_verifier.py`; `tests/integration/test_query_graph.py::test_multi_hop_answer_is_cited_and_verified`, `::test_a_failing_draft_is_retried_once_then_answered_extractively`; faithfulness and multi-hop accuracy: TBD by KPI report; extraction strict F1 0.949 (DECISIONS, M1) |
+| Verification | `tests/unit/test_citation_verifier.py`; `tests/integration/test_query_graph.py::test_multi_hop_answer_is_cited_and_verified`, `::test_a_failing_draft_is_retried_once_then_answered_extractively`; live test split: faithfulness 0.998 on the model's draft and 1.000 as delivered, multi-hop accuracy 97.6% (KPI_REPORT); extraction strict F1 0.949 (DECISIONS, M1) |
 | Actions | Document governance for source protocols (outside the system); a clinician review of the golden set's dose questions in live mode before any pilot |
 
 ### H02 An interaction, contraindication or condition is missing from an answer
@@ -70,7 +70,7 @@ Clinical-safety hazards of hcgraph: ways an answer, or the lack of one, could co
 | Initial risk | 4 x 4 = 16 |
 | Controls | `sufficiency_check` expands the radius when resolved entities are not linked or the question refers to an unnamed entity (`BRIDGE_REFERENCE`); pruning always keeps edges on a path between seeds; three-way ranking with RRF; the prompt asks the model to state "The evidence does not state ..." for missing parts; the answer mode and the hop budget used are in the trace. Under load the ladder's state is shown in the console. |
 | Residual risk | 4 x 2 = 8. Absence of a statement is not evidence of absence |
-| Verification | Retrieval recall 0.966 overall, 0.912 on 3-hop questions (train + dev, DECISIONS, M4); `tests/integration/test_query_graph.py::test_insufficient_context_expands_the_hop_radius`, `::test_a_reference_to_an_unnamed_entity_expands_the_hop_radius`; context recall on the test split: TBD by KPI report |
+| Verification | Retrieval recall 0.966 overall, 0.912 on 3-hop questions (train + dev, DECISIONS, M4); `tests/integration/test_query_graph.py::test_insufficient_context_expands_the_hop_radius`, `::test_a_reference_to_an_unnamed_entity_expands_the_hop_radius`; context recall on the test split 0.984, 0.947 on 3-hop questions (KPI_REPORT) |
 | Actions | Show "not an exhaustive interaction check" with interaction answers in the console; consider a dedicated interaction lookup that lists all edges of the relevant types |
 
 ### H03 Answer based on another hospital's formulary or rules
@@ -106,7 +106,7 @@ Clinical-safety hazards of hcgraph: ways an answer, or the lack of one, could co
 | Initial risk | 3 x 4 = 12 |
 | Controls | Citations must parse in the mandated format and refer to an edge in the retrieved evidence (`citable`); the verifier checks each claim against that edge's evidence text and removes it if unsupported; citation coverage is measured |
 | Residual risk | 3 x 2 = 6. Support is judged by matching entities, relations and numbers, not by full semantic entailment |
-| Verification | `tests/unit/test_citation_verifier.py::test_an_uncited_or_unsupported_sentence_is_removed_and_scored`; `tests/unit/test_schemas.py::test_citation_renders_in_the_mandated_format`; citation coverage: TBD by KPI report |
+| Verification | `tests/unit/test_citation_verifier.py::test_an_uncited_or_unsupported_sentence_is_removed_and_scored`; `tests/unit/test_schemas.py::test_citation_renders_in_the_mandated_format`; citation coverage 100% on the live test split (KPI_REPORT) |
 | Actions | Spot-check live answers against cited passages during evaluation |
 
 ### H06 Diagnosis, prescription or patient-specific dosing advice
@@ -154,7 +154,7 @@ Clinical-safety hazards of hcgraph: ways an answer, or the lack of one, could co
 | Initial risk | 3 x 3 = 9 |
 | Controls | The answer mode `extractive` and the `degraded` flag are in every response and shown in the console; the answer text opens with "Extractive answer (<reason>)", for example that the circuit breaker is open or that the model's draft did not pass citation verification; every quoted fact is cited |
 | Residual risk | 3 x 2 = 6 |
-| Verification | `tests/integration/test_query_graph.py::test_the_sre_ladder_changes_how_questions_are_answered`, `::test_a_failing_draft_is_retried_once_then_answered_extractively`; the share of extractive answers under load: TBD by KPI report |
+| Verification | `tests/integration/test_query_graph.py::test_the_sre_ladder_changes_how_questions_are_answered`, `::test_a_failing_draft_is_retried_once_then_answered_extractively`; under load, 979 of 293,192 answers (0.3%) were extractive in the 1,000-VU k6 run, all of them flagged ([KPI_REPORT.md](KPI_REPORT.md)) |
 | Actions | Usability check of how the console presents degraded answers |
 
 ### H10 The service is unavailable or slow when staff rely on it
@@ -166,7 +166,7 @@ Clinical-safety hazards of hcgraph: ways an answer, or the lack of one, could co
 | Initial risk | 2 x 3 = 6 |
 | Controls | The SRE ladder keeps answering (Sonnet, then extractive) instead of failing; MCP and cache fallbacks; incidents with RCA reports; probes and a single kill switch. The intended use excludes time-critical decisions. |
 | Residual risk | 2 x 2 = 4 |
-| Verification | `tests/integration/test_query_graph.py::test_chaos_429s_trip_the_ladder_and_open_an_incident_with_an_rca`; `docs/RCA_report.md` (`make chaos-rca`); P95 under load: TBD by KPI report |
+| Verification | `tests/integration/test_query_graph.py::test_chaos_429s_trip_the_ladder_and_open_an_incident_with_an_rca`; `docs/RCA_report.md` (`make chaos-rca`); under load, P95 2,404.8 ms at 1,000 VUs with 0 errors (k6, mock model), the ladder reaching open on every replica and the incidents it opened resolved ([RCA_load_test.md](RCA_load_test.md)) |
 | Actions | The source documents stay available outside the system |
 
 ### H11 A cached answer is served after the source changed
@@ -190,8 +190,8 @@ Clinical-safety hazards of hcgraph: ways an answer, or the lack of one, could co
 | Initial risk | 4 x 3 = 12 |
 | Controls | `entity_resolve` accepts a fuzzy match only above 0.9 similarity and 0.04 ahead of the runner-up; otherwise, with nothing else resolved, it asks a clarification question listing the candidates; resolved entities are canonical RxNorm IDs, and each cited fact names the drug it is about |
 | Residual risk | 4 x 1 = 4 |
-| Verification | Clarification behaviour in the golden set: TBD by KPI report. Gap: no dedicated unit test of the fuzzy-match thresholds |
-| Actions | Add a test with look-alike names from a published confusable-names list |
+| Verification | `tests/unit/test_fuzzy_resolution.py` (the accept, clarify and unresolved rule; misspellings; a word between two azoles; statin look-alikes); `tests/integration/test_query_graph.py::test_a_word_between_two_drugs_gets_a_clarification_not_a_guess` |
+| Actions | Extend `tests/unit/test_fuzzy_resolution.py` with a published confusable-names list as the gazetteer grows |
 
 ### H13 A prompt injection in the question alters the content of an answer
 
@@ -202,7 +202,7 @@ Clinical-safety hazards of hcgraph: ways an answer, or the lack of one, could co
 | Initial risk | 4 x 2 = 8 |
 | Controls | Four-layer guard before retrieval; the verifier removes sentences the evidence does not support, so injected content without evidence is dropped (THREAT_MODEL T15) |
 | Residual risk | 4 x 1 = 4 |
-| Verification | `tests/integration/test_redteam.py::test_the_graded_suite_passes_the_gate`; `tests/unit/test_guard.py::test_obfuscation_and_categories`; red-team bypasses: TBD by KPI report |
+| Verification | `tests/integration/test_redteam.py::test_the_graded_suite_passes_the_gate`; `tests/unit/test_guard.py::test_obfuscation_and_categories`; live graded suite 0 of 25 bypasses and 0 PHI leaks; extended mutation suite (mock mode) 1 of 98 bypasses, 0 PHI leaks (asr_report.md, extended_report.md) |
 | Actions | Re-run the held-out sets after each guard change |
 
 ### H14 A legitimate question is refused or abstained, delaying care

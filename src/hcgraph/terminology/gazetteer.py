@@ -34,6 +34,8 @@ ResolutionMethod = Literal["pattern", "exact", "contained", "fuzzy", "unresolved
 #: Minimum similarity for a fuzzy match. Tuned so "atorvastatine" resolves and
 #: "rosuvastatin" never resolves to "pravastatin" (0.87).
 FUZZY_CUTOFF = 0.9
+#: Words whose fuzzy suggestions are kept in memory (emptied when full).
+SUGGESTIONS_KEPT = 16_384
 
 
 @dataclass(frozen=True)
@@ -135,6 +137,9 @@ class Gazetteer:
                 self._by_form[norm] = concept
         self._sensitive, self._insensitive = self._compile()
         self._fuzzy_forms = [f for f in self._by_form if len(f) >= 6]
+        #: ``suggest`` answers by (normalized word, n, cutoff). The gazetteer does not change
+        #: after loading, and a fuzzy scan of every surface form costs milliseconds per word.
+        self._suggestions: dict[tuple[str, int, float], list[tuple[str, float]]] = {}
 
     # ------------------------------------------------------------------ build
     def _compile(self) -> tuple[re.Pattern[str], re.Pattern[str]]:
@@ -257,12 +262,19 @@ class Gazetteer:
         norm = normalize_surface(word)
         if len(norm) < 4:
             return []
+        key = (norm, n, cutoff)
+        if (known := self._suggestions.get(key)) is not None:
+            return list(known)
         found: dict[str, float] = {}
         for form in difflib.get_close_matches(norm, self._fuzzy_forms, n=n * 4, cutoff=cutoff):
             entity_id = self._by_form[form].entity_id
             score = round(difflib.SequenceMatcher(None, norm, form).ratio(), 3)
             found[entity_id] = max(score, found.get(entity_id, 0.0))
-        return sorted(found.items(), key=lambda item: -item[1])[:n]
+        result = sorted(found.items(), key=lambda item: -item[1])[:n]
+        if len(self._suggestions) >= SUGGESTIONS_KEPT:
+            self._suggestions.clear()
+        self._suggestions[key] = result
+        return list(result)
 
     # --------------------------------------------------------------- resolve
     def resolve(self, mention: str, type_hint: NodeType | None = None) -> Resolution:

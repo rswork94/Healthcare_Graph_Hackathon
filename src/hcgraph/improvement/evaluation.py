@@ -535,6 +535,71 @@ def _verdict(ok: bool | None) -> str:
     return "n/a" if ok is None else ("**pass**" if ok else "**miss**")
 
 
+def _load_row(name: str, run: dict[str, Any]) -> str:
+    def ms(key: str) -> str:
+        value = run.get(key)
+        return "n/a" if value is None else f"{value:,.0f}"
+
+    return (
+        f"| {name} | {run.get('peak_vus') or 'n/a'} | {run.get('requests') or 0:,} | "
+        f"{run.get('throughput_rps') or 'n/a'} | {ms('p50_ms')} | {ms('p95_ms')} | {ms('p99_ms')} | "
+        f"{ms('cache_hit_p95_ms')} | {_fmt(run.get('cache_hit_ratio'), pct=True)} | "
+        f"{_fmt(run.get('error_rate'), pct=True, digits=2) if run.get('error_rate') is not None else 'n/a'} |"
+    )
+
+
+def _load_section(load: dict[str, Any]) -> list[str]:
+    """The load-test figures from ``tests/load/results/summary.json``, per tool and per thread group."""
+    mock = load.get("mock_llm")
+    lines = [
+        "## Load test",
+        "",
+        f"From `tests/load/results/summary.json` ({load.get('generated_at', 'n/a')}); tools: "
+        f"{', '.join(load.get('tools') or [load.get('tool', 'n/a')])}."
+        + (f" Conditions: {load['note']}." if load.get("note") else "")
+        + (
+            " **The model was the mock model**, so these figures measure the platform (caching, the degrade "
+            "ladder, admission and shedding), not Claude's answer time."
+            if mock
+            else ""
+        ),
+        "",
+        "| Run | Peak VUs | Requests | Req/s | P50 ms | P95 ms | P99 ms | Cache-hit P95 ms | Cache hits "
+        "| Errors |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    if load.get("k6"):
+        lines.append(_load_row("k6 stress (50 -> 500 -> 1,000 VUs)", load["k6"]))
+    jmeter = load.get("jmeter")
+    if jmeter:
+        lines.append(_load_row("JMeter (all thread groups)", jmeter))
+        for group, g in (jmeter.get("by_thread_group") or {}).items():
+            errors = g.get("error_rate")
+            lines.append(
+                f"| JMeter: {group} | {g.get('peak_threads') or 'n/a'} | {g.get('requests', 0):,} | | | "
+                f"{g.get('p95_ms') if g.get('p95_ms') is not None else 'n/a'} | | | | "
+                f"{'n/a' if errors is None else _fmt(errors, pct=True, digits=2)} |"
+            )
+    modes = load.get("answer_modes") or {}
+    total = sum(modes.values()) or 1
+    lines += [
+        "",
+        f"- Answer modes ({load.get('tool')}): "
+        + ", ".join(f"{m} {n:,} ({n / total:.0%})" for m, n in sorted(modes.items(), key=lambda kv: -kv[1])),
+        f"- SRE ladder steps seen: {' -> '.join(load.get('ladder_steps_seen') or []) or 'none'}; "
+        f"breaker opened: {'yes' if load.get('breaker_opened') else 'no'}.",
+    ]
+    for timeline in load.get("collector") or []:
+        lines.append(
+            f"- Collector `{timeline.get('file')}`: {timeline.get('polls')} polls, peak rolling P95 "
+            f"{timeline.get('peak_rolling_p95_ms')} ms, smallest hop radius "
+            f"{timeline.get('min_effective_max_hops')}, "
+            f"{len(timeline.get('transitions') or [])} ladder transitions."
+        )
+    lines.append("")
+    return lines
+
+
 def render_kpi_report(
     main: dict[str, Any],
     *,
@@ -667,6 +732,10 @@ def render_kpi_report(
         "(`tests/load/`). A live Claude Opus 5.5 answer takes seconds, so under load the SRE agent's degrade "
         "ladder (Sonnet fallback, a deadline, extractive answers, cached answers) is what keeps P95 down.",
         "",
+    ]
+    if load:
+        lines += _load_section(load)
+    lines += [
         "## Token optimization",
         "",
         f"- Pruning only: {_fmt(tokens['value'], pct=True)}{_ci(tokens, pct=True)}: "

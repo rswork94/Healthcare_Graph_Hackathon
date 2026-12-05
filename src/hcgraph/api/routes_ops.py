@@ -100,7 +100,9 @@ async def kpis(
                     "estimated_cost_usd",
                 )
             },
-            "evaluation": _report("tests/eval/results/latest.json"),
+            # The last test-split run: live when one was recorded, else mock (as the KPI report reads it).
+            "evaluation": _report("tests/eval/results/live-test.json")
+            or _report("tests/eval/results/mock-test.json"),
             "redteam": _report("tests/red_team/asr_report.json"),
             "load": _report("tests/load/results/summary.json"),
         }

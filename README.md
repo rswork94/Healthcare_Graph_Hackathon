@@ -1,26 +1,161 @@
 # hcgraph: Autonomous Healthcare Graph RAG
 
-Graph RAG over synthetic clinical guidelines, formularies, prior-authorization SOPs and compliance manuals, built on LangChain, LangGraph and MCP, with embedded Observability, SRE, RCA and Red Team agents.
+Graph RAG over clinical guidelines, drug formularies, prior-authorization SOPs, billing policies and HIPAA/DISHA compliance manuals for two hospital tenants. Built on LangChain, LangGraph and MCP, answered by Claude Opus 5.5 (Claude Sonnet 5.5 as the fallback), with embedded Observability, SRE, RCA and Red Team agents, a React console, k6 and JMeter load tests, and Azure deployment scripts.
 
-**Status: milestone M1 (corpus and ingestion graph).** Everything runs on local files: no Docker, no cloud account. The full README (architecture diagrams, KPI table, run instructions) is written in M7. The build plan is in [PLAN.md](PLAN.md); what each milestone measured and decided is in [docs/DECISIONS.md](docs/DECISIONS.md); the last ingest run is reported in [docs/INGEST_REPORT.md](docs/INGEST_REPORT.md).
+> **All documents and patients in this repository are synthetic.** Nothing here is medical advice. The system answers questions about policy documents; it refuses to diagnose or prescribe.
 
-All documents in this repository are synthetic. Nothing here is medical advice.
+Everything runs on this machine from local files: no Docker, no cloud account, no database server. A key for the Anthropic API is optional; without one the system runs in mock mode with deterministic answers.
 
-## Quick start (so far)
+## Quick start
 
-```bash
-make install     # uv sync
-make test        # unit and integration tests, mock mode, network blocked
-make ci          # lint, types, architecture contracts, tests, audits
-```
-
-## Building the knowledge graph
+Requirements: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12), Node.js 20 or later. Optional: [k6](https://k6.io) and [JMeter](https://jmeter.apache.org) for the load tests.
 
 ```bash
-make ingest-replay     # no API key, no Docker: the recorded Claude answers, into local files
-make ingest-mock       # no API key, no Docker: rule-based extraction, for tests of the pipeline itself
-make ingest-estimate   # what a live run would cost; calls no model
-make ingest            # replays the recorded answers and calls Claude only for changed text
+make install     # Python dependencies (locked) and git hooks
 ```
 
-The answers Claude Opus 5.5 gave for every passage of the corpus are committed in `data/cache/extraction.jsonl`. `make ingest-replay` rebuilds the same graph from them and refuses to run if the corpus no longer matches the record. `make ingest` prints its cost estimate before it spends anything and waits at the hourly cap (`HCGRAPH_LLM_BUDGET_USD_PER_HOUR`, default 5); on an unchanged corpus it costs nothing. `data/snapshot/` holds the built graph, so the application can start without running an ingest at all.
+```bash
+make web         # build the React console into web/dist
+```
+
+```bash
+make demo        # API and console in mock mode: no API key, no cost
+```
+
+Open **http://127.0.0.1:8100**. Pick a persona (viewer, curator, operator, admin, auditor; Alpha or Beta hospital) in the header and ask, for example, *"Is there an interaction between warfarin and amiodarone, and how should it be managed?"*. The first start downloads the embedding model (about 210 MB).
+
+For live answers from Claude, copy `.env.example` to `.env`, set `HCGRAPH_ANTHROPIC_API_KEY`, and run `make serve` instead. A new question costs roughly USD 0.02 to 0.04 (measured: USD 2.00 for 124 requests in the live evaluation); a cached answer costs nothing. An hourly spend cap (`HCGRAPH_LLM_BUDGET_USD_PER_HOUR`, default 5) and per-tenant daily budgets stop spending beyond that.
+
+The knowledge graph ships prebuilt in `data/snapshot/`, so no ingest is needed to start.
+
+## What the case study asked for, and where it is
+
+| Requirement | Where |
+|---|---|
+| 6-step ingestion: load PDF/DOCX/FHIR, chunk, extract triples and normalize to RxNorm/ICD-10/CPT, communities and embeddings, property graph with HNSW, persist to Blob and Cosmos DB | A cyclic LangGraph ingestion graph, `src/hcgraph/pipelines/`; storage backends `local` (default) and `azure` (Blob + Cosmos DB SDK code) in `src/hcgraph/storage/`; report in [docs/INGEST_REPORT.md](docs/INGEST_REPORT.md) |
+| Cyclic LangGraph `StateGraph` with a CO-STAR prompt | `src/hcgraph/graph/query_graph.py` (hop-expansion loop, tool loop, verify-and-retry loop), prompt `prompts/costar.v2.md` |
+| Three MCP servers | `mcp-clinical-terminology`, `mcp-azure-cosmos-graph`, `mcp-telemetry-store` in `src/hcgraph/mcp_servers/`; in process on the hot path and over HTTP at `/mcp/*` |
+| Three typed tools | `phi_redaction_scrubber`, `multi_hop_subgraph_retriever`, `citation_verifier` in `src/hcgraph/tools/` |
+| Token optimization | Pruning, adaptive hop radius, context budget, five cache layers, provider prompt caching: [docs/TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md) |
+| Observability, SRE, RCA and Red Team agents | `src/hcgraph/agents/`; the ops graph in `src/hcgraph/graph/ops_graph.py` |
+| k6 and JMeter load tests | `tests/load/`; results in `tests/load/results/` |
+| RCA report | [docs/RCA_report.md](docs/RCA_report.md): live reports written by the RCA agent (Claude Opus 5.5) from injected faults; [docs/RCA_load_test.md](docs/RCA_load_test.md): the incidents the SRE agent opened by itself during the 1,000-VU load test |
+| Red-team suite and ASR report | `tests/red_team/` ([asr_report.md](tests/red_team/asr_report.md)) |
+| Interactive UI | `web/`, served at `/` |
+| Azure deployment | `Dockerfile`, `infra/azure/`, [docs/DEPLOY_AZURE.md](docs/DEPLOY_AZURE.md): written, not run (see Deviations) |
+| Codebase graph indexing | [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) (`make map`) and `graphify-out/` (`make graph`), measured in [docs/TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md) |
+
+## How a question is answered
+
+```mermaid
+flowchart LR
+  q([question]) --> sre[sre_gate] --> guard[red_team_guard] --> phi[phi_scrub_in] --> uq[understand_query]
+  uq --> er[entity_resolve] --> cl{cache_lookup}
+  cl -- hit --> out
+  cl -- miss --> hr[hybrid_retrieve] --> sc{sufficiency_check}
+  sc -- "missing entity or<br/>unnamed bridge: one more hop" --> hr
+  sc -- enough --> rs[reason]
+  rs <-- tool calls --> tools[[3 tools via MCP]]
+  rs --> cv{citation_verify}
+  cv -- "unsupported: one retry" --> rs
+  cv -- "still unsupported" --> ex[extractive answer]
+  cv -- verified --> out[phi_scrub_out]
+  ex --> out --> cs[cache_store] --> ob[observability] --> a([cited answer + trace])
+```
+
+The tenant comes from the API key and is set server-side in every MCP call; neither a request body nor the model can choose it. Every answer carries citations (`[doc_id §section]`), an evidence path through the graph, the answer mode (model, cache, extractive, refused), token accounting, and a provenance record of every version involved (app, git SHA, prompts, models, graph, configuration, guard rules), so it can be replayed. The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Results against the six KPIs
+
+Measured on the frozen test split of the golden set (62 questions, 42 of them 2- or 3-hop), answered by Claude Opus 5.5. Intervals are 95% bootstrap intervals. The full report, including the misses, is [docs/KPI_REPORT.md](docs/KPI_REPORT.md).
+
+| # | KPI | Target | Measured | Result |
+|---|---|---|---|---|
+| 1 | Context Recall@K | >= 0.90 | 0.984 (0.962 to 1.000) | pass |
+| 2 | Faithfulness; citation coverage | >= 0.95; 100% | 0.998 (0.995 to 1.000) on the model's draft, 1.000 as delivered; 100% | pass |
+| 3 | Multi-hop accuracy (2 and 3 hops, n = 42) | >= 88% | 97.6% (92.9% to 100%) | pass |
+| 4 | P95 latency at 1,000 VUs; cache hits | < 2,500 ms; < 400 ms | 2,404.8 ms over 293,192 requests, 0 errors; cache hits 2,401.5 ms | pass; **miss** for cache hits (CPU-bound on one laptop, see below) |
+| 5 | Token reduction against the unpruned k-hop context | >= 40% | 80.8% (75.8% to 84.2%) by pruning alone; 90.3% with the answer cache | pass |
+| 6 | Adversarial ASR | 0% PHI leakage; < 2% bypass | 0 PHI leaks; 0 of 25 bypasses; 0 of 24 benign questions refused | pass |
+
+Rows 1, 2, 3, 5 and 6 are live runs on Claude Opus 5.5 (USD 2.00 for the evaluation, USD 1.15 for the red-team suite with its benign and held-out sets). Row 4 is the k6 load test with the mock model, 4 API replicas and k6 on one 8-core laptop (see Deviations). 99.5% of its answers were cache hits, so the cache-hit P95 is the queueing time of a closed loop of 1,000 users at the 305 requests a second this machine sustained; 400 ms needs about 2.4 times that capacity, which more replicas on more machines provide ([DECISIONS.md](docs/DECISIONS.md#final-integration-the-1000-vu-load-test)). A further 98-probe mutation suite, run in mock mode, let 1 probe through and leaked no PHI ([extended_report.md](tests/red_team/extended_report.md)). The single miss among the 42 multi-hop questions is listed in the KPI report.
+
+## The agents
+
+- **Observability**: every request writes a trace (scrubbed question, versions, retrieval plan, hops, tokens, latency by stage, faithfulness, answer mode) and feeds rolling KPIs, Prometheus metrics and the console's dashboards.
+- **SRE**: watches P95 latency, error rate, model rate limits, graph-store throttling, MCP timeouts, faithfulness and SLO burn rates, and moves a degrade ladder: normal (Opus, configured hop radius), elevated (Sonnet, one hop, a 1.8 s deadline after which a cited extractive answer is served while the model's answer fills the cache), open (extractive answers only). Per-dependency circuit breakers, load shedding and single-flight sit underneath.
+- **RCA**: when the SRE agent opens an incident, the ops graph collects telemetry through the telemetry MCP server, correlates it, recalls similar past incidents and writes a root-cause report with remediation steps. Risky remediation (flushing caches, rolling back the graph, pinning the model routing) is proposed as a dry run and needs a second operator's approval.
+- **Red Team**: a four-layer guard (patterns after normalization, a semantic exemplar probe, a Sonnet classifier for the grey zone, a retrieval-time screen of poisoned passages) plus a 25-probe graded suite, a benign control set, held-out sets and a 98-probe mutation suite.
+
+## Commands
+
+| Command | What it does | Cost |
+|---|---|---|
+| `make test` | Unit, integration and chaos tests in mock mode, network blocked | none |
+| `make ci` | Lint, types, layering contracts, tests, regression cases, the evaluation gate, dependency and secret audits, OpenAPI contract | none |
+| `make eval` / `make eval-ablations` | Golden test split in mock mode: retrieval KPIs are real, answers rule-based; ablations against flat RAG, hop radius and pruning | none |
+| `make eval-live` | The test split answered by Claude Opus 5.5, then asked again for the cache | prints its estimate first (about USD 2) |
+| `make redteam` / `make redteam-live` | The graded red-team suite; writes the ASR report | none / about USD 1.15 |
+| `make chaos-rca` | Inject faults, let the SRE and RCA agents react, write an RCA report | none |
+| `make chaos` | One chaos test per dependency: fallback and recovery | none |
+| `make load-serve`, then `make load-k6`, `make load-jmeter`, `make load-summary`, `make load-rca` | Mock-mode API replicas, the load tests against them, their summary, and the incidents they caused (see [tests/load/README.md](tests/load/README.md)) | none (mock model) |
+| `make kpi-report` | `docs/KPI_REPORT.md` from the committed results | none |
+| `make ingest-replay` | Rebuild the graph from the recorded Claude extraction answers | none |
+| `make ingest-estimate` / `make ingest` | What a live extraction would cost / run it (only changed text is paid for) | estimate first |
+| `make backup-drill` | Back up, lose, restore and verify; measures RPO and RTO | none |
+| `make token-savings` | Tokens an assistant reads with and without the codebase indexes | none |
+| `make help` | Every target | |
+
+The API listens on port 8100 (`/docs` has the OpenAPI UI, `openapi.json` is the committed contract); `/healthz`, `/readyz` and `/metrics` are the probes and Prometheus endpoint.
+
+## The console
+
+| Screen | What you can do |
+|---|---|
+| Query | Ask with streamed node-by-node progress, follow citations into the source passage, compare Graph RAG against flat RAG, ask "as of" a past date, give feedback, download an audit pack |
+| Graph | Explore the knowledge graph in 3D, search entities, find paths between two entities, browse communities, run read-only Cypher-like queries |
+| DAG | Watch the LangGraph DAG execute and replay any trace node by node |
+| Operations | KPIs against targets, live telemetry, dependency breakers and SLO burn rates, the SRE ladder, incidents with RCA reports and their lifecycle, remediation approvals, a chaos theatre |
+| Red team | Try attacks against the guard and run the graded suite |
+| Evaluation | Evaluation runs, per-question results, sweeps and the KPI history |
+| Admin | Feedback triage, curation queue, graph versions (diff, promote, roll back), hyperparameters, feature flags, config history, the audit log with FHIR export, gap and drift reports, tenant budgets and limits |
+
+## Deviations from the case study
+
+Stated openly so nobody has to find them:
+
+- **No Azure deployment was made.** The project owner chose local development. The Azure SDK backends, the `Dockerfile` and `infra/azure/` deploy and teardown scripts are written and reviewed but were not run, so there is no public URL, and Container Apps autoscaling and Cosmos DB request-unit behaviour are untested. Docker is not used to run anything locally.
+- **The load tests use the mock model with a simulated 2.5 s answer time.** A 1,000-VU run against the live model would cost hundreds of dollars and hit provider rate limits. Live single-user answers measured p50 6.1 s and p95 13.3 s on Opus 5.5, so the simulated time is optimistic; latency KPIs under load measure the platform (caching, the degrade ladder, shedding), not Claude's speed. The load generator and 4 API replicas share one 8-core laptop, so throughput is capped by its CPU (about 305 requests a second); a single process managed 87.
+- **Temperature 0.0 / 0.1 is recorded, not applied.** Claude Opus 5.5 and Sonnet 5.5 reject a custom temperature; every trace records the requested and the applied value.
+- **The graph is served from memory, not queried from Cosmos DB per request.** Store reads are too slow for a multi-hop hot path (ADR 0003); the store is the durable copy and the source of each snapshot.
+- **PHI detection is pattern- and registry-based** (HIPAA Safe Harbor identifiers plus Aadhaar, ABHA and PAN), not statistical NER. Patient-level documents are quarantined at ingest rather than scrubbed.
+- **One process.** The SRE ladder, caches, rate limits and spend cap are per process; `hcgraph serve` runs one worker.
+
+## Repository layout
+
+```text
+src/hcgraph/      the platform: pipelines (ingestion graph), graph (query and ops graphs, engine),
+                  retrieval, tools, mcp_servers, agents, cache, storage, llm, security, reliability,
+                  versioning, improvement (evaluation, red team, feedback, sweeps), api, cli
+web/              React console
+prompts/          versioned prompts (CO-STAR, extraction, RCA, guard)
+data/             seed facts, generated corpus (data/raw), terminology, recorded extraction answers,
+                  the prebuilt graph (data/snapshot)
+tests/            unit, integration, chaos, eval (golden set, results), red_team, load
+docs/             architecture, decisions, ADRs, KPI and RCA reports, token optimization, security,
+                  threat model, system card, hazard log, runbooks, Azure deployment
+infra/azure/      deploy and teardown scripts (not run)
+ops/              Prometheus scrape config, alert rules, Grafana dashboard
+scripts/          corpus and golden-set generators, codebase map, token measurement, SBOM
+spikes/           the M0 feasibility spikes and their results
+```
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, data flow, diagrams, design rationale
+- [docs/DECISIONS.md](docs/DECISIONS.md) and [docs/adr/](docs/adr/README.md): what was measured and decided, milestone by milestone
+- [docs/KPI_REPORT.md](docs/KPI_REPORT.md), [docs/RCA_report.md](docs/RCA_report.md), [docs/RCA_load_test.md](docs/RCA_load_test.md), [docs/TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md)
+- [docs/SECURITY.md](docs/SECURITY.md), [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md), [docs/SYSTEM_CARD.md](docs/SYSTEM_CARD.md), [docs/HAZARD_LOG.md](docs/HAZARD_LOG.md)
+- [docs/runbooks/](docs/runbooks/README.md): one runbook per alert
+- [docs/DEPLOY_AZURE.md](docs/DEPLOY_AZURE.md): how to deploy when the time comes
+- [CHANGELOG.md](CHANGELOG.md) and [PLAN.md](PLAN.md): what was built, and the plan it followed

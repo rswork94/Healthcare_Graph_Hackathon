@@ -1,0 +1,683 @@
+{
+  "schema": "hcgraph-load-summary/1",
+  "generated_at": "2026-12-05T20:14:03+00:00",
+  "tool": "k6",
+  "tools": [
+    "k6"
+  ],
+  "peak_vus": 1000,
+  "requests": 293192,
+  "throughput_rps": 304.8,
+  "p50_ms": 537.7,
+  "p95_ms": 2404.8,
+  "p99_ms": 2612.4,
+  "max_ms": 3517.9,
+  "cache_hit_p95_ms": 2401.5,
+  "cache_hit_ratio": 0.9953,
+  "error_rate": 0,
+  "answer_modes": {
+    "cache_exact": 173882,
+    "cache_semantic": 117920,
+    "llm_primary": 411,
+    "extractive": 979
+  },
+  "breaker_opened": true,
+  "ladder_steps_seen": [
+    "normal",
+    "elevated",
+    "open"
+  ],
+  "targets": {
+    "p95_ms": 2500.0,
+    "cache_hit_p95_ms": 400.0,
+    "error_rate": 0.01
+  },
+  "passed": {
+    "p95_ms": true,
+    "cache_hit_p95_ms": false,
+    "error_rate": true
+  },
+  "mock_llm": true,
+  "note": "mock model, 2.5 s simulated model latency, 4 API replicas and the load generator on one 8-core laptop",
+  "k6": {
+    "tool": "k6",
+    "replicas": 4,
+    "started_at": "2026-12-05T19:35:58.345Z",
+    "test_duration_s": 961.8,
+    "configured_peak_vus": 1000,
+    "peak_vus": 1000,
+    "requests": 293192,
+    "throughput_rps": 304.8,
+    "p50_ms": 537.7,
+    "p90_ms": 2270,
+    "p95_ms": 2404.8,
+    "p99_ms": 2612.4,
+    "max_ms": 3517.9,
+    "cache_hit_p95_ms": 2401.5,
+    "cache_hit_requests": 291802,
+    "cache_hit_ratio": 0.9953,
+    "error_rate": 0,
+    "http_failed_rate": 0,
+    "http_429": 0,
+    "http_5xx": 0,
+    "degraded_answers": 979,
+    "answer_modes": {
+      "cache_exact": 173882,
+      "cache_semantic": 117920,
+      "llm_primary": 411,
+      "extractive": 979
+    },
+    "latency_by_mode": {
+      "cache_exact": {
+        "p50_ms": 533.3,
+        "p95_ms": 2385,
+        "max_ms": 3320.1,
+        "count": 173882
+      },
+      "cache_semantic": {
+        "p50_ms": 540.1,
+        "p95_ms": 2426.5,
+        "max_ms": 3517.9,
+        "count": 117920
+      },
+      "llm_primary": {
+        "p50_ms": 2527.3,
+        "p95_ms": 2578.6,
+        "max_ms": 2770,
+        "count": 411
+      },
+      "extractive": {
+        "p50_ms": 59,
+        "p95_ms": 1818.6,
+        "max_ms": 1916.2,
+        "count": 979
+      }
+    },
+    "sre": {
+      "watched": true,
+      "endpoint": "/api/v1/sre",
+      "polls": 692,
+      "poll_errors": 0,
+      "max_breaker_level": "open",
+      "min_effective_max_hops": 1
+    },
+    "breaker_opened": true,
+    "ladder_steps_seen": [
+      "normal",
+      "elevated",
+      "open"
+    ],
+    "server": {
+      "p95_ms": 1598.77,
+      "cache_hit_p95_ms": 1592.16,
+      "cache_hit_ratio": 0.9952,
+      "requests": 293219,
+      "error_rate": 0
+    },
+    "thresholds": {
+      "http_req_duration{scenario:queries}: p(95)<2500": true,
+      "query_errors: rate<0.01": true,
+      "http_req_failed{scenario:queries}: rate<0.01": true,
+      "answer_latency_ms{cache_hit:true}: p(95)<400": false
+    },
+    "thresholds_passed": false,
+    "stages": [
+      {
+        "duration": "1m",
+        "target": 50
+      },
+      {
+        "duration": "2m",
+        "target": 50
+      },
+      {
+        "duration": "2m",
+        "target": 500
+      },
+      {
+        "duration": "3m",
+        "target": 500
+      },
+      {
+        "duration": "2m",
+        "target": 1000
+      },
+      {
+        "duration": "5m",
+        "target": 1000
+      },
+      {
+        "duration": "1m",
+        "target": 0
+      }
+    ]
+  },
+  "jmeter": null,
+  "collector": [
+    {
+      "file": "tests/load/results/collector_timeline_k6_8101.jsonl",
+      "polls": 193,
+      "first_at": "2026-12-05T19:35:58.066+00:00",
+      "last_at": "2026-12-05T19:51:58.582+00:00",
+      "poll_errors": 1,
+      "mock_llm": true,
+      "peak_rolling_p95_ms": 2574.8,
+      "peak_rolling_error_rate": 0.0,
+      "last_cache_hit_ratio": 1.0,
+      "caches_at_end": {
+        "answer_exact": {
+          "hits": 42947,
+          "misses": 32429,
+          "ratio": 0.5698
+        },
+        "answer_semantic": {
+          "hits": 29642,
+          "misses": 497,
+          "ratio": 0.9835
+        },
+        "embedding": {
+          "hits": 103051,
+          "misses": 174,
+          "ratio": 0.9983
+        },
+        "negative": {
+          "hits": 0,
+          "misses": 32429,
+          "ratio": 0.0
+        },
+        "rolling_answer_hit_ratio": 1.0,
+        "subgraph": {
+          "hits": 318,
+          "misses": 240,
+          "ratio": 0.5699
+        }
+      },
+      "trace_writer_at_end": {
+        "dropped": 0,
+        "in_flight": 0,
+        "kept_responses": 3000,
+        "queued": 0,
+        "replayed": 0,
+        "sampled_out": 64437,
+        "spool_files": 0,
+        "spooled": 0,
+        "written": 8643
+      },
+      "admission_rejected_at_end": 0,
+      "breaker_opened": true,
+      "ladder_steps_seen": [
+        "normal",
+        "elevated",
+        "open"
+      ],
+      "min_effective_max_hops": 1,
+      "transitions": [
+        {
+          "at": "2026-12-05T19:36:00.032640+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:36:15.054547+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-05T19:36:25.128033+00:00",
+          "from": "normal",
+          "reason": "P95 2557 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:36:40.145288+00:00",
+          "from": "elevated",
+          "reason": "P95 2574 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-05T19:37:10.179390+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:37:25.190695+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-05T19:37:40.208103+00:00",
+          "from": "normal",
+          "reason": "P95 2521 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:37:55.221998+00:00",
+          "from": "elevated",
+          "reason": "P95 2521 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-05T19:38:40.276960+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:38:55.290885+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        }
+      ]
+    },
+    {
+      "file": "tests/load/results/collector_timeline_k6_8102.jsonl",
+      "polls": 193,
+      "first_at": "2026-12-05T19:35:58.123+00:00",
+      "last_at": "2026-12-05T19:51:58.663+00:00",
+      "poll_errors": 2,
+      "mock_llm": true,
+      "peak_rolling_p95_ms": 2573.6,
+      "peak_rolling_error_rate": 0.0,
+      "last_cache_hit_ratio": 1.0,
+      "caches_at_end": {
+        "answer_exact": {
+          "hits": 42839,
+          "misses": 33243,
+          "ratio": 0.5631
+        },
+        "answer_semantic": {
+          "hits": 30321,
+          "misses": 429,
+          "ratio": 0.986
+        },
+        "embedding": {
+          "hits": 104165,
+          "misses": 174,
+          "ratio": 0.9983
+        },
+        "negative": {
+          "hits": 0,
+          "misses": 33243,
+          "ratio": 0.0
+        },
+        "rolling_answer_hit_ratio": 1.0,
+        "subgraph": {
+          "hits": 255,
+          "misses": 238,
+          "ratio": 0.5172
+        }
+      },
+      "trace_writer_at_end": {
+        "dropped": 0,
+        "in_flight": 0,
+        "kept_responses": 3000,
+        "queued": 0,
+        "replayed": 0,
+        "sampled_out": 64959,
+        "spool_files": 0,
+        "spooled": 0,
+        "written": 8624
+      },
+      "admission_rejected_at_end": 0,
+      "breaker_opened": true,
+      "ladder_steps_seen": [
+        "normal",
+        "elevated",
+        "open"
+      ],
+      "min_effective_max_hops": 1,
+      "transitions": [
+        {
+          "at": "2026-12-05T19:36:10.046848+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:36:25.132154+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-05T19:36:30.137908+00:00",
+          "from": "normal",
+          "reason": "P95 2575 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:36:45.163073+00:00",
+          "from": "elevated",
+          "reason": "P95 2569 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-05T19:37:10.189082+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:37:25.203173+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-05T19:37:35.213792+00:00",
+          "from": "normal",
+          "reason": "P95 2513 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:37:50.251776+00:00",
+          "from": "elevated",
+          "reason": "P95 2511 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-05T19:38:25.282539+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:38:40.295691+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-05T19:39:00.325644+00:00",
+          "from": "normal",
+          "reason": "P95 2514 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:39:25.354803+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        }
+      ]
+    },
+    {
+      "file": "tests/load/results/collector_timeline_k6_8103.jsonl",
+      "polls": 193,
+      "first_at": "2026-12-05T19:35:58.097+00:00",
+      "last_at": "2026-12-05T19:51:58.634+00:00",
+      "poll_errors": 1,
+      "mock_llm": true,
+      "peak_rolling_p95_ms": 2573.5,
+      "peak_rolling_error_rate": 0.0,
+      "last_cache_hit_ratio": 1.0,
+      "caches_at_end": {
+        "answer_exact": {
+          "hits": 42841,
+          "misses": 33092,
+          "ratio": 0.5642
+        },
+        "answer_semantic": {
+          "hits": 30301,
+          "misses": 435,
+          "ratio": 0.9858
+        },
+        "embedding": {
+          "hits": 104139,
+          "misses": 174,
+          "ratio": 0.9983
+        },
+        "negative": {
+          "hits": 0,
+          "misses": 33092,
+          "ratio": 0.0
+        },
+        "rolling_answer_hit_ratio": 1.0,
+        "subgraph": {
+          "hits": 272,
+          "misses": 222,
+          "ratio": 0.5506
+        }
+      },
+      "trace_writer_at_end": {
+        "dropped": 0,
+        "in_flight": 0,
+        "kept_responses": 3000,
+        "queued": 0,
+        "replayed": 0,
+        "sampled_out": 64907,
+        "spool_files": 0,
+        "spooled": 0,
+        "written": 8664
+      },
+      "admission_rejected_at_end": 0,
+      "breaker_opened": true,
+      "ladder_steps_seen": [
+        "normal",
+        "elevated",
+        "open"
+      ],
+      "min_effective_max_hops": 1,
+      "transitions": [
+        {
+          "at": "2026-12-05T19:36:00.301872+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:36:15.316960+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-05T19:36:25.330403+00:00",
+          "from": "normal",
+          "reason": "P95 2574 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:36:40.347006+00:00",
+          "from": "elevated",
+          "reason": "P95 2570 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-05T19:37:10.394641+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:37:25.408858+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-05T19:37:40.440150+00:00",
+          "from": "normal",
+          "reason": "P95 2519 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:37:55.452185+00:00",
+          "from": "elevated",
+          "reason": "P95 2519 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-05T19:38:40.498213+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:38:55.513975+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        }
+      ]
+    },
+    {
+      "file": "tests/load/results/collector_timeline_k6_8104.jsonl",
+      "polls": 193,
+      "first_at": "2026-12-05T19:35:58.094+00:00",
+      "last_at": "2026-12-05T19:51:58.647+00:00",
+      "poll_errors": 1,
+      "mock_llm": true,
+      "peak_rolling_p95_ms": 2547.8,
+      "peak_rolling_error_rate": 0.0,
+      "last_cache_hit_ratio": 1.0,
+      "caches_at_end": {
+        "answer_exact": {
+          "hits": 45264,
+          "misses": 30148,
+          "ratio": 0.6002
+        },
+        "answer_semantic": {
+          "hits": 27666,
+          "misses": 345,
+          "ratio": 0.9877
+        },
+        "embedding": {
+          "hits": 101112,
+          "misses": 174,
+          "ratio": 0.9983
+        },
+        "negative": {
+          "hits": 0,
+          "misses": 30148,
+          "ratio": 0.0
+        },
+        "rolling_answer_hit_ratio": 1.0,
+        "subgraph": {
+          "hits": 178,
+          "misses": 229,
+          "ratio": 0.4373
+        }
+      },
+      "trace_writer_at_end": {
+        "dropped": 0,
+        "in_flight": 0,
+        "kept_responses": 3000,
+        "queued": 0,
+        "replayed": 0,
+        "sampled_out": 64709,
+        "spool_files": 0,
+        "spooled": 0,
+        "written": 8560
+      },
+      "admission_rejected_at_end": 0,
+      "breaker_opened": true,
+      "ladder_steps_seen": [
+        "normal",
+        "elevated",
+        "open"
+      ],
+      "min_effective_max_hops": 1,
+      "transitions": [
+        {
+          "at": "2026-12-05T19:36:10.253389+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:36:25.272610+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-05T19:36:30.278458+00:00",
+          "from": "normal",
+          "reason": "P95 2526 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:36:45.292281+00:00",
+          "from": "elevated",
+          "reason": "P95 2528 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-05T19:37:00.328405+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:37:15.348482+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-05T19:37:25.429321+00:00",
+          "from": "normal",
+          "reason": "P95 2527 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:37:40.452129+00:00",
+          "from": "elevated",
+          "reason": "P95 2518 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-05T19:38:15.480259+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:38:30.492051+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-05T19:38:45.520311+00:00",
+          "from": "normal",
+          "reason": "P95 2512 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:39:00.535105+00:00",
+          "from": "elevated",
+          "reason": "P95 2517 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-05T19:39:25.554637+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-05T19:39:40.570248+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        }
+      ]
+    }
+  ],
+  "inputs": {
+    "k6": "tests/load/results/k6_summary.json",
+    "timelines": [
+      "tests/load/results/collector_timeline_k6_8101.jsonl",
+      "tests/load/results/collector_timeline_k6_8102.jsonl",
+      "tests/load/results/collector_timeline_k6_8103.jsonl",
+      "tests/load/results/collector_timeline_k6_8104.jsonl"
+    ]
+  }
+}

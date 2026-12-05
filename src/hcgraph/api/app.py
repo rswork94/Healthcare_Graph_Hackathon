@@ -19,7 +19,7 @@ import asyncio
 import contextlib
 import logging
 from collections import deque
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Annotated, Any
 
@@ -81,6 +81,43 @@ API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-act
 _HTML_PATHS = (f"{API_PREFIX}/docs",)
 
 logger = logging.getLogger(__name__)
+
+_SECURITY_HEADERS_RAW = [
+    (name.lower().encode("latin-1"), value.encode("latin-1")) for name, value in SECURITY_HEADERS.items()
+]
+_CSP_HEADER = (b"content-security-policy", API_CSP.encode("latin-1"))
+_CSP_PATHS = (API_PREFIX, "/metrics", "/healthz", "/readyz", "/mcp/")
+
+
+class SecurityHeaders:
+    """Add the security headers (and the API CSP) to every response, without replacing any the app set.
+
+    A plain ASGI middleware: it only rewrites the ``http.response.start`` message, so it adds no
+    task or stream per request (Starlette's ``@app.middleware("http")`` does, which cost about
+    0.8 ms per request under load).
+    """
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        path: str = scope.get("path", "")
+        csp = not path.startswith(_HTML_PATHS) and path.startswith(_CSP_PATHS)
+
+        async def send_with_headers(message: Any) -> None:
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers") or [])
+                present = {name.lower() for name, _ in headers}
+                headers.extend(h for h in _SECURITY_HEADERS_RAW if h[0] not in present)
+                if csp and _CSP_HEADER[0] not in present:
+                    headers.append(_CSP_HEADER)
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
 
 
 class BodySizeLimit:
@@ -284,20 +321,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.hc = build_state(cfg)
 
-    @app.middleware("http")
-    async def security_headers(
-        request: Request, call_next: Callable[[Request], Awaitable[Response]]
-    ) -> Response:
-        response = await call_next(request)
-        for name, value in SECURITY_HEADERS.items():
-            response.headers.setdefault(name, value)
-        path = request.url.path
-        if not path.startswith(_HTML_PATHS) and (
-            path.startswith((API_PREFIX, "/metrics", "/healthz", "/readyz", "/mcp/"))
-        ):
-            response.headers.setdefault("Content-Security-Policy", API_CSP)
-        return response
-
+    # Innermost of the three, as before: a CORS preflight answered by CORSMiddleware carries none.
+    app.add_middleware(SecurityHeaders)
     # Strict CORS: only the configured web origin(s), never "*" (refused at start-up).
     app.add_middleware(
         CORSMiddleware,

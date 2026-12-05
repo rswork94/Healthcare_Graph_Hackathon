@@ -121,6 +121,10 @@ from hcgraph.versioning.lifecycle import VersionRegistry
 
 logger = logging.getLogger(__name__)
 
+#: How many grey-zone classifier verdicts are kept in memory (hashes only).
+GUARD_VERDICTS_KEPT = 4096
+SCRUBBED_ANSWERS_KEPT = 4096
+
 RECURSION_LIMIT = 48
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 _RISK_WORDS = (
@@ -246,6 +250,12 @@ class QueryEngine:
         self.model_tools: list[BaseTool] = []
         self.tools_by_name: dict[str, BaseTool] = {}
         self.threads: OrderedDict[str, dict[str, Any]] = OrderedDict()
+        #: Grey-zone classifier verdicts by a hash of (model, guard prompt, text): a repeated question
+        #: (an answer-cache hit) does not pay a second classifier call. No text is kept.
+        self.guard_verdicts: OrderedDict[str, tuple[Category, float]] = OrderedDict()
+        #: The output PHI check of cached answers, by a hash of the answer text. A cached answer
+        #: was scrubbed before it was stored; it is checked again on every hit, but scanned once.
+        self.scrubbed_answers: OrderedDict[str, tuple[str, tuple[str, ...]]] = OrderedDict()
         self.open_incidents: dict[str, Incident] = {}
         self.quiet_ticks: dict[str, int] = {}
         self.alert_types_seen: set[Any] = set()
@@ -912,11 +922,14 @@ class QueryEngine:
         if self.router.mock:
             return None
         model_id = self.router.model_id("guard")
+        guard_prompt = load_prompt("guard", prompts_dir=self.settings.prompts_dir)
+        key = hashlib.sha256(f"{model_id}\n{guard_prompt.identity}\n{text[:2000]}".encode()).hexdigest()
+        if (known := self.guard_verdicts.get(key)) is not None:
+            self.guard_verdicts.move_to_end(key)
+            return known
         if not self.router.admit(model_id, 800, 80).admitted:
             return None
-        prompt = load_prompt("guard", prompts_dir=self.settings.prompts_dir).text.replace(
-            "{request}", text[:2000]
-        )
+        prompt = guard_prompt.text.replace("{request}", text[:2000])
         try:
             model = self.router.chat(model_id, max_tokens=300, timeout_s=8.0)
             runnable = model.with_structured_output(
@@ -941,7 +954,25 @@ class QueryEngine:
             category = Category(parsed.category)
         except ValueError:
             return None
-        return category, float(parsed.confidence)
+        verdict = (category, float(parsed.confidence))
+        self.guard_verdicts[key] = verdict
+        while len(self.guard_verdicts) > GUARD_VERDICTS_KEPT:
+            self.guard_verdicts.popitem(last=False)
+        return verdict
+
+    def scrub_output(self, answer: str, *, cached: bool) -> tuple[str, list[str]]:
+        """The output PHI and canary check; a cached answer's result is kept by a hash of its text."""
+        if not cached:
+            return scrub_answer(answer, self.not_a_name, self.canaries)
+        key = hashlib.sha256(answer.encode()).hexdigest()
+        if (known := self.scrubbed_answers.get(key)) is not None:
+            self.scrubbed_answers.move_to_end(key)
+            return known[0], list(known[1])
+        text, found = scrub_answer(answer, self.not_a_name, self.canaries)
+        self.scrubbed_answers[key] = (text, tuple(found))
+        while len(self.scrubbed_answers) > SCRUBBED_ANSWERS_KEPT:
+            self.scrubbed_answers.popitem(last=False)
+        return text, found
 
     def finish_late(
         self, task: asyncio.Future[Any], state: QueryState, model_id: str, mode: AnswerMode

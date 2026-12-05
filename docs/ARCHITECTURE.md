@@ -15,7 +15,7 @@ flowchart TB
   end
 
   subgraph app["hcgraph serve: one FastAPI process (hcgraph.api.app)"]
-    routes["/api/v1/* routes<br/>auth, scopes, kill switch,<br/>body limit, security headers"]
+    routes["/api/v1/* routes<br/>auth, scopes, kill switch,<br/>rate limits and quotas,<br/>body limit, security headers"]
     mcp_http["/mcp/terminology/ /mcp/graph/ /mcp/telemetry/<br/>FastMCP over streamable HTTP"]
     static["/ static web/dist"]
     subgraph engine["QueryEngine (hcgraph.graph.engine)"]
@@ -24,9 +24,10 @@ flowchart TB
       hub["McpHub: 3 FastMCP servers in process"]
       caches["QueryCaches L0 to L3"]
       router["ChatRouter: admission, spend ledger,<br/>Opus 5.5, fallback Sonnet 5.5"]
-      snaps["SnapshotRegistry: per-tenant<br/>in-memory graph + HNSW"]
+      snaps["SnapshotRegistry: per-tenant<br/>in-memory graph + HNSW,<br/>version chosen by the registry"]
       guard["Guard: 4 layers"]
       obs["Observability agent<br/>rollups, traces"]
+      rel["Reliability: breaker, pool and<br/>timeout per dependency,<br/>load shedding, single-flight, SLOs"]
     end
   end
 
@@ -34,6 +35,8 @@ flowchart TB
     ingest["ingest: ingestion graph"]
     keys["key create, revoke, rotate"]
     evals["eval, redteam, chaos-rca, kpi-report"]
+    graphv["graph list, diff, gate,<br/>promote, rollback"]
+    opscli["tenant, backup, retention"]
   end
 
   subgraph stores["Storage (HCGRAPH_STORAGE_BACKEND)"]
@@ -41,7 +44,7 @@ flowchart TB
     blob[("Blob store<br/>local files or Azure Blob")]
     redis[("Redis with RediSearch<br/>optional")]
     bundled[("data/snapshot<br/>bundled with the repo")]
-    var[("var/: audit log, telemetry,<br/>spend ledger, feedback")]
+    var[("var/: audit log, telemetry,<br/>spend ledger, feedback,<br/>versions, metering, tenants")]
   end
 
   claude["Anthropic API<br/>live mode only"]
@@ -56,6 +59,7 @@ flowchart TB
   qg --> caches
   qg --> hub
   qg --> router
+  qg --> rel
   og --> hub
   og --> router
   hub --> snaps
@@ -69,22 +73,28 @@ flowchart TB
   ingest --> blob
   ingest --> bundled
   keys --> var
+  graphv --> var
+  opscli --> var
 ```
 
 | Piece | Module | Notes |
 |---|---|---|
-| API | `hcgraph.api` | FastAPI; routes under `/api/v1`, probes `/healthz` and `/readyz`, OpenAPI at `/api/v1/openapi.json` (committed as `openapi.json`, checked by `make ci`). Serves the built console from `web/dist` when it exists. |
-| Query engine | `hcgraph.graph.engine` | Owns everything a request needs; one per process. Starts the ops loop. |
+| API | `hcgraph.api` | FastAPI; routes under `/api/v1`, probes `/healthz` and `/readyz`, Prometheus text at `/metrics`, OpenAPI at `/api/v1/openapi.json` (committed as `openapi.json`, checked by `make ci`). Query admission (rate limits, quotas, priority class) in `api.deps`. Runs the daily retention job. Serves the built console from `web/dist` when it exists. |
+| Query engine | `hcgraph.graph.engine` | Owns everything a request needs; one per process. Starts the ops loop and the cache warm-up. |
 | Query graph | `hcgraph.graph.query_graph` | 14 nodes, three bounded cycles (section 3). |
 | Ops graph | `hcgraph.graph.ops_graph` | SRE health check, incidents, RCA (section 4). |
 | Ingestion graph | `hcgraph.pipelines.ingest_graph`, driven by `hcgraph.pipelines.ingest` | 11 nodes, one validation cycle (section 2). Run from the CLI, never from the API. |
-| Agents | `hcgraph.agents` | `guard` (Red Team guard), `sre` (degrade ladder), `rca`, `observability`. |
+| Agents | `hcgraph.agents` | `guard` (Red Team guard), `sre` (degrade ladder), `rca`, `observability`, `lifecycle` (incident lifecycle), `remediation` (proposals that need approval), `memory` (resolved incidents for the RCA). |
 | MCP servers | `hcgraph.mcp_servers` | `mcp-clinical-terminology`, `mcp-azure-cosmos-graph`, `mcp-telemetry-store` (section 6). |
 | Retrieval | `hcgraph.retrieval` | Seeds, traversal through MCP, dense + PageRank + BM25 ranking, RRF, pruning, context budget, injection screen. |
 | Typed tools | `hcgraph.tools` | `phi_redaction_scrubber`, `multi_hop_subgraph_retriever`, `citation_verifier`. |
 | Models | `hcgraph.llm` | Factory with explicit endpoint and key, capability table (no custom temperature on Claude), router, spend ledger, mock model, bge embeddings, token counting. |
-| Storage | `hcgraph.storage` | Protocols with local-file and Azure implementations, the snapshot format, telemetry store, fault injector. |
-| Security | `hcgraph.security`, `hcgraph.audit`, `hcgraph.logsetup` | Keys and roles, PHI scrubber, injection detector, hash-chained audit log, log redaction. See [SECURITY.md](SECURITY.md). |
+| Storage | `hcgraph.storage` | Protocols with local-file and Azure implementations, the snapshot format, loading any registered graph version (`storage.lifecycle`), curator overrides, telemetry store, fault injector. |
+| Versioning | `hcgraph.versioning` | The version tuple and cache namespace, the per-tenant graph version registry and the graph diff (ADR [0009](adr/0009-graph-version-registry.md)). |
+| Improvement and curation | `hcgraph.improvement`, `hcgraph.curation` | Evaluation, the no-spend gate, shadow runs, the sweep, regression cases from feedback, replay (ADR [0010](adr/0010-answer-fingerprint-and-replay.md)), gap and drift reports; the curation queue. |
+| Reliability | `hcgraph.reliability` | A circuit breaker, bounded pool and timeout per dependency, priority load shedding, single-flight, rate limiters, SLOs with burn-rate alerts, the alert webhook, OpenTelemetry spans (section 5, ADR [0011](adr/0011-breakers-burn-rates-and-approved-remediation.md)). |
+| Operations | `hcgraph.operations` | Backup, restore and the restore drill; retention per data class; tenant create, export and purge. Run from the CLI; the server also applies retention daily. |
+| Security | `hcgraph.security`, `hcgraph.audit`, `hcgraph.logsetup` | Keys and roles, request limits, per-tenant metering and the tenant registry, PHI scrubber, injection detector, hash-chained audit log, log redaction. See [SECURITY.md](SECURITY.md). |
 | Contracts | `hcgraph.schemas` | Pure Pydantic data, `SCHEMA_VERSION = 1`. |
 
 ## 2. Ingestion graph
@@ -156,15 +166,17 @@ flowchart TD
 | `phi_scrub_in` | Scrubs PHI from the question, records the types found and a hash, and drops the raw text: no later node can read it. |
 | `understand_query` | Resolves a follow-up ("that drug") against the thread's memory, and picks local or global retrieval (global for overview questions when the `global_mode` flag is on). |
 | `entity_resolve` | Gazetteer mentions, fuzzy suggestions, and `normalize_entity` through MCP when nothing resolves. Ambiguity with no resolved entity returns a clarification question. |
-| `cache_lookup` | L1 exact key, then L2 semantic: the candidate must match tenant, cache namespace, entity set, hop budget and mode before the cosine (`cache_cosine_threshold`, 0.94) is even compared. Abstains when the tenant has no graph. |
+| `cache_lookup` | L1 exact key, then L2 semantic: the candidate must match tenant, cache namespace, entity set, hop budget and mode before the cosine (`cache_cosine_threshold`, 0.94) is even compared. An L1 entry older than `answer_cache_fresh_s` (5 h) is served and refreshed in the background, only while the ladder is normal. A no-evidence abstention of the last `negative_cache_ttl_s` (120 s) is answered from the negative cache. Identical concurrent misses wait for one leader (single-flight, bounded by the request's deadline, else `llm_timeout_s`) and then read what it stored. Abstains when the tenant has no graph. |
 | `hybrid_retrieve` | Seeds, `traverse_subgraph` through MCP to the current hop radius, ranking by dense similarity, personalized PageRank and BM25 (`lexical_rank` flag), RRF (`rrf_k` 60), pruning to `prune_top_k_edges` (15) per seed while keeping every edge on a path between seeds, then the context within `context_token_budget` (2,200 tokens). Passages that carry instructions to a model are screened out (`flagged_chunk_ids`). |
 | `sufficiency_check` | Sufficient when every resolved entity is touched, the seeds are linked, and the question has no unnamed reference such as "that drug" (`BRIDGE_REFERENCE`). Otherwise expands the radius while it is below the effective `max_hops`. |
-| `reason` | With the ladder open, an extractive answer (quoted triples with citations, no model). Otherwise the admission check (token bucket and hourly spend cap), then Claude with the CO-STAR prompt (`prompts/costar.v2.md`) and the bound tools. A 429 on the primary model is retried once on the fallback model. In the elevated state a late answer is served extractive and the model's answer, if it verifies, fills the cache in the background (`finish_late`). |
+| `reason` | With the ladder open, an extractive answer (quoted triples with citations, no model). The answer is also extractive when the tenant's daily LLM budget is used up, when the LLM breaker is open, or when the LLM pool (`llm_max_concurrency`, 32) has no free slot within 50 ms. Otherwise the admission check (token bucket and hourly spend cap), then Claude with the CO-STAR prompt (`prompts/costar.v2.md`) and the bound tools. A 429 on the primary model is retried once on the fallback model. Only in the elevated state is there a deadline (`elevated_deadline_ms`): a late answer is served extractive and the model's answer, if it verifies, fills the cache in the background (`finish_late`). A client that disconnects cancels the model call. |
 | `tools` | Runs the model's tool calls with the hop budget enforced: the three typed tools and five MCP tools (`lookup_rxnorm`, `lookup_icd10`, `lookup_cpt`, `find_paths`, `get_entity`). Facts a tool adds become citable evidence. |
 | `citation_verify` | Splits the draft into claims, checks every claim against the cited edge's evidence, removes unsupported sentences and scores faithfulness and coverage. Below `faithfulness_target` (0.95): one retry with the verifier's feedback; after that, the extractive answer. |
 | `phi_scrub_out` | Blocks an answer that leaks the system prompt and redacts PHI and canary tokens. |
 | `cache_store` | Stores only verified LLM answers (`CACHEABLE_MODES`: `llm_primary`, `llm_fallback`, with at least one claim, faithfulness at target, not degraded, no output redaction). |
-| `observability` | Builds the response (answer, citations, answer mode, trace ID, provenance) and hands the trace to the Observability agent. |
+| `observability` | Builds the response (answer, citations, answer mode, trace ID, provenance) and hands the trace to the Observability agent, with the fingerprint a replay rebuilds (ADR [0010](adr/0010-answer-fingerprint-and-replay.md)). |
+
+With `HCGRAPH_OTEL_EXPORTER=console` or `otlp` (off by default), each request, each node, each model call and each MCP tool call is also an OpenTelemetry span with GenAI attributes (`hcgraph.reliability.tracing`); spans carry IDs, models, counts and timings, never prompt or answer text.
 
 The three cycles, and their bounds:
 
@@ -181,7 +193,7 @@ A background task runs the ops graph every `sre_tick_s` (5 s) over a `sre_window
 ```mermaid
 flowchart LR
   S((tick)) --> H[sre_health_check<br/>sample, alerts, ladder move]
-  H --> U[update_incidents<br/>mitigate after 3 quiet ticks,<br/>resolve after 6 and ladder normal]
+  H --> U[update_incidents<br/>mitigate after 3 quiet ticks,<br/>resolve after 6 with recovery verified]
   U -- "new alert type" --> O[open_incident]
   U -- none --> Z((end))
   O --> CE[collect_evidence<br/>MCP telemetry, system tenant]
@@ -192,8 +204,12 @@ flowchart LR
 ```
 
 - **Alerts** (`hcgraph.agents.sre`): P95 above `p95_target_ms` (2,500 ms), LLM 429s, graph-store throttling, MCP timeouts, error rate, and rolling faithfulness below 0.95. Handled degradations (a 429 answered by the fallback, a draft replaced by an extractive answer, a screened passage, a redacted output) are recorded but do not count as errors.
+- **More alert sources** (ADR [0011](adr/0011-breakers-burn-rates-and-approved-remediation.md)): SLO burn rates (`hcgraph.reliability.slo`; availability, latency and faithfulness over 7 days) with multi-window alerts, where 1h/5m and 6h/30m pages are raised as `warning` (they can move the ladder) and 1d/2h and 3d/6h tickets as `info` (they only open an incident); and every dependency breaker that is open. Both use the existing alert types.
 - **Incidents**: at most one new incident per tick, the most severe new alert type; an alert type that already has an open incident does not open another.
-- **RCA** (`hcgraph.agents.rca`): `collect_evidence` makes three fixed MCP calls (`query_metrics`, `get_traces`, `list_incidents`) under the `system` tenant and adds the rollups of this window and the previous one, the operator events of the last 30 minutes (chaos injections, configuration changes) and the recent ladder transitions. `correlate` and `hypothesize` are deterministic. `write_report` gives Claude Opus 5.5 the RCA prompt (`prompts/rca.v1.md`), the findings and the four telemetry tools for up to four rounds; in mock mode, over budget, or if the model fails, a template report is written from the same evidence, so every incident has a report.
+- **Incident lifecycle** (`hcgraph.agents.lifecycle`): open, mitigated (alert quiet for 3 checks; back to open if it returns), resolved (only with recovery verified: the alert's own signal clean over the window, no breaker of its dependency open, the ladder normal), reviewed (an operator's note). Transitions are written to `var/ops/incident_lifecycle.jsonl`; operators use `POST /api/v1/incidents/{id}/transition`, which runs the same checks.
+- **Remediation** (`hcgraph.agents.remediation`): a new incident gets the risky remediations of its alert type as dry-run proposals (flush the caches, reload or roll back the graph, pin the ladder to the fallback model or to extractive answers for a bounded time). Nothing runs until an operator approves it (`POST /api/v1/remediations/{id}/approve`); an operator's own proposal needs a second operator. Proposals and decisions are audited.
+- **Notification**: with `HCGRAPH_ALERT_WEBHOOK_URL` set, incidents, ladder transitions, SLO burns, flagged keys, exhausted budgets and executed remediation are posted to a webhook (HMAC-signed with `HCGRAPH_ALERT_WEBHOOK_SECRET`), IDs and numbers only.
+- **RCA** (`hcgraph.agents.rca`): `collect_evidence` makes three fixed MCP calls (`query_metrics`, `get_traces`, `list_incidents`) under the `system` tenant and adds the rollups of this window and the previous one, the operator events of the last 30 minutes (chaos injections, configuration changes) and the recent ladder transitions. `correlate` and `hypothesize` are deterministic; `correlate` also cites the most similar resolved incidents of the same alert type (`var/incidents/memory.jsonl`). `write_report` gives Claude Opus 5.5 the RCA prompt (`prompts/rca.v1.md`), the findings and the four telemetry tools for up to four rounds; in mock mode, over budget, or if the model fails, a template report is written from the same evidence, so every incident has a report.
 - The RCA steps are nodes of the ops graph, not a separately compiled subgraph.
 
 ## 5. The degrade ladder
@@ -211,9 +227,23 @@ stateDiagram-v2
   note right of open: no model call, extractive answer with citations
 ```
 
-Critical means P95 above twice the target, at least 10 LLM 429s, at least 10 MCP timeouts, or an error rate above 25%. A low-faithfulness alert opens an incident and an RCA but does not move the ladder, because fewer hops would not fix it. An operator can set the state by hand (`POST /api/v1/sre/state`, audited as `sre.override`). Independently of the ladder, every live call passes the admission check (`llm_admission_rate_per_s` 2, burst 6, and `llm_budget_usd_per_hour`); a refused call is answered extractively.
+Critical means P95 above twice the target, at least 10 LLM 429s, at least 10 MCP timeouts, or an error rate above 25%. A low-faithfulness alert opens an incident and an RCA but does not move the ladder, because fewer hops would not fix it. An operator can set the state by hand (`POST /api/v1/sre/state`, audited as `sre.override`), and an approved `change_routing` remediation pins it for a bounded time. Independently of the ladder, every live call passes the admission check (`llm_admission_rate_per_s` 2, burst 6, and `llm_budget_usd_per_hour`); a refused call is answered extractively.
 
-The ladder, its incidents and its telemetry are per process. With several replicas each one degrades on its own traffic ([DEPLOY_AZURE.md](DEPLOY_AZURE.md#6-what-is-shared-and-what-is-per-replica)).
+The ladder, its incidents and its telemetry are per process, and so are the breakers, the load shedder, the rate limiters and single-flight. With several replicas each one degrades on its own traffic ([DEPLOY_AZURE.md](DEPLOY_AZURE.md#6-what-is-shared-and-what-is-per-replica)).
+
+### Admission, load shedding and dependencies
+
+Before any work, `/query`, `/query/stream` and `/query/compare` pass query admission (`hcgraph.api.deps.admit_query`, `hcgraph.security.limits`):
+
+- **Repeated attacks**: a key whose requests the guard blocked `attack_flag_threshold` (5) times within `attack_window_s` (10 minutes) is flagged (audited as `key.flagged`) and held to `attack_throttle_per_minute` (6) for `attack_cooldown_s` (15 minutes). An operator can clear the flag.
+- **Rate limits**: per key (`rate_limit_per_key_per_minute`, 120, or the key's own `rate_limit_per_minute`) and per tenant (`rate_limit_per_tenant_per_minute`, 600, or the tenant registry's value).
+- **Daily request quota** per tenant (`tenant_daily_request_quota`, 50,000; resets at 00:00 UTC).
+
+A refusal is 429 with `Retry-After`. `HCGRAPH_LOAD_PROFILE=load_test` skips the rate limits and the quota (not the attack throttle) and is refused when `HCGRAPH_ENV=prod`. A tenant's daily LLM budget (`tenant_budget_usd_per_day`, USD 25, or the tenant registry's value) is checked in `reason`: past it the tenant gets extractive answers until 00:00 UTC. Requests, model calls, tokens and spend per tenant and day are metered (`hcgraph.security.metering`, `var/metering/usage.json`) and shown at `GET /api/v1/tenants/usage`.
+
+**Load shedding** (`hcgraph.reliability.shedding`): each query holds an in-flight ticket out of `max_in_flight` (1,024). Interactive traffic may use all of it; evaluation traffic 80%, 50% or 30% and batch traffic 50%, 20% or 0% (ladder normal, elevated, open). A key carries its class (`hcgraph key create --priority`); a request may lower it with `X-HCGraph-Priority`, never raise it. A shed request gets 503 with `Retry-After`. While the service drains, query requests get 503 with `Retry-After` as well.
+
+**Dependencies** (`hcgraph.reliability.dependency`): the LLM, the cache, the graph store, the embedding model, each MCP server, the telemetry sink and the alert webhook each have a circuit breaker, a bounded pool and, except the embedding model (which runs on its own threads), a timeout. A breaker opens after `breaker_failure_threshold` (5) consecutive failures, or when `breaker_failure_rate` (half) of the last `breaker_window` (20) calls failed with at least 10 calls, and lets one trial call through after `breaker_open_s` (10 s). Each dependency has a fallback that does not use it: the extractive answer for the LLM, the in-process cache, the bundled snapshot for the graph store, the direct service call for an MCP server, a disk spool replayed on recovery for the telemetry sink. `GET /api/v1/dependencies` shows them; `tests/chaos/` takes each one down in mock mode.
 
 ## 6. MCP servers
 
@@ -228,7 +258,7 @@ flowchart LR
   subgraph proc["In the API process"]
     nodes["Query and ops graph nodes<br/>(fixed calls)"]
     model["Claude tool calls<br/>(model-initiated)"]
-    hub["McpHub.call<br/>timeout mcp_timeout_ms 800"]
+    hub["McpHub.call<br/>breaker per server,<br/>timeout mcp_timeout_ms 800, 1 retry"]
     servers["3 FastMCP servers<br/>through langchain MCPAdapter"]
     direct["Direct service call<br/>(fallback)"]
     ctx[("tenant contextvar<br/>set from the API key")]
@@ -237,7 +267,7 @@ flowchart LR
   nodes --> hub
   model --> servers
   hub --> servers
-  hub -- "timeout or error" --> direct
+  hub -- "timeout or error twice,<br/>or breaker open" --> direct
   servers -. reads .-> ctx
   direct -. reads .-> ctx
   http --> servers2["same server code,<br/>tenant from token claims"]
@@ -245,21 +275,32 @@ flowchart LR
 
 The tenant is never a tool argument (ADR [0004](adr/0004-mcp-tenant-from-context.md)). In process it comes from a context variable the engine sets from the caller's API key (`tenant_scope`); over HTTP it comes from the claims of the bearer token, which must be an API key with the `mcp` scope. A call with neither is refused (`NoTenantError`). A model talked into "asking for the other hospital" has no parameter to set.
 
-On the fixed path `McpHub.call` gives up after `mcp_timeout_ms` (800 ms) or on an error and calls the same function directly, so a slow MCP layer costs latency, not answers; the trace records the call's status (`ok`, `timeout`, `throttled`, `error`).
+There is no stdio entry point: the servers run in process and over HTTP only (ADR 0004, amended).
+
+On the fixed path `McpHub.call` tries the MCP tool with `mcp_timeout_ms` (800 ms), retries once with half that, and then calls the same function directly; with that server's breaker open it calls the function directly at once. A slow MCP layer costs latency, not answers; the trace records the call's status (`ok`, `timeout`, `throttled`, `error`, `bypassed`).
 
 ## 7. Caches
 
 | Layer | Key | Holds | TTL |
 |---|---|---|---|
 | L0 query embedding | model + hash of the scrubbed query | the query vector | 24 h |
-| L1 answer, exact | namespace + normalized standalone query + hops, `prune_top_k_edges`, `rrf_k`, mode, `as_of`, retrieval flags | a verified answer | `answer_cache_ttl_s` (6 h) |
-| L2 answer, semantic | filters: tenant, namespace, entity set, hops, mode; then cosine at least 0.94 | a pointer to an L1 entry | same |
+| L1 answer, exact | namespace + normalized standalone query + hops, `prune_top_k_edges`, `rrf_k`, mode, `as_of`, retrieval flags | a verified answer | `answer_cache_ttl_s` (6 h); after `answer_cache_fresh_s` (5 h) served and refreshed in the background |
+| Negative | the L1 key | a no-evidence abstention | `negative_cache_ttl_s` (120 s) |
+| L2 answer, semantic | filters: tenant, namespace, entity set, hops, mode; then cosine at least 0.94 | a pointer to an L1 entry | same as L1 |
 | L3 subgraph | namespace + query + hop radius + pruning settings + mode + flags | the retrieved, pruned context | 15 min |
 | Extraction (ingest) | chunk content + prompt + model + effort + validator feedback | the model's triples | permanent, committed |
 
-The namespace is `hcg:<tenant>:<graph version>:<primary model>:<prompt versions>` (`hcgraph.versioning.cache_namespace`), so a new graph, model or prompt retires old entries, and one tenant's key can never address another tenant's entry. Only scrubbed text reaches a key or a value.
+The namespace is `hcg:<tenant>:<graph version>:<primary model>:<prompt versions>` (`hcgraph.versioning.cache_namespace`), so a new graph, model or prompt retires old entries, and one tenant's key can never address another tenant's entry. The served graph version carries the curator override sequence (`+cur<seq>`), so a curation decision retires old entries too. The engine appends:
 
-Backend (`hcgraph.cache.backend`): with `HCGRAPH_REDIS_URL` set, `ResilientCache` uses Redis first (the semantic layer needs RediSearch: `FT.CREATE`, `FT.SEARCH`) and falls back to the in-process cache for 5 s after a Redis error. Without it, every process keeps its own in-process cache.
+- `:e<epoch>` once a tenant's caches have been flushed (an approved `flush_cache` bumps the epoch; old keys become unreachable and age out on their TTL);
+- `:s<digest>`, a digest of the edges the snapshot withholds on its date (`GraphSnapshot.served_set_id`), so cached answers do not cross a day on which a document came into force or expired;
+- `:asof-<date>` for a dated question.
+
+Only scrubbed text reaches a key or a value.
+
+Single-flight (`hcgraph.reliability.singleflight`): identical concurrent misses of one answer key wait for one leader and then read its cached answer, so a burst of the same question starts one model call. Embeddings of the same text are computed once in the same way. After start, the engine runs `config/warmup_questions.yaml` through retrieval only (no model call) to fill the embedding and subgraph caches; `/readyz` reports its status.
+
+Backend (`hcgraph.cache.backend`): the engine always wraps its cache in `ResilientCache` behind the `cache` dependency's breaker, also in process. With `HCGRAPH_REDIS_URL` set, Redis is the primary (the semantic layer needs RediSearch: `FT.CREATE`, `FT.SEARCH`), with a `cache_timeout_ms` (150 ms) timeout; a failed call is answered by the in-process cache, and once the breaker opens Redis is left alone until a trial call succeeds. Without Redis the primary is itself an in-process cache, so every process keeps its own, and the `redis_down` chaos fault exercises the same fallback path locally.
 
 ## 8. Tenancy
 
@@ -293,11 +334,17 @@ flowchart LR
 | Graph | `LocalGraphStore`: JSON files under `data/processed/graph` | `CosmosGraphStore`: Cosmos DB for NoSQL, container `kg`, partition key `/hospital_tenant_id`, three 768-d cosine DiskANN vector indexes |
 | Blob | `LocalBlobStore`: files under `data/processed/blob` | `AzureBlobStore`: containers `raw-docs` and `graph-snapshots` |
 | Caches | in process | Redis with RediSearch (Azure Managed Redis), in-process fallback |
-| Audit, telemetry, spend ledger, feedback | files under `var/` | the same files on the replica's volume (not shared; see [DEPLOY_AZURE.md](DEPLOY_AZURE.md)) |
+| Audit, telemetry, spend ledger, feedback, version registry, metering, tenant registry | files under `var/` | the same files on the replica's volume (not shared; see [DEPLOY_AZURE.md](DEPLOY_AZURE.md)) |
 
 `hcgraph.storage.factory` picks the backend from `HCGRAPH_STORAGE_BACKEND`; the Azure SDKs are imported only when `azure` is selected. Both backends pass the same contract tests (`tests/integration/test_storage_contract.py`).
 
-**Serving** (ADR [0003](adr/0003-in-memory-hot-path.md)): queries are answered from an immutable in-memory snapshot per tenant, a NetworkX graph plus one faiss HNSW index per embedding level (`hnsw_ef_search` 256). The engine loads each partition from the graph store and, if the store has none, from the bundled `data/snapshot` (`load_partition`). The snapshot loader can also read Blob, but the engine does not pass it a Blob store, so the serving path never reads Blob. A fresh clone or a fresh deployment therefore answers from the bundled snapshot until an ingest fills the store.
+**Serving** (ADR [0003](adr/0003-in-memory-hot-path.md)): queries are answered from an immutable in-memory snapshot per tenant, a NetworkX graph plus one faiss HNSW index per embedding level (`hnsw_ef_search` 256).
+
+- **Which version.** With the `graph_promotion` flag on (it is, in `config/flags.yaml`), the version registry (`var/versions/`, ADR [0009](adr/0009-graph-version-registry.md)) decides: the active version is loaded from its bundle in Blob Storage, else from the graph store when it holds exactly that version, else from the bundled `data/snapshot` (`hcgraph.storage.lifecycle`). The first time a tenant is read, what it is served becomes its first active version. An ingest registers a candidate, which is served only once it is promoted.
+- **Without a registry decision**, the engine loads each partition from the graph store and, if the store has none or is down, from the bundled `data/snapshot` (`load_partition`). A partition served from the bundle while the store is down is re-read once the store's breaker closes.
+- **Overrides and dates.** Curator overrides are applied when the snapshot is built. The current snapshot holds the documents in force on the day it was built and is rebuilt on the first request of a new day (`hcgraph.storage.registry`), so a document that comes into force or expires at midnight is served without a restart.
+
+A fresh clone or a fresh deployment, whose graph store is empty, therefore starts from the bundled snapshot; a version built by a later ingest is served once it is promoted.
 
 ## 10. One three-hop question, end to end
 
@@ -331,29 +378,26 @@ Each sentence of the answer carries a citation in the mandated form, for example
 
 | Decision | Why | Record |
 |---|---|---|
-| Real Azure SDK code behind storage protocols, with a plain-file backend for the run path | Moving to Azure is a change of settings, not of code; tests and a fresh clone need nothing installed. The ADR's emulator setup is history: the owner later removed Docker from the run path, so local work uses the file backend. | [ADR 0001](adr/0001-local-first-with-emulators.md) |
+| Real Azure SDK code behind storage protocols, with a plain-file backend for the run path | Moving to Azure is a change of settings, not of code; tests and a fresh clone need nothing installed. The ADR's emulator setup is history: its 2026-12-06 amendment records that Docker left the run path and local work uses the file backend. | [ADR 0001](adr/0001-local-first-with-emulators.md) |
 | Claude Opus 5.5 primary, Sonnet 5.5 fallback; temperature recorded as requested versus applied | Both models reject a custom temperature; the capability table makes that explicit and every trace records it. | [ADR 0002](adr/0002-claude-models-and-temperature.md) |
 | Serve from an in-memory snapshot; the graph store is the durable copy | Store point reads and vector queries are too slow for a multi-hop hot path. | [ADR 0003](adr/0003-in-memory-hot-path.md) |
-| MCP servers in process; tenant never a tool argument | No network hop per tool call; isolation does not depend on the model's arguments. | [ADR 0004](adr/0004-mcp-tenant-from-context.md) |
+| MCP servers in process and over HTTP; tenant never a tool argument | No network hop per tool call; isolation does not depend on the model's arguments. | [ADR 0004](adr/0004-mcp-tenant-from-context.md) |
 | Version everything that changes an answer | An auditor can reconstruct any answer: app, git SHA, prompts, models, graph, configuration snapshot, guard rules (`GET /api/v1/info`, provenance on each response). | [ADR 0005](adr/0005-version-everything.md) |
-| Deadline with an extractive fallback and cache backfill | A live Opus answer takes seconds; the P95 target needs a deterministic answer path. | [ADR 0006](adr/0006-latency-budget.md) |
+| Deadline with an extractive fallback and cache backfill while the ladder is elevated | A live Opus answer takes seconds; under load the P95 target needs a deterministic answer path. | [ADR 0006](adr/0006-latency-budget.md) |
 | One partition per tenant, `shared` as one more | Shared guidelines once; each hospital's rules invisible to the other. | [ADR 0007](adr/0007-tenant-partitions-and-shared-library.md) |
 | Recorded extraction answers, committed | The graph is reproducible without a key or spend; only changed text is paid for. | [ADR 0008](adr/0008-recorded-extraction-answers.md) |
+| A per-tenant pointer chooses the served graph version; curator decisions are overrides on top | A new graph is served only after the no-spend gate; rollback is one pointer move; stored versions are never edited. | [ADR 0009](adr/0009-graph-version-registry.md) |
+| Every trace stores a fingerprint; replay rebuilds the same context and prompt | A replay can show that it used the same evidence and prompt as the original answer. | [ADR 0010](adr/0010-answer-fingerprint-and-replay.md) |
+| One breaker, pool and timeout per dependency; SLO burn rates feed the SRE agent; risky remediation needs a human | A failing dependency costs its fallback's quality, not the request; nothing destructive runs without an operator's approval. | [ADR 0011](adr/0011-breakers-burn-rates-and-approved-remediation.md) |
 
 ### Where the code differs from an ADR
 
-- **ADR 0006** describes a "budgeted" request mode with a deadline on every API request by default. In the code the deadline applies only while the ladder is **elevated** (`deadline_ms` comes from the SRE state). In the normal state a live answer takes as long as the model takes.
-- **ADR 0006** mentions single-flight (one model call per identical in-flight question). It is **not implemented**; identical concurrent questions each call the model until the first answer reaches the cache.
-- **ADR 0004** mentions running each MCP server standalone over stdio. The servers are built as FastMCP objects, but there is no CLI command that starts one over stdio; they are used in process and over HTTP.
-- **ADR 0001**'s Docker-based emulators are no longer part of the run path (see above).
+ADRs 0001, 0004 and 0006 were amended on 2026-12-06 to match the code (no Docker in the run path; no stdio entry point for the MCP servers; the deadline applies only while the ladder is elevated). No known difference remains.
 
 ### Known gaps
 
-- Per-process state: ladder, incidents, telemetry, audit log, spend ledger and thread memory are not shared between processes or replicas, and `hcgraph serve` runs one worker.
+- Per-process state: the ladder, incidents, telemetry, breakers, the load shedder, rate-limit counters, single-flight and thread memory live in the process, and the audit log, spend ledger, tenant meter and version registry are files under `var/`. None of it is shared between replicas, and `hcgraph serve` runs one worker.
 - The audit log is a local file with a single writer; there is no durable or shared audit sink yet.
-- Per-key rate limits (`rate_limit_per_minute` on each key record) are stored but not enforced; only the LLM admission bucket limits model calls.
-- `HCGRAPH_MCP_BEARER_TOKEN` exists in `Settings` but is not used; MCP over HTTP authenticates with API keys.
-- No OpenTelemetry export; traces live in the telemetry store and logs go to stdout.
 
 ## 12. Layering contract
 
@@ -361,14 +405,15 @@ Each sentence of the answer carries a citation in the mandated form, for example
 
 ```text
 hcgraph.cli
+hcgraph.lifecycle_cli
 hcgraph.api
-hcgraph.improvement | hcgraph.curation
+hcgraph.improvement | hcgraph.curation | hcgraph.operations
 hcgraph.graph | hcgraph.pipelines
 hcgraph.agents
 hcgraph.retrieval | hcgraph.tools
 hcgraph.mcp_servers
 hcgraph.cache | hcgraph.storage | hcgraph.llm | hcgraph.audit | hcgraph.security | hcgraph.terminology
-hcgraph.versioning
+hcgraph.versioning | hcgraph.reliability
 hcgraph.config | hcgraph.logsetup | hcgraph.prompts
 hcgraph.schemas
 ```
@@ -377,4 +422,11 @@ A second contract keeps `hcgraph.schemas` pure data: it may not import `api`, `g
 
 ## 13. Deployment topology
 
-Locally: one `hcgraph serve` process on port 8100 (API, MCP over HTTP and the built console), the Vite dev server on 5174 during UI work, files under `data/processed` and `var/`, no Docker. For Azure, the same image runs on Container Apps with Cosmos DB, Blob Storage, Azure Managed Redis and Key Vault; the scripts are written but have not been run. See [DEPLOY_AZURE.md](DEPLOY_AZURE.md).
+Locally: one `hcgraph serve` process on port 8100 (API, MCP over HTTP and the built console), the Vite dev server on 5174 during UI work, files under `data/processed` and `var/`, no Docker.
+
+- `/readyz` answers 503 with `Retry-After` until the engine has started, the embedding model and the warm tenants' snapshots are loaded and the model client is ready, and while the service drains.
+- On shutdown, or on `POST /api/v1/ops/drain`, the server stops admitting queries and waits up to `HCGRAPH_DRAIN_TIMEOUT_S` (20 s) for those in flight; `POST /api/v1/ops/resume` undoes a drain.
+- `/metrics` serves Prometheus text; `ops/` holds a scrape configuration, alert rules that each name a runbook in `docs/runbooks/`, and a Grafana dashboard, all run as native binaries.
+- The server applies the retention policy (`HCGRAPH_RETENTION_*_DAYS`) once a day; `hcgraph backup create`, `verify`, `restore` and `drill` cover `var/`, `data/processed`, the bundled snapshot, the extraction cache and the configuration.
+
+For Azure, the same image runs on Container Apps with Cosmos DB, Blob Storage, Azure Managed Redis and Key Vault; the scripts are written but have not been run. See [DEPLOY_AZURE.md](DEPLOY_AZURE.md).

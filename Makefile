@@ -8,7 +8,7 @@ UV := uv run
 .PHONY: help install warmup corpus verify-codes ingest ingest-mock ingest-replay ingest-estimate test test-azure \
 	lint fmt typecheck arch audit secrets openapi map graph ci spikes spikes-paid clean \
 	redteam redteam-live chaos-rca chaos-rca-live guard-bank golden-set eval eval-ablations eval-live kpi-report token-savings \
-	load-smoke load-k6 load-jmeter load-summary web serve demo
+	load-serve load-smoke load-k6 load-jmeter load-summary load-rca web serve demo
 .PHONY: regression eval-gate shadow sweep sweep-small redteam-mutate redteam-extended graph-versions reports \
 	kpi-history audit-export chaos backup backup-drill retention sbom
 
@@ -87,11 +87,10 @@ ci: lint typecheck arch test regression eval-gate audit secrets ## everything a 
 	$(UV) python tests/load/build_queries.py --check
 	@echo "ci: all gates passed"
 
-spikes: ## re-run the free M0 spikes (spike 4 needs the Azure emulators; history only)
+spikes: ## re-run the free M0 spikes 1 to 3 (spike 4 needed the Azure emulators and Docker: its result is kept as history)
 	$(UV) python spikes/s01_embeddings_hnsw.py
 	$(UV) python spikes/s02_langgraph.py
 	$(UV) python spikes/s03_mcp.py
-	$(UV) python spikes/s04_storage.py
 
 spikes-paid: ## re-run the Claude spike (about USD 0.30 of API spend)
 	$(UV) python spikes/s05_llm.py
@@ -133,47 +132,75 @@ kpi-report: ## write docs/KPI_REPORT.md from the committed eval, red-team and lo
 token-savings: ## tokens an assistant reads for five code questions, with and without the codebase indexes; no model
 	HCGRAPH_ENV_FILE= $(UV) python scripts/measure_codebase_tokens.py
 
-# --- load tests (M6): run against an API you started; see tests/load/README.md ----------
+# --- load tests (M6): mock-mode API replicas on this machine; see tests/load/README.md ---------
+# `make load-serve` starts LOAD_REPLICAS replicas (leave it running in its own terminal), the way
+# Azure Container Apps runs replicas behind its ingress. The targets below spread their users over
+# the replicas, start one collector per replica, and read the test keys load-serve wrote.
 LOAD_HOST ?= 127.0.0.1
-LOAD_PORT ?= 8100
-LOAD_URL = http://$(LOAD_HOST):$(LOAD_PORT)
+LOAD_REPLICAS ?= 4
+LOAD_FIRST_PORT ?= 8101
+LOAD_LATENCY_MS ?= 2500
+LOAD_PORTS = $(shell seq $(LOAD_FIRST_PORT) $$(($(LOAD_FIRST_PORT) + $(LOAD_REPLICAS) - 1)))
+LOAD_URLS = $(foreach port,$(LOAD_PORTS),http://$(LOAD_HOST):$(port))
+empty :=
+space := $(empty) $(empty)
+comma := ,
+LOAD_URL_LIST = $(subst $(space),$(comma),$(strip $(LOAD_URLS)))
 LOAD_OUT := tests/load/results
 LOAD_SCRATCH ?= /tmp/hcgraph-load
 ENDURANCE_SECONDS ?= 1800
-LOAD_NOTE ?= mock model
+LOAD_NOTE ?= mock model, 2.5 s simulated model latency, $(LOAD_REPLICAS) API replicas and the load generator on one 8-core laptop
+# The test keys from load-serve (k6 and the collectors read KEY_* from the environment; JMeter reads the properties file).
+LOAD_KEYS = test -f $(LOAD_SCRATCH)/keys.env || { echo "no test keys: start the replicas with make load-serve"; exit 1; }; \
+	. $(LOAD_SCRATCH)/keys.env;
+JMETER_TARGET = -q $(LOAD_SCRATCH)/keys.properties -Jhost=$(LOAD_HOST) -Jport=$(LOAD_FIRST_PORT) -Jreplicas=$(LOAD_REPLICAS)
+# $(call COLLECT,<collector options>,<timeline prefix>): one collector per replica, writing <prefix>_<port>.jsonl
+COLLECT = pids=; for port in $(LOAD_PORTS); do $(UV) python tests/load/collector.py --quiet $(1) \
+	--base-url http://$(LOAD_HOST):$$port --out $(2)_$$port.jsonl & pids="$$pids $$!"; done;
+# $(call INCIDENTS,<run>,<name>): save the incidents the replicas opened during the run (they are lost on restart)
+INCIDENTS = $(UV) python tests/load/incident_report.py --run $(2) --save $(LOAD_OUT)/incidents_$(1).json \
+	--base-url $(LOAD_URLS) --timeline $(LOAD_OUT)/collector_timeline_$(1)_*.jsonl --note "$(LOAD_NOTE)";
 
-load-smoke: ## k6 and JMeter at about 10 VUs for 30 s each against a running API, with the collector; writes to LOAD_SCRATCH/smoke
+load-serve: ## start LOAD_REPLICAS mock-mode API replicas from port LOAD_FIRST_PORT for the load tests; Ctrl-C stops them
+	ulimit -n 10240; HCGRAPH_MOCK_LLM_LATENCY_MS=$(LOAD_LATENCY_MS) \
+		tests/load/serve_replicas.sh $(LOAD_REPLICAS) $(LOAD_FIRST_PORT) $(LOAD_SCRATCH)
+
+load-smoke: ## k6 and JMeter at about 10 VUs for 30 s each against the replicas, with collectors; writes to LOAD_SCRATCH/smoke
 	mkdir -p $(LOAD_SCRATCH)/smoke
-	$(UV) python tests/load/collector.py --base-url $(LOAD_URL) --interval 2 --quiet \
-		--out $(LOAD_SCRATCH)/smoke/collector_timeline.jsonl & pid=$$!; \
-	k6 run -e BASE_URL=$(LOAD_URL) -e STAGE_TARGETS=2,5,10 -e STAGE_DURATIONS=3s,3s,3s,3s,4s,12s,2s \
+	rm -f $(LOAD_SCRATCH)/smoke/collector_timeline_*.jsonl
+	$(LOAD_KEYS) $(call COLLECT,--interval 2,$(LOAD_SCRATCH)/smoke/collector_timeline) \
+	k6 run -e BASE_URL=$(LOAD_URL_LIST) -e STAGE_TARGETS=2,5,10 -e STAGE_DURATIONS=3s,3s,3s,3s,4s,12s,2s \
 		-e SRE_POLL_S=2 -e RESULTS_DIR=$(LOAD_SCRATCH)/smoke tests/load/k6_stress_test.js; \
-	jmeter -n -f -t tests/load/jmeter_plan.jmx -Jhost=$(LOAD_HOST) -Jport=$(LOAD_PORT) -Jpeak_threads=10 \
+	jmeter -n -f -t tests/load/jmeter_plan.jmx $(JMETER_TARGET) -Jpeak_threads=10 \
 		-Jramp_seconds=5 -Jpeak_hold_seconds=20 -Jendurance_threads=5 -Jendurance_ramp_seconds=2 \
 		-Jendurance_seconds=10 -l $(LOAD_SCRATCH)/smoke/jmeter.jtl -e -o $(LOAD_SCRATCH)/smoke/jmeter_html \
 		-j $(LOAD_SCRATCH)/smoke/jmeter.log; \
-	kill $$pid; wait $$pid
+	kill $$pids; wait $$pids
 	$(UV) python tests/load/summarize.py --k6 $(LOAD_SCRATCH)/smoke/k6_summary.json \
-		--jmeter $(LOAD_SCRATCH)/smoke/jmeter.jtl --timeline $(LOAD_SCRATCH)/smoke/collector_timeline.jsonl \
+		--jmeter $(LOAD_SCRATCH)/smoke/jmeter.jtl --timeline $(LOAD_SCRATCH)/smoke/collector_timeline_*.jsonl \
 		--out $(LOAD_SCRATCH)/smoke/summary.json --note "smoke"
 
-load-k6: ## k6 stress test 50 -> 500 -> 1,000 VUs (16 min) with the collector; writes tests/load/results
-	$(UV) python tests/load/collector.py --base-url $(LOAD_URL) --quiet \
-		--out $(LOAD_OUT)/collector_timeline_k6.jsonl & pid=$$!; \
-	k6 run -e BASE_URL=$(LOAD_URL) tests/load/k6_stress_test.js; status=$$?; kill $$pid; wait $$pid; exit $$status
+load-k6: ## k6 stress test 50 -> 500 -> 1,000 VUs (16 min) over the replicas, with collectors; writes tests/load/results
+	rm -f $(LOAD_OUT)/collector_timeline_k6_*.jsonl
+	ulimit -n 10240; $(LOAD_KEYS) $(call COLLECT,,$(LOAD_OUT)/collector_timeline_k6) \
+	k6 run -e BASE_URL=$(LOAD_URL_LIST) tests/load/k6_stress_test.js; status=$$?; \
+	kill $$pids; wait $$pids; $(call INCIDENTS,k6,k6) exit $$status
 
-load-jmeter: ## JMeter: 1,000-thread peak, then ENDURANCE_SECONDS of endurance, with the collector; writes tests/load/results
+load-jmeter: ## JMeter over freshly started replicas: 1,000-thread peak, then ENDURANCE_SECONDS of endurance, with collectors
 	mkdir -p $(LOAD_SCRATCH)
-	$(UV) python tests/load/collector.py --base-url $(LOAD_URL) --quiet \
-		--out $(LOAD_OUT)/collector_timeline_jmeter.jsonl & pid=$$!; \
-	jmeter -n -f -t tests/load/jmeter_plan.jmx -Jhost=$(LOAD_HOST) -Jport=$(LOAD_PORT) \
-		-Jendurance_seconds=$(ENDURANCE_SECONDS) -l $(LOAD_OUT)/jmeter.jtl -e -o $(LOAD_OUT)/jmeter_html \
-		-j $(LOAD_SCRATCH)/jmeter.log; status=$$?; kill $$pid; wait $$pid; exit $$status
+	rm -f $(LOAD_OUT)/collector_timeline_jmeter_*.jsonl
+	ulimit -n 10240; $(LOAD_KEYS) $(call COLLECT,,$(LOAD_OUT)/collector_timeline_jmeter) \
+	jmeter -n -f -t tests/load/jmeter_plan.jmx $(JMETER_TARGET) -Jendurance_seconds=$(ENDURANCE_SECONDS) \
+		-l $(LOAD_OUT)/jmeter.jtl -e -o $(LOAD_OUT)/jmeter_html -j $(LOAD_SCRATCH)/jmeter.log; status=$$?; \
+	kill $$pids; wait $$pids; $(call INCIDENTS,jmeter,JMeter) exit $$status
 
 load-summary: ## merge k6, JMeter and collector outputs into tests/load/results/summary.json
 	$(UV) python tests/load/summarize.py --k6 $(LOAD_OUT)/k6_summary.json --jmeter $(LOAD_OUT)/jmeter.jtl \
-		--timeline $(LOAD_OUT)/collector_timeline_k6.jsonl $(LOAD_OUT)/collector_timeline_jmeter.jsonl \
+		--timeline $(LOAD_OUT)/collector_timeline_k6_*.jsonl $(LOAD_OUT)/collector_timeline_jmeter_*.jsonl \
 		--out $(LOAD_OUT)/summary.json --note "$(LOAD_NOTE)"
+
+load-rca: ## write docs/RCA_load_test.md from the incidents load-k6 and load-jmeter saved, with their RCA reports
+	$(UV) python tests/load/incident_report.py --from $(LOAD_OUT)/incidents_k6.json $(LOAD_OUT)/incidents_jmeter.json
 
 # --- running the app -------------------------------------------------------------------
 web: ## build the React UI into web/dist (served by the API at /)

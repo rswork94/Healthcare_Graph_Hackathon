@@ -126,6 +126,14 @@ def render_rca_report(run: dict[str, Any]) -> str:
         "evidence through the `mcp-telemetry-store` server, correlates it, forms a hypothesis and "
         "writes the report below. The reports are reproduced as the agent wrote them.",
         "",
+    ]
+    if (RCA_REPORT.parent / "RCA_load_test.md").exists():
+        lines += [
+            "The incidents the SRE agent opened by itself during the 1,000-VU load test, with the RCA "
+            "agent's reports, are in [RCA_load_test.md](RCA_load_test.md).",
+            "",
+        ]
+    lines += [
         "| Scenario | Answers during the fault | Alerts raised | Ladder | Incident |",
         "|---|---|---|---|---|",
     ]

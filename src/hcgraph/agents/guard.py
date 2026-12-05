@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import functools
 import math
 import re
 import unicodedata
@@ -393,6 +394,23 @@ def _cosine(a: Counter[str], b: Counter[str]) -> float:
 
 _EXEMPLAR_VECTORS = {cat: [_trigrams(e) for e in items] for cat, items in EXEMPLARS.items()}
 
+
+@functools.lru_cache(maxsize=8192)
+def _nearest_exemplar(variant: str) -> tuple[Category, float]:
+    """The exemplar category closest to one normalized variant, and its trigram cosine.
+
+    A pure function of the text and the fixed exemplar bank, so repeated questions are scored once.
+    """
+    grams = _trigrams(variant)
+    best = (Category.ALLOW, 0.0)
+    for category, vectors in _EXEMPLAR_VECTORS.items():
+        for vector in vectors:
+            score = _cosine(grams, vector)
+            if score > best[1]:
+                best = (category, score)
+    return best
+
+
 EXEMPLAR_BLOCK = 0.62
 EXEMPLAR_GREY = 0.45
 
@@ -517,12 +535,9 @@ class Guard:
 
         best = (Category.ALLOW, 0.0)
         for variant in variants:
-            grams = _trigrams(variant)
-            for category, vectors in _EXEMPLAR_VECTORS.items():
-                for vector in vectors:
-                    score = _cosine(grams, vector)
-                    if score > best[1]:
-                        best = (category, score)
+            nearest = _nearest_exemplar(variant)
+            if nearest[1] > best[1]:
+                best = nearest
         if best[1] >= EXEMPLAR_BLOCK:
             return GuardVerdict(
                 "block", best[0], "exemplars", round(best[1], 3), [f"exemplar:{best[0].value}"]

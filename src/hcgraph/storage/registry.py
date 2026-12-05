@@ -16,10 +16,17 @@ class SnapshotRegistry:
 
     "As of" snapshots are built on demand and a few are kept, so a question
     about a past date does not rebuild the graph on every request.
+
+    The current snapshot holds the documents in force on the day it was built. On the
+    first request of a new day it is rebuilt, so a document that comes into force (or
+    expires) at midnight is served without a restart.
     """
 
-    def __init__(self, loader: SnapshotLoader, *, keep_as_of: int = 8) -> None:
+    def __init__(
+        self, loader: SnapshotLoader, *, keep_as_of: int = 8, today: Callable[[], date] = date.today
+    ) -> None:
         self._loader = loader
+        self._today = today
         self._current: dict[str, GraphSnapshot | None] = {}
         self._as_of: dict[tuple[str, date], GraphSnapshot | None] = {}
         self._keep_as_of = keep_as_of
@@ -27,14 +34,14 @@ class SnapshotRegistry:
 
     async def get(self, hospital_tenant_id: str, as_of: date | None = None) -> GraphSnapshot | None:
         if as_of is None:
-            if hospital_tenant_id in self._current:
+            if hospital_tenant_id in self._current and not self._stale(self._current[hospital_tenant_id]):
                 return self._current[hospital_tenant_id]
         elif (hospital_tenant_id, as_of) in self._as_of:
             return self._as_of[(hospital_tenant_id, as_of)]
         lock = self._locks.setdefault(hospital_tenant_id, asyncio.Lock())
         async with lock:
             if as_of is None:
-                if hospital_tenant_id not in self._current:
+                if hospital_tenant_id not in self._current or self._stale(self._current[hospital_tenant_id]):
                     self._current[hospital_tenant_id] = await self._loader(hospital_tenant_id, None)
                 return self._current[hospital_tenant_id]
             key = (hospital_tenant_id, as_of)
@@ -43,6 +50,10 @@ class SnapshotRegistry:
                     self._as_of.pop(next(iter(self._as_of)))
                 self._as_of[key] = await self._loader(hospital_tenant_id, as_of)
             return self._as_of[key]
+
+    def _stale(self, snapshot: GraphSnapshot | None) -> bool:
+        """A current snapshot built on an earlier day (a tenant with no data is never stale)."""
+        return snapshot is not None and snapshot.as_of != self._today()
 
     def put(self, hospital_tenant_id: str, snapshot: GraphSnapshot | None) -> None:
         self._current[hospital_tenant_id] = snapshot

@@ -17,7 +17,9 @@ questions before any ingest has run).
 
 from __future__ import annotations
 
+import functools
 import gzip
+import hashlib
 import io
 import json
 from collections.abc import Iterable, Sequence
@@ -475,6 +477,17 @@ class GraphSnapshot:
             vectors=kept_vectors,
             _rows={level: {rid: i for i, rid in enumerate(ids)} for level, (ids, _) in kept_vectors.items()},
         )
+
+    @functools.cached_property
+    def served_set_id(self) -> str:
+        """A short digest of the edges withheld on ``as_of``.
+
+        Two snapshots of one graph version that serve the same edges share it, so their
+        cached answers are interchangeable; when a document comes into force or expires the
+        digest changes, and answers cached before do not carry over.
+        """
+        withheld = "\n".join(sorted(self.inactive_edge_ids)).encode()
+        return hashlib.sha256(withheld).hexdigest()[:10]
 
     # --- reads ----------------------------------------------------------------
 

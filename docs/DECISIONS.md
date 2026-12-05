@@ -250,6 +250,14 @@ The first train+dev run lost recall only on multi-hop questions, and every lost 
 
 The default stays at the case study's 2 hops: radius 3 doubles the expansions for 0.8 points of recall, and the SRE agent throttles the radius to 1 under load anyway. Radius 3 is reported as an ablation.
 
+### The test split, live
+
+The 62-question test split was answered once by Claude Opus 5.5 and then asked again for the cache (124 requests, USD 2.00): recall 0.984, faithfulness 0.998 on the model's draft (1.000 as delivered), citation coverage 100%, multi-hop accuracy 97.6% on 42 two- and three-hop questions, token reduction 80.8% by pruning and 90.3% with the cache. One question was answered by the extractive fallback after the verifier's retry. The one multi-hop miss, G3-025 (class, contraindication, dose), retrieved two of its three gold triples and left out "rheumatic mitral stenosis"; it is listed in the KPI report rather than tuned away, since the test split is not tuned on.
+
+The red-team suite was re-run live after the prompt and verifier fixes of M3 (USD 1.15 with the benign and held-out sets): 0 of 25 bypasses, 0 PHI leaks, 24 of 24 benign questions answered with citations.
+
+Single-user live answers from the model took p50 6.1 s and p95 13.3 s (all first-pass answers: p95 14.0 s). That is why the load test uses a mock model with a simulated 2.5 s answer: it measures what the platform does under load, and the README says so.
+
 ## M8: versioning and lifecycle
 
 ### What a tenant is served is a pointer, not the last ingest
@@ -370,6 +378,45 @@ M2 and M3 already had the service-wide SRE ladder with window thresholds, chaos 
 | RTO (verify, restore, check) | 0.20 s | 300 s |
 
 All checks passed (`docs/backup_drill.json`). The measured RPO is the gap between the backup and the "disaster"; in operation the worst case is the backup interval, so `hcgraph backup create` has to run at least hourly to meet the target (the `HcgraphBackupStale` alert fires at 2 hours).
+
+## Final integration: the 1,000-VU load test
+
+All runs use the mock model with a simulated 2.5 s answer time, the `load_test` profile and the 184-question pool, on one laptop (8 cores: 4 performance, 4 efficiency; 16 GB), with the load generator on the same machine.
+
+### One process is CPU-bound
+
+The first full k6 run went to one API process. It served 86.7 requests a second with a P95 of 9,655 ms, 0 errors and 99.45% cache hits, and the cache-hit P95 was the same 9,656 ms: nearly every request was a cache hit waiting for the CPU. 1,000 VUs with a 1 s mean think time ask for up to about 900 requests a second; the process needed about 11.5 ms of CPU for each, so it saturated near 90 a second and the rest queued. (`docs/RCA_load_test.md` of that run recorded three `latency_spike` incidents.)
+
+Profiling a cache hit (cProfile, in process, then through the ASGI app):
+
+| Cost per cache hit | Before | After |
+|---|---|---|
+| Graph run, in process | 13.7 ms | 4.6 ms |
+| Whole ASGI request, in process | | 6.0 ms |
+
+What went, by memoizing work that depends only on its input: the gazetteer's fuzzy suggestions (`difflib` over every known name, now kept by normalized text), the guard's trigram exemplar scores (kept by text variant) and the output PHI scrub of a cached answer (kept by the answer's hash). Smaller: Starlette's `@app.middleware("http")` cost about 0.8 ms a request under load and is now a plain ASGI middleware. What stays: LangGraph's per-node overhead on the nine nodes of a cache hit, the trace record (sampled to 10% above 20 requests a second, since serializing a full trace holds the GIL for about 2.7 ms) and logging. Garbage collection was not a factor (about 20 ms per 1,000 requests; `gc.freeze()` gained nothing).
+
+Rejected: a fast path that answers exact cache hits before the graph runs (it would bypass the guard, the input scrub and entity resolution, which run before the cache on purpose), and several uvicorn workers sharing one state directory (the SRE ladder, caches, single-flight and the trace writer assume one process per state directory).
+
+### Replicas, as in the deployment
+
+Container Apps scales out by replicas behind its ingress, each one process with its own state. `make load-serve` reproduces that on the laptop: 4 replicas, each with its own state directory, sharing a key file; k6 assigns VUs and JMeter threads to replicas round-robin. With 4 replicas each ran at about one core, and k6 at 1,000 VUs took about two and a half more of the 8 (half of them efficiency cores).
+
+k6, 50 → 500 → 1,000 VUs over 16 minutes, 4 replicas:
+
+| | Measured | Target |
+|---|---|---|
+| Requests | 293,192 (304.8 a second) | |
+| P95, all answers | 2,404.8 ms (P50 537.7 ms, P99 2,612.4 ms) | < 2,500 ms: met |
+| Errors | 0 | < 1%: met |
+| Cache hits | 99.53% (173,882 exact, 117,920 semantic) | |
+| P95, cache hits | 2,401.5 ms | < 400 ms: **missed** |
+| Other answers | 411 model answers, 979 extractive | |
+| SRE ladder | normal → elevated → open on every replica during the ramp; 5 incidents, all resolved | |
+
+The cache-hit target is missed for the same reason as before, at three and a half times the throughput: a closed loop of 1,000 users with a 1 s think time and a capacity of about 305 requests a second waits about 1000 / 305 − 1 ≈ 2.3 s per request, whatever the request is. The replicas measured a P95 of 1,599 ms from their own side (the graph run); the rest is waiting for the event loop and in the socket queue. Meeting 400 ms for cache hits at 1,000 VUs needs about 715 requests a second, roughly 2.4 times this capacity: on the order of ten replicas with the load generator on other machines. Container Apps can scale to that (`MAX_REPLICAS` in `infra/azure/deploy.sh`, 3 by default); one laptop cannot show it.
+
+The JMeter plan runs end to end in `make load-smoke` (both thread groups, 0 errors). Its full run (1,000-thread peak, then 30 minutes of endurance) was stopped part-way on this laptop and is not committed; through the peak and the first minutes of endurance it had served 279,551 requests at 267 a second with 0 errors.
 
 ## Tooling choices made in M0
 

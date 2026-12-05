@@ -1,0 +1,18 @@
+hcgraph load test (k6)
+  Target            http://127.0.0.1:8101, http://127.0.0.1:8102, http://127.0.0.1:8103, http://127.0.0.1:8104 (4 replicas)
+  Started           2026-12-05T19:35:58.345Z
+  Duration          961.8 s, peak 1000 VUs (configured 1000)
+  Requests          293192 (304.8 req/s)
+  Latency           P50 537.7 ms, P90 2270 ms, P95 2404.8 ms, P99 2612.4 ms, max 3517.9 ms
+  Cache hits        291802 (ratio 0.9953), P95 2401.5 ms
+  Errors            0.00% (HTTP 429: 0, 5xx or no answer: 0)
+  Degraded answers  979
+  Answer modes      cache_exact 173882, cache_semantic 117920, llm_primary 411, extractive 979
+  SRE ladder        steps seen: normal -> elevated -> open; breaker opened: yes; lowest hop radius 1 (692 polls of /api/v1/sre)
+  Server view       P95 1598.77 ms, cache-hit P95 1592.16 ms, cache-hit ratio 0.9952, 293219 requests, error rate 0
+  Thresholds
+    PASS  http_req_duration{scenario:queries}: p(95)<2500
+    PASS  query_errors: rate<0.01
+    PASS  http_req_failed{scenario:queries}: rate<0.01
+    FAIL  answer_latency_ms{cache_hit:true}: p(95)<400
+  Result            THRESHOLDS FAILED

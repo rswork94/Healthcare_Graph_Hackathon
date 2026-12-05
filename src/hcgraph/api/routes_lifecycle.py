@@ -146,7 +146,7 @@ async def rollback(body: RollbackRequest, state: State, principal: Promoter) -> 
 
 @router.get("/eval/runs", response_model=list[EvalRunInfo])
 async def eval_runs(state: State, _: TelemetryReader) -> list[EvalRunInfo]:
-    """Stored evaluation, gate and shadow runs, newest first."""
+    """Stored evaluation, gate and shadow runs: live-model runs first, then newest first."""
     return list_runs(_results_dirs(state))
 
 

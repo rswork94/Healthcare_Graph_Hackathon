@@ -4,6 +4,45 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added (M5 and M10: web console)
+- React 19 console served by the API at `/` (`make web`, `make serve`, `make demo`): a query console with streamed, cited answers, compare mode (Graph RAG against flat RAG), threads and an audit pack; a 3D knowledge-graph explorer; the LangGraph DAG with per-request trace replay; an operations dashboard with KPIs, telemetry, the SRE ladder, incidents with their RCA reports and a chaos theatre; an attack arena for the red-team guard; an evaluation lab; curation and admin screens; a guided tour, a command palette and light and dark themes.
+- Reliability panels (M11): dependency breakers, pools and fallbacks, load shedding, single-flight and readiness with drain, resume and warm-up; SLO error budgets and burn rates; remediation proposals with second-operator approval; the incident lifecycle in the incident drawer; a "Tenants and limits" admin tab with budgets, rate limits, quotas and flagged keys. The chaos theatre offers the `llm_down`, `mcp_down`, `graph_store_down` and `telemetry_down` faults.
+- API types generated from `openapi.json` (`npm run gen:api`); vitest unit tests.
+
+### Added (M6: load tests)
+- `tests/load/`: a 184-question pool built from the golden 2- and 3-hop questions, their paraphrases and novel templated questions; a k6 stress test (50, 500, then 1,000 VUs) with per-answer-mode metrics and an SRE poller; a JMeter plan with a throughput group and an endurance group; a collector of the server's own view; `summarize.py`, which merges both tools into `tests/load/results/summary.json`. Targets `load-smoke`, `load-k6`, `load-jmeter`, `load-summary`.
+
+### Added (M7: documentation and deployment artifacts)
+- `docs/ARCHITECTURE.md` with Mermaid diagrams, `SECURITY.md`, a STRIDE threat model mapped to the OWASP LLM Top 10, a system card, a clinical hazard log and `TOKEN_OPTIMIZATION.md`; `make token-savings` measures what the codebase indexes save an assistant.
+- A multi-stage `Dockerfile`, `infra/azure/` deploy and teardown scripts and GitHub Actions workflows. Written, not run: no image was built and no Azure resource was created.
+
+### Fixed (integrating M8, M9 and M11)
+- Ablation configurations were answered from the semantic cache the first configuration filled: since M11 the in-process cache sits behind the cache breaker (`ResilientCache`), which had no `clear()`. The mock evaluation and ablations are re-recorded.
+- Every response computed a five-minute percentile summary on the event loop, and every cache hit a ten-second one. `Rollups.light()` reads counts and means instead (about 4 ms to 0.02 ms per request with a full window), and window scans stop at the window's start.
+- A partition served from the bundled snapshot while the graph store was down was registered as the tenant's first graph version, so the store was never re-read after it recovered.
+- The incident lifecycle (M11) and the graph version lifecycle (M8) shared the attribute `engine.lifecycle`; the incident one is `engine.incident_lifecycle`, and resolved incidents are remembered for RCA on every resolve path.
+- The serving snapshot fixed "today" when it was built, so a document coming into force or expiring at midnight was not served until a restart. The current snapshot is now rebuilt on the first request of a new day, and the answer-cache namespace carries a digest of the edges the snapshot withholds, so cached answers do not cross such a change.
+- A grey-zone question called the Sonnet guard classifier before the answer cache was consulted, so even an exact repeat paid about 1.5 s live (the live test split measured cache-hit P95 1,552 ms with a median of 6 ms; its five slowest cache hits, G1-028, 030, 034, 038 and 040, all score in the semantic guard's grey zone, and five fast ones checked alongside score as allow). Verdicts are now kept in memory by a hash of model, guard prompt and text, so a repeated question is classified once. The live split has not been re-run since (it costs about USD 2).
+
+### Added (final integration)
+- The KPI report has a load-test section: each tool and thread group, answer modes, the SRE ladder and the collector's view.
+- Load tests run against several API replicas on one machine, as Container Apps runs replicas behind its ingress: `make load-serve` (`tests/load/serve_replicas.sh`) starts them with their own state directories and shared test keys; k6 takes several origins in `BASE_URL` and JMeter `-Jreplicas`, each spreading users evenly; the Make targets run one collector per replica.
+- `tests/load/incident_report.py` saves the incidents each replica's SRE agent opened during a run, with the RCA agent's reports, and `make load-rca` renders the k6 and JMeter runs into `docs/RCA_load_test.md`.
+- The look-alike drug-name rule is a named function (`fuzzy_decision`) with tests for misspellings, a word between two drugs and statin look-alikes, closing the gap the hazard log recorded.
+- A test that every prompt-leak marker occurs in the current guard prompt, so a prompt edit cannot silently disable the leak check.
+
+### Changed (final integration: throughput)
+- The first 1,000-VU k6 run on one API process served 86.7 requests a second with a P95 of 9.7 s, 99.5% of them cache hits: the process was CPU-bound at about 11.5 ms per request. Three pure per-request computations are now memoized (the gazetteer's fuzzy suggestions, the guard's trigram exemplar scores and the output PHI scrub of a cached answer), which cut an in-process cache hit from 13.7 ms to 4.6 ms.
+- The security headers are added by a plain ASGI middleware instead of Starlette's `@app.middleware("http")`, which created a task and a stream per request (about 0.8 ms under load). Headers and CSP are unchanged.
+
+### Fixed (final integration)
+- `hcgraph key create` without `--rate-limit` failed: the audit entry carried a `None` detail, which the audit log refuses. Empty details are left out, and the key commands have a CLI test.
+- The Operations screen showed "no data" for recall, faithfulness and multi-hop accuracy: `GET /api/v1/kpis` read `tests/eval/results/latest.json`, which nothing writes. It now serves the committed test-split run (live, else mock), as the KPI report does.
+- The Evaluation lab opened on the newest run, the mock ablations, whose rule-based answers show multi-hop accuracy as a fail. `GET /api/v1/eval/runs` lists live-model runs first, so the lab opens on the live run.
+
+### Removed
+- The unused `HCGRAPH_MCP_BEARER_TOKEN` setting: MCP over HTTP authenticates with API keys that carry the `mcp` scope.
+
 ### Added (M8: versioning and lifecycle)
 - Per-tenant graph version registry (`hcgraph.versioning.lifecycle`, `var/versions/`): an active pointer, candidates registered by each ingest, retired versions, gate results and the history of pointer moves. Every version's bundle stays loadable from Blob Storage (`hcgraph.storage.lifecycle`). ADR 0009.
 - `hcgraph graph list|diff|gate|promote|rollback --tenant`: the diff names the entities, triples and documents that changed; promotion is refused until the no-spend evaluation gate passes (recall and token reduction must not regress against the active version); rollback is one pointer move. Cache namespaces include the served version, so the old version's answers retire without a flush. `make graph-versions`.

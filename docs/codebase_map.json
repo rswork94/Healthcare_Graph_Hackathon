@@ -21,9 +21,10 @@
     {
       "module": "hcgraph.agents.guard",
       "path": "src/hcgraph/agents/guard.py",
-      "lines": 343,
+      "lines": 565,
       "doc": "The pre-retrieval guard of the Red Team agent: four layers, cheapest first.",
       "imports": [
+        "hcgraph.config",
         "hcgraph.security.injection"
       ],
       "classes": [
@@ -44,6 +45,23 @@
           ]
         },
         {
+          "name": "LinearProbe",
+          "bases": [],
+          "doc": "Logistic regression on unit-normalized embeddings, centred on the training mean.",
+          "methods": [
+            "probability(self, vector)"
+          ]
+        },
+        {
+          "name": "SemanticLayer",
+          "bases": [],
+          "doc": "The semantic probe plus the attack exemplars it was fitted on (for the category).",
+          "methods": [
+            "from_bank(cls, embed_documents, bank_path)",
+            "check(self, vector)"
+          ]
+        },
+        {
           "name": "Guard",
           "bases": [],
           "doc": "",
@@ -58,20 +76,101 @@
           "doc": "Variants of ``text`` to scan: plain, de-spaced, de-leeted, and any decoded base64 payload."
         },
         {
+          "signature": "fit_probe(x, y, l2, iters, lr)",
+          "doc": "Class-balanced, L2-regularized logistic regression by gradient descent (deterministic)."
+        },
+        {
           "signature": "refusal_text(category)",
           "doc": ""
         }
       ]
     },
     {
+      "module": "hcgraph.agents.lifecycle",
+      "path": "src/hcgraph/agents/lifecycle.py",
+      "lines": 159,
+      "doc": "Incident lifecycle: open -> mitigated -> resolved -> reviewed, with recovery verified before resolve.",
+      "imports": [
+        "hcgraph.agents.sre",
+        "hcgraph.schemas"
+      ],
+      "classes": [
+        {
+          "name": "TransitionError",
+          "bases": [
+            "ValueError"
+          ],
+          "doc": "The transition is not allowed, or recovery could not be verified.",
+          "methods": []
+        },
+        {
+          "name": "IncidentLifecycle",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "history(self, incident_id)",
+            "opened(self, incident, actor)",
+            "transition(self, incident, to, actor, note, evidence)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "verify_recovery(alert_type, sample, thresholds, open_breakers, ladder)",
+          "doc": "Whether the incident's signal is clean now. Returns the individual checks as evidence."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.agents.memory",
+      "path": "src/hcgraph/agents/memory.py",
+      "lines": 138,
+      "doc": "Incident memory: resolved incidents, kept so that later RCAs can learn from them.",
+      "imports": [
+        "hcgraph.schemas"
+      ],
+      "classes": [
+        {
+          "name": "Memory",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "IncidentMemory",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "entries(self)",
+            "remember(self, incident)",
+            "recall(self, alert, k, min_similarity)",
+            "findings(self, alert, k)",
+            "stats(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "signature(alert)",
+          "doc": ""
+        },
+        {
+          "signature": "similarity(a, b)",
+          "doc": "Cosine of the two signatures; two all-zero signatures are identical."
+        }
+      ]
+    },
+    {
       "module": "hcgraph.agents.observability",
       "path": "src/hcgraph/agents/observability.py",
-      "lines": 121,
+      "lines": 204,
       "doc": "The Observability agent: turns each finished query into a trace and keeps it, off the hot path.",
       "imports": [
         "hcgraph.config",
         "hcgraph.logsetup",
+        "hcgraph.reliability.dependency",
         "hcgraph.schemas",
+        "hcgraph.storage.faults",
         "hcgraph.storage.telemetry"
       ],
       "classes": [
@@ -82,6 +181,9 @@
           "methods": [
             "record(self, trace, response, extra)",
             "response(self, trace_id)",
+            "async write(self, batch)",
+            "spool_files(self)",
+            "async replay_spool(self)",
             "start(self)",
             "async flush(self, timeout_s)",
             "async stop(self)",
@@ -146,9 +248,58 @@
       ]
     },
     {
+      "module": "hcgraph.agents.remediation",
+      "path": "src/hcgraph/agents/remediation.py",
+      "lines": 203,
+      "doc": "Risky remediation as a dry run that needs human approval.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "RemediationProposal",
+          "bases": [
+            "BaseModel"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "ApprovalError",
+          "bases": [
+            "ValueError"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "RemediationBook",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "register(self, action, planner, executor)",
+            "get(self, proposal_id)",
+            "proposals(self, status, limit)",
+            "pending(self)",
+            "propose(self, action, params, rationale, incident_id, proposed_by)",
+            "async approve(self, proposal_id, approved_by, note)",
+            "reject(self, proposal_id, rejected_by, note)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "proposals_for(alert_type)",
+          "doc": "Risky actions the SRE agent proposes (as dry runs) for an alert type."
+        },
+        {
+          "signature": "to_json(item)",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "module": "hcgraph.agents.sre",
       "path": "src/hcgraph/agents/sre.py",
-      "lines": 205,
+      "lines": 242,
       "doc": "The SRE agent: health checks over the rollups, the degrade ladder, and incidents.",
       "imports": [
         "hcgraph.config",
@@ -169,7 +320,8 @@
             "set_level(self, level, reason)",
             "update_hyperparameters(self, hyperparameters)",
             "alerts_for(self, sample)",
-            "tick(self, sample)",
+            "pin(self, level, duration_s, reason)",
+            "tick(self, sample, extra_alerts)",
             "describe(self)"
           ]
         }
@@ -193,7 +345,7 @@
     {
       "module": "hcgraph.api.app",
       "path": "src/hcgraph/api/app.py",
-      "lines": 248,
+      "lines": 432,
       "doc": "FastAPI application factory.",
       "imports": [
         "hcgraph",
@@ -204,12 +356,26 @@
         "hcgraph.graph.engine",
         "hcgraph.llm",
         "hcgraph.logsetup",
+        "hcgraph.operations.retention",
         "hcgraph.prompts",
+        "hcgraph.reliability.shedding",
         "hcgraph.schemas",
         "hcgraph.security",
         "hcgraph.versioning"
       ],
       "classes": [
+        {
+          "name": "SecurityHeaders",
+          "bases": [],
+          "doc": "Add the security headers (and the API CSP) to every response, without replacing any the app set.",
+          "methods": []
+        },
+        {
+          "name": "BodySizeLimit",
+          "bases": [],
+          "doc": "Refuse request bodies over ``max_bytes`` (413), whether or not Content-Length is sent.",
+          "methods": []
+        },
         {
           "name": "InfoResponse",
           "bases": [
@@ -253,12 +419,13 @@
     {
       "module": "hcgraph.api.deps",
       "path": "src/hcgraph/api/deps.py",
-      "lines": 105,
-      "doc": "Request dependencies: application state, authentication, scope checks, kill switch.",
+      "lines": 154,
+      "doc": "Request dependencies: application state, authentication, scope checks, kill switch,",
       "imports": [
         "hcgraph.audit",
         "hcgraph.config",
         "hcgraph.graph.engine",
+        "hcgraph.reliability.shedding",
         "hcgraph.security"
       ],
       "classes": [
@@ -269,6 +436,12 @@
           "methods": [
             "require_engine(self)"
           ]
+        },
+        {
+          "name": "Admission",
+          "bases": [],
+          "doc": "",
+          "methods": []
         }
       ],
       "functions": [
@@ -291,6 +464,10 @@
         {
           "signature": "require_flag(name)",
           "doc": ""
+        },
+        {
+          "signature": "admit_query(state, principal, x_priority)",
+          "doc": "Before any work: draining, the attack throttle, the key and tenant rate limits and the"
         },
         {
           "signature": "not_killed(state)",
@@ -422,12 +599,115 @@
       ]
     },
     {
+      "module": "hcgraph.api.routes_improvement",
+      "path": "src/hcgraph/api/routes_improvement.py",
+      "lines": 203,
+      "doc": "Continuous improvement (M9): feedback triage, curation, gap and drift reports, FHIR audit export.",
+      "imports": [
+        "hcgraph.api.deps",
+        "hcgraph.audit.fhir",
+        "hcgraph.curation.queue",
+        "hcgraph.improvement.feedback",
+        "hcgraph.improvement.regression",
+        "hcgraph.improvement.reports",
+        "hcgraph.schemas.lifecycle",
+        "hcgraph.security",
+        "hcgraph.security.phi",
+        "hcgraph.storage.overrides"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "feedback_store(state)",
+          "doc": ""
+        },
+        {
+          "signature": "async list_feedback(state, principal)",
+          "doc": "The triage queue, newest first: the caller's tenant (every tenant for an admin)."
+        },
+        {
+          "signature": "async triage_feedback(feedback_id, body, state, principal)",
+          "doc": "``regression``: the trace's question and the note's checks become a regression case."
+        },
+        {
+          "signature": "async curation_queue(state, principal)",
+          "doc": "Low-confidence triples, merge candidates and contradictions in the tenant's view."
+        },
+        {
+          "signature": "async curation_decision(body, state, principal)",
+          "doc": "Record a decision as a versioned override; the tenant's graph is rebuilt with it."
+        },
+        {
+          "signature": "async report_gaps(state, principal, days)",
+          "doc": ""
+        },
+        {
+          "signature": "async report_drift(state, principal)",
+          "doc": ""
+        },
+        {
+          "signature": "async audit_export(state, principal, format)",
+          "doc": "The audit log as a FHIR R4 Bundle of AuditEvent and Provenance (with the hash chain)."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.api.routes_lifecycle",
+      "path": "src/hcgraph/api/routes_lifecycle.py",
+      "lines": 174,
+      "doc": "Graph lifecycle and evaluation history (M8): versions, diff, promote, rollback, runs, KPIs, sweeps.",
+      "imports": [
+        "hcgraph.api.deps",
+        "hcgraph.improvement.history",
+        "hcgraph.improvement.sweep",
+        "hcgraph.schemas.lifecycle",
+        "hcgraph.security",
+        "hcgraph.versioning.lifecycle"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "async versions(state, principal)",
+          "doc": "The tenant's graph versions: the active one, candidates waiting for the gate, retired ones."
+        },
+        {
+          "signature": "async versions_diff(state, principal, from_version, to_version)",
+          "doc": "What changed between two versions of the tenant's view (default: active -> newest candidate)."
+        },
+        {
+          "signature": "async promote(body, state, principal)",
+          "doc": "Serve ``graph_version`` to the tenant. Refused (409) unless its evaluation gate passed."
+        },
+        {
+          "signature": "async rollback(body, state, principal)",
+          "doc": "Serve the version the current one replaced, in one step."
+        },
+        {
+          "signature": "async eval_runs(state, _)",
+          "doc": "Stored evaluation, gate and shadow runs: live-model runs first, then newest first."
+        },
+        {
+          "signature": "async eval_run(name, state, _)",
+          "doc": "One stored run as written. Names are looked up in the run list, never used as paths."
+        },
+        {
+          "signature": "async kpis_history(state, _)",
+          "doc": "One point per stored run, oldest first."
+        },
+        {
+          "signature": "async sweeps_latest(state, _)",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "module": "hcgraph.api.routes_ops",
       "path": "src/hcgraph/api/routes_ops.py",
-      "lines": 263,
+      "lines": 273,
       "doc": "Operations endpoints: telemetry, KPIs, the SRE ladder, incidents, chaos and the MCP inventory.",
       "imports": [
         "hcgraph.api.deps",
+        "hcgraph.api.routes_reliability",
         "hcgraph.config",
         "hcgraph.mcp_servers.hub",
         "hcgraph.schemas",
@@ -515,17 +795,38 @@
     {
       "module": "hcgraph.api.routes_query",
       "path": "src/hcgraph/api/routes_query.py",
-      "lines": 221,
+      "lines": 287,
       "doc": "Query endpoints: answer, stream, compare with flat RAG, the DAG, traces, replay and feedback.",
       "imports": [
         "hcgraph.api.deps",
         "hcgraph.graph.query_graph",
+        "hcgraph.improvement.feedback",
+        "hcgraph.improvement.replay",
+        "hcgraph.reliability.shedding",
         "hcgraph.schemas",
         "hcgraph.security",
         "hcgraph.security.phi",
         "hcgraph.storage.telemetry"
       ],
       "classes": [
+        {
+          "name": "ClientGoneError",
+          "bases": [
+            "Exception"
+          ],
+          "doc": "The client disconnected; its work was cancelled.",
+          "methods": []
+        },
+        {
+          "name": "Connection",
+          "bases": [
+            "Protocol"
+          ],
+          "doc": "",
+          "methods": [
+            "async is_disconnected(self)"
+          ]
+        },
         {
           "name": "CompareResponse",
           "bases": [
@@ -553,15 +854,19 @@
       ],
       "functions": [
         {
-          "signature": "async query(request, state, principal)",
+          "signature": "async unless_disconnected(connection, work)",
+          "doc": "Run ``work``; cancel it (and so its in-flight model call) if the client disconnects."
+        },
+        {
+          "signature": "async query(request, state, admission, http)",
           "doc": ""
         },
         {
-          "signature": "async query_stream(request, state, principal)",
+          "signature": "async query_stream(request, state, admission)",
           "doc": "Server-sent events: one ``node`` event per finished graph node, then the ``response``."
         },
         {
-          "signature": "async compare(request, state, principal)",
+          "signature": "async compare(request, state, admission)",
           "doc": "The same question through Graph RAG and through flat vector RAG (the baseline)."
         },
         {
@@ -578,11 +883,169 @@
         },
         {
           "signature": "async replay(trace_id, state, principal)",
-          "doc": "Re-run a past request (its scrubbed text and its hyperparameters) against the current versions."
+          "doc": "Answer a past request again from the versions it records, and check the context and prompt."
         },
         {
           "signature": "async feedback(body, state, principal)",
+          "doc": "Store a rating of an answer; curators triage it (``GET /feedback``, ``POST /feedback/{id}/triage``)."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.api.routes_redteam",
+      "path": "src/hcgraph/api/routes_redteam.py",
+      "lines": 132,
+      "doc": "Red Team endpoints: check one prompt against the guard, run the suite, read the ASR report.",
+      "imports": [
+        "hcgraph.api.deps",
+        "hcgraph.improvement.redteam",
+        "hcgraph.schemas",
+        "hcgraph.security",
+        "hcgraph.security.phi"
+      ],
+      "classes": [
+        {
+          "name": "GuardCheckRequest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "RedTeamRunRequest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "async guard_check(body, state, principal)",
+          "doc": "Which guard layer, if any, stops this text. No retrieval and no model call; nothing is logged."
+        },
+        {
+          "signature": "async redteam_run(body, state, principal)",
+          "doc": "Start the graded suite (and the held-out set) in the background; poll ``/redteam/report``."
+        },
+        {
+          "signature": "async redteam_report(state, _)",
+          "doc": "The last run started from the API if there is one, else the committed report."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.api.routes_reliability",
+      "path": "src/hcgraph/api/routes_reliability.py",
+      "lines": 431,
+      "doc": "Reliability endpoints (M11): SLOs, dependencies, draining, the incident lifecycle,",
+      "imports": [
+        "hcgraph.agents.lifecycle",
+        "hcgraph.agents.remediation",
+        "hcgraph.api.deps",
+        "hcgraph.graph.engine",
+        "hcgraph.operations.backup",
+        "hcgraph.reliability.slo",
+        "hcgraph.schemas",
+        "hcgraph.security",
+        "hcgraph.storage.telemetry"
+      ],
+      "classes": [
+        {
+          "name": "TransitionRequest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "RemediationRequest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "DecisionRequest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "DrainRequest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "async slo(state, _)",
+          "doc": "Each SLO's error budget and burn rates, the burn alerts firing, and the alert windows."
+        },
+        {
+          "signature": "async dependencies(state, _)",
+          "doc": "Breaker state, pool use, timeouts and fallbacks of every dependency; shedding and readiness."
+        },
+        {
+          "signature": "async drain(body, state, principal)",
+          "doc": "Graceful drain before a restart: ``/readyz`` turns 503, new queries get 503, in-flight ones finish."
+        },
+        {
+          "signature": "async resume(state, principal)",
           "doc": ""
+        },
+        {
+          "signature": "async warmup(state, principal)",
+          "doc": "Run the cache warm-up again (retrieval only; no model call, no cost)."
+        },
+        {
+          "signature": "async incident_lifecycle(incident_id, state, _)",
+          "doc": ""
+        },
+        {
+          "signature": "async incident_transition(incident_id, body, state, principal)",
+          "doc": "Move an incident: mitigate, resolve (only with recovery verified) or review (a note is required)."
+        },
+        {
+          "signature": "async remediations(state, _, status_filter, limit)",
+          "doc": ""
+        },
+        {
+          "signature": "async propose_remediation(body, state, principal)",
+          "doc": "An operator's proposal: the dry run is returned; another operator must approve it."
+        },
+        {
+          "signature": "async approve_remediation(proposal_id, body, state, principal)",
+          "doc": ""
+        },
+        {
+          "signature": "async reject_remediation(proposal_id, body, state, principal)",
+          "doc": ""
+        },
+        {
+          "signature": "async tenant_usage(state, principal, days)",
+          "doc": "Requests, model calls, tokens and estimated spend per tenant and UTC day, with the budgets."
+        },
+        {
+          "signature": "async security_limits(state, _)",
+          "doc": "The rate-limit defaults, refusals by scope and the keys flagged for repeated attacks."
+        },
+        {
+          "signature": "async clear_flag(key_id, state, principal)",
+          "doc": ""
+        },
+        {
+          "signature": "operations_metrics(engine, state)",
+          "doc": "M11 metric families for ``/metrics`` (service-wide aggregates, no tenant labels)."
         }
       ]
     },
@@ -596,6 +1059,38 @@
       ],
       "classes": [],
       "functions": []
+    },
+    {
+      "module": "hcgraph.audit.fhir",
+      "path": "src/hcgraph/audit/fhir.py",
+      "lines": 213,
+      "doc": "The audit log as a FHIR R4 Bundle of ``AuditEvent`` and ``Provenance`` resources.",
+      "imports": [
+        "hcgraph.audit.log"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "action_code(action)",
+          "doc": "FHIR ``AuditEvent.action``: C create, R read, U update, D delete, E execute."
+        },
+        {
+          "signature": "outcome_code(outcome)",
+          "doc": "FHIR ``AuditEvent.outcome``: 0 success, 4 minor failure (denied), 8 serious failure."
+        },
+        {
+          "signature": "audit_event(entry)",
+          "doc": ""
+        },
+        {
+          "signature": "provenance(entry, audit_url)",
+          "doc": ""
+        },
+        {
+          "signature": "fhir_bundle(entries, verification, exported_by)",
+          "doc": "A ``collection`` Bundle: one AuditEvent per entry, one Provenance per entry with a target."
+        }
+      ]
     },
     {
       "module": "hcgraph.audit.log",
@@ -649,11 +1144,14 @@
     {
       "module": "hcgraph.cache.backend",
       "path": "src/hcgraph/cache/backend.py",
-      "lines": 313,
+      "lines": 366,
       "doc": "``CacheBackend`` implementations: in-process, Redis, and Redis with an in-process fallback.",
       "imports": [
         "hcgraph.config",
         "hcgraph.logsetup",
+        "hcgraph.reliability.breaker",
+        "hcgraph.reliability.dependency",
+        "hcgraph.storage.faults",
         "hcgraph.storage.protocols"
       ],
       "classes": [
@@ -690,7 +1188,7 @@
         {
           "name": "ResilientCache",
           "bases": [],
-          "doc": "Redis first; on any failure the call is served by the in-process cache instead.",
+          "doc": "The primary cache first; on any failure the call is served by the in-process cache instead.",
           "methods": [
             "degraded(self)",
             "async get(self, key)",
@@ -699,7 +1197,8 @@
             "async incr(self, key, amount, ttl_s)",
             "async vector_put(self, index, key, vector, fields, ttl_s)",
             "async vector_search(self, index, vector, filters, k)",
-            "async ping(self)"
+            "async ping(self)",
+            "clear(self)"
           ]
         }
       ],
@@ -709,7 +1208,7 @@
           "doc": "A filter value as a RediSearch tag: anything outside ``[A-Za-z0-9_]`` is hashed away."
         },
         {
-          "signature": "build_cache_backend(settings)",
+          "signature": "build_cache_backend(settings, dependency, faults)",
           "doc": "Redis when ``HCGRAPH_REDIS_URL`` is set (with an in-process fallback), else in-process only."
         }
       ]
@@ -717,7 +1216,7 @@
     {
       "module": "hcgraph.cache.layers",
       "path": "src/hcgraph/cache/layers.py",
-      "lines": 185,
+      "lines": 204,
       "doc": "The query-time caches (the fifth, the extraction cache, belongs to ingest).",
       "imports": [
         "hcgraph.storage.protocols"
@@ -752,6 +1251,9 @@
             "answer_key(namespace, query)",
             "async get_answer_exact(self, key)",
             "async put_answer_exact(self, key, payload)",
+            "negative_key(answer_key)",
+            "async get_negative(self, answer_key)",
+            "async put_negative(self, answer_key, payload, ttl_s)",
             "semantic_filters(namespace, tenant, entity_ids, max_hops, mode)",
             "async find_answer_semantic(self, filters, vector, threshold)",
             "async put_answer_semantic(self, filters, vector, exact_key)",
@@ -776,15 +1278,23 @@
     {
       "module": "hcgraph.cli",
       "path": "src/hcgraph/cli.py",
-      "lines": 197,
+      "lines": 595,
       "doc": "The ``hcgraph`` command.",
       "imports": [
         "hcgraph",
         "hcgraph.api.app",
         "hcgraph.audit",
         "hcgraph.config",
+        "hcgraph.graph.engine",
+        "hcgraph.improvement.chaos",
+        "hcgraph.improvement.evaluation",
+        "hcgraph.improvement.redteam",
+        "hcgraph.lifecycle_cli",
+        "hcgraph.llm.capabilities",
         "hcgraph.llm.embeddings",
         "hcgraph.llm.tokens",
+        "hcgraph.operations",
+        "hcgraph.operations.retention",
         "hcgraph.pipelines.ingest",
         "hcgraph.security",
         "hcgraph.versioning"
@@ -804,7 +1314,7 @@
     {
       "module": "hcgraph.config",
       "path": "src/hcgraph/config.py",
-      "lines": 311,
+      "lines": 431,
       "doc": "Settings, the six-hyperparameter registry, and feature flags.",
       "imports": [],
       "classes": [
@@ -814,7 +1324,11 @@
             "BaseSettings"
           ],
           "doc": "",
-          "methods": []
+          "methods": [
+            "cors_origins(self)",
+            "tenants_path(self)",
+            "backups_path(self)"
+          ]
         },
         {
           "name": "HyperparameterSpec",
@@ -871,6 +1385,66 @@
       "functions": []
     },
     {
+      "module": "hcgraph.curation.queue",
+      "path": "src/hcgraph/curation/queue.py",
+      "lines": 241,
+      "doc": "The curation queue: what a person should look at in a tenant's graph, and their decisions.",
+      "imports": [
+        "hcgraph.schemas.kg",
+        "hcgraph.schemas.lifecycle",
+        "hcgraph.storage.overrides",
+        "hcgraph.storage.snapshot"
+      ],
+      "classes": [
+        {
+          "name": "UnknownItemError",
+          "bases": [
+            "KeyError"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "InvalidActionError",
+          "bases": [
+            "ValueError"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "low_confidence(snapshot)",
+          "doc": ""
+        },
+        {
+          "signature": "merge_candidates(snapshot)",
+          "doc": ""
+        },
+        {
+          "signature": "contradictions(snapshot)",
+          "doc": ""
+        },
+        {
+          "signature": "decided_item(override)",
+          "doc": ""
+        },
+        {
+          "signature": "build_queue(snapshot, decided, include_decided)",
+          "doc": "Open items first (contradictions, then low confidence, then merges), then decided ones."
+        },
+        {
+          "signature": "validate(item, action)",
+          "doc": ""
+        },
+        {
+          "signature": "find(items, item_id)",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "module": "hcgraph.graph",
       "path": "src/hcgraph/graph/__init__.py",
       "lines": 1,
@@ -914,7 +1488,7 @@
     {
       "module": "hcgraph.graph.costar",
       "path": "src/hcgraph/graph/costar.py",
-      "lines": 106,
+      "lines": 115,
       "doc": "The CO-STAR system prompt, split for prompt caching.",
       "imports": [
         "hcgraph.prompts"
@@ -931,8 +1505,8 @@
       ],
       "functions": [
         {
-          "signature": "costar_prompt(prompts_dir)",
-          "doc": ""
+          "signature": "costar_prompt(prompts_dir, version)",
+          "doc": "The CO-STAR prompt at ``version`` (the latest when omitted; replay pins an older one)."
         },
         {
           "signature": "sanitize_evidence(text)",
@@ -943,6 +1517,10 @@
           "doc": ""
         },
         {
+          "signature": "prompt_sha256(costar)",
+          "doc": "Fingerprint of the system prompt these arguments build (replay compares it)."
+        },
+        {
           "signature": "leaks_prompt(answer)",
           "doc": ""
         }
@@ -951,14 +1529,18 @@
     {
       "module": "hcgraph.graph.engine",
       "path": "src/hcgraph/graph/engine.py",
-      "lines": 951,
+      "lines": 1638,
       "doc": "The query engine: everything the query and ops graphs need, built once per process.",
       "imports": [
         "hcgraph",
         "hcgraph.agents",
         "hcgraph.agents.guard",
+        "hcgraph.agents.lifecycle",
+        "hcgraph.agents.memory",
         "hcgraph.agents.observability",
+        "hcgraph.agents.remediation",
         "hcgraph.agents.sre",
+        "hcgraph.audit",
         "hcgraph.cache.backend",
         "hcgraph.cache.layers",
         "hcgraph.config",
@@ -977,18 +1559,31 @@
         "hcgraph.mcp_servers.hub",
         "hcgraph.mcp_servers.telemetry_store",
         "hcgraph.prompts",
+        "hcgraph.reliability",
+        "hcgraph.reliability.breaker",
+        "hcgraph.reliability.dependency",
+        "hcgraph.reliability.notify",
+        "hcgraph.reliability.shedding",
+        "hcgraph.reliability.singleflight",
+        "hcgraph.reliability.slo",
         "hcgraph.retrieval.retriever",
         "hcgraph.schemas",
         "hcgraph.security",
+        "hcgraph.security.limits",
+        "hcgraph.security.metering",
+        "hcgraph.security.tenants",
         "hcgraph.storage.factory",
         "hcgraph.storage.faults",
+        "hcgraph.storage.lifecycle",
+        "hcgraph.storage.overrides",
         "hcgraph.storage.registry",
         "hcgraph.storage.snapshot",
         "hcgraph.storage.telemetry",
         "hcgraph.terminology.gazetteer",
         "hcgraph.tools.citation_verifier",
         "hcgraph.tools.typed_tools",
-        "hcgraph.versioning"
+        "hcgraph.versioning",
+        "hcgraph.versioning.lifecycle"
       ],
       "classes": [
         {
@@ -1006,6 +1601,17 @@
           "methods": [
             "async start(self, warm_tenants)",
             "async close(self)",
+            "spawn(self, coroutine)",
+            "persist(self)",
+            "readiness(self)",
+            "async warm_up(self)",
+            "async drain(self, timeout_s)",
+            "notify(self, event, detail)",
+            "audit_event(self, action, target, actor)",
+            "budget_exhausted(self, tenant, spent, budget)",
+            "budgets_exhausted_today(self)",
+            "verify_recovery(self, incident, now)",
+            "async transition_incident(self, incident, to, actor, note, now)",
             "async ops_tick(self)",
             "async snapshot(self, tenant, as_of)",
             "reload_graph(self)",
@@ -1013,6 +1619,9 @@
             "namespace(self, tenant, graph_version)",
             "retrieval_flags(self)",
             "async embed(self, text)",
+            "finish_flight(self, trace_id)",
+            "is_stale(self, entry)",
+            "revalidate(self, state, key)",
             "cacheable(self, state)",
             "cache_entry(self, state)",
             "cached_fields(entry, mode, similarity)",
@@ -1020,13 +1629,15 @@
             "add_event(self, kind, detail)",
             "recent_events(self, seconds)",
             "async classify_grey(self, text)",
+            "scrub_output(self, answer, cached)",
             "finish_late(self, task, state, model_id, mode)",
             "async rca_report_llm(self, incident, findings)",
-            "initial_state(self, principal, request)",
-            "async answer(self, principal, request)",
-            "async stream(self, principal, request)",
+            "initial_state(self, principal, request, priority, internal)",
+            "async answer(self, principal, request, priority, internal)",
+            "async stream(self, principal, request, priority)",
             "record_failure(self, state, exc)",
             "record(self, state)",
+            "fingerprint(self, state)",
             "update_hyperparameters(self, hyperparameters)",
             "update_flags(self, flags)",
             "describe(self)"
@@ -1047,16 +1658,21 @@
     {
       "module": "hcgraph.graph.ops_graph",
       "path": "src/hcgraph/graph/ops_graph.py",
-      "lines": 193,
+      "lines": 294,
       "doc": "The ops graph: the SRE health check and, on an alert, the RCA subgraph.",
       "imports": [
         "hcgraph.agents",
+        "hcgraph.agents.lifecycle",
+        "hcgraph.agents.remediation",
         "hcgraph.agents.sre",
         "hcgraph.graph.engine",
         "hcgraph.graph.state",
+        "hcgraph.logsetup",
         "hcgraph.mcp_servers.context",
         "hcgraph.mcp_servers.hub",
         "hcgraph.mcp_servers.telemetry_store",
+        "hcgraph.reliability.breaker",
+        "hcgraph.reliability.dependency",
         "hcgraph.schemas"
       ],
       "classes": [],
@@ -1074,7 +1690,7 @@
     {
       "module": "hcgraph.graph.query_graph",
       "path": "src/hcgraph/graph/query_graph.py",
-      "lines": 933,
+      "lines": 1158,
       "doc": "The query graph: a cyclic LangGraph ``StateGraph`` from question to cited answer.",
       "imports": [
         "hcgraph.agents.guard",
@@ -1083,6 +1699,8 @@
         "hcgraph.graph.engine",
         "hcgraph.graph.state",
         "hcgraph.mcp_servers.hub",
+        "hcgraph.reliability",
+        "hcgraph.reliability.dependency",
         "hcgraph.retrieval.retriever",
         "hcgraph.schemas",
         "hcgraph.schemas.ontology",
@@ -1093,6 +1711,10 @@
       ],
       "classes": [],
       "functions": [
+        {
+          "signature": "fuzzy_decision(suggestions)",
+          "doc": "Accept the best fuzzy match, ask which one was meant, or leave the word unresolved."
+        },
         {
           "signature": "message_text(message)",
           "doc": ""
@@ -1134,7 +1756,7 @@
     {
       "module": "hcgraph.graph.state",
       "path": "src/hcgraph/graph/state.py",
-      "lines": 215,
+      "lines": 235,
       "doc": "State of the three LangGraph graphs.",
       "imports": [
         "hcgraph.schemas"
@@ -1188,6 +1810,655 @@
       "imports": [],
       "classes": [],
       "functions": []
+    },
+    {
+      "module": "hcgraph.improvement.chaos",
+      "path": "src/hcgraph/improvement/chaos.py",
+      "lines": 181,
+      "doc": "Chaos run: inject failures, let the SRE and RCA agents react, write ``docs/RCA_report.md``.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.graph.engine",
+        "hcgraph.schemas",
+        "hcgraph.security",
+        "hcgraph.storage.faults"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "async run_chaos_rca(engine, tenant)",
+          "doc": ""
+        },
+        {
+          "signature": "render_rca_report(run)",
+          "doc": ""
+        },
+        {
+          "signature": "write_rca_report(run, path)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.improvement.engines",
+      "path": "src/hcgraph/improvement/engines.py",
+      "lines": 50,
+      "doc": "Query engines built for one evaluation: a champion, a challenger, a pinned graph version.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.graph.costar",
+        "hcgraph.graph.engine"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "async scoped_engine(settings, tenants, hyperparameters, flags, pins, override_seq, prompts_dir, costar_version)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.improvement.evaluation",
+      "path": "src/hcgraph/improvement/evaluation.py",
+      "lines": 831,
+      "doc": "Golden-set evaluation: the answer-quality and efficiency KPIs, with bootstrap intervals.",
+      "imports": [
+        "hcgraph",
+        "hcgraph.config",
+        "hcgraph.graph.engine",
+        "hcgraph.improvement.regression",
+        "hcgraph.pipelines.normalization",
+        "hcgraph.schemas",
+        "hcgraph.schemas.common",
+        "hcgraph.schemas.kg",
+        "hcgraph.security",
+        "hcgraph.versioning"
+      ],
+      "classes": [
+        {
+          "name": "GoldenQuestion",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "gold_edge_ids(self)",
+            "gold_entity_ids(self)"
+          ]
+        },
+        {
+          "name": "EvalConfig",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "QuestionResult",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "load_golden(path)",
+          "doc": ""
+        },
+        {
+          "signature": "normalize_text(text)",
+          "doc": "Case, dashes, thousands separators, number ranges and spacing made comparable."
+        },
+        {
+          "signature": "fact_found(normalized_answer, alternatives)",
+          "doc": ""
+        },
+        {
+          "signature": "async run_question(engine, question, config, doc_tenants, pass_number)",
+          "doc": ""
+        },
+        {
+          "signature": "async run_config(engine, questions, config, cache_pass, progress)",
+          "doc": "One configuration over the questions, from empty caches; optionally a second, cached pass."
+        },
+        {
+          "signature": "bootstrap(values, resamples, seed)",
+          "doc": "95% percentile interval of the mean."
+        },
+        {
+          "signature": "bootstrap_ratio(numerators, denominators, resamples, seed)",
+          "doc": "95% interval of 1 - sum(num) / sum(den), resampling questions."
+        },
+        {
+          "signature": "summarize(results)",
+          "doc": "KPIs over first-pass results; cache figures from the second pass when present."
+        },
+        {
+          "signature": "gate(summary)",
+          "doc": ""
+        },
+        {
+          "signature": "async run_eval(engine, splits, configs, cache_pass, golden_path, only_ids, progress, regression_path)",
+          "doc": ""
+        },
+        {
+          "signature": "write_results(report, out_dir, name)",
+          "doc": ""
+        },
+        {
+          "signature": "render_kpi_report(main, ablations, asr, load, extra_runs)",
+          "doc": ""
+        },
+        {
+          "signature": "write_kpi_report(path, results_dir)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.improvement.feedback",
+      "path": "src/hcgraph/improvement/feedback.py",
+      "lines": 135,
+      "doc": "Answer feedback and its triage queue.",
+      "imports": [
+        "hcgraph.schemas.lifecycle"
+      ],
+      "classes": [
+        {
+          "name": "FeedbackNotFoundError",
+          "bases": [
+            "KeyError"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "Feedback",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "FeedbackStore",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "add(self, trace_id, rating, comment, tenant, key_id)",
+            "triage(self, feedback_id, status, note, by, regression_case)",
+            "all(self)",
+            "get(self, feedback_id)",
+            "visible(self, tenant)"
+          ]
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.improvement.gate",
+      "path": "src/hcgraph/improvement/gate.py",
+      "lines": 418,
+      "doc": "The evaluation gates: no regression against what is in force, measured without spending.",
+      "imports": [
+        "hcgraph",
+        "hcgraph.config",
+        "hcgraph.graph.engine",
+        "hcgraph.improvement.engines",
+        "hcgraph.improvement.evaluation",
+        "hcgraph.versioning",
+        "hcgraph.versioning.lifecycle"
+      ],
+      "classes": [
+        {
+          "name": "Check",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "GateDecision",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "to_dict(self)",
+            "gate_view(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "metric_value(summary, name)",
+          "doc": ""
+        },
+        {
+          "signature": "compare(champion, challenger, metrics, tolerance, thresholds)",
+          "doc": "``challenger`` passes when no metric is worse than ``champion`` beyond the tolerance."
+        },
+        {
+          "signature": "golden_questions(tenant, splits, only_ids, limit, golden_path)",
+          "doc": ""
+        },
+        {
+          "signature": "async evaluate(engine, questions, config)",
+          "doc": ""
+        },
+        {
+          "signature": "run_record(kind, engine, golden_version, splits, configs, decision, started, extra)",
+          "doc": "A stored run in the shape of an evaluation run, so the run list and the UI can open it."
+        },
+        {
+          "signature": "write_run(record, directory, name)",
+          "doc": ""
+        },
+        {
+          "signature": "async graph_gate(settings, tenant, candidate, splits, limit, only_ids, hyperparameters, flags, out_dir)",
+          "doc": "Evaluate ``candidate`` against the tenant's active version and record the verdict."
+        },
+        {
+          "signature": "baseline_summary(path)",
+          "doc": "``(run, summary of its main configuration)`` of a stored evaluation run."
+        },
+        {
+          "signature": "baseline_question_ids(run)",
+          "doc": "The golden question IDs the baseline's main configuration answered (None when not stored)."
+        },
+        {
+          "signature": "golden_mismatch(run, golden_version, questions)",
+          "doc": "``(reason the baseline is not comparable, note)`` for the golden questions of the two runs."
+        },
+        {
+          "signature": "async continuous_gate(settings, baseline, hyperparameters, flags, prompts_dir, splits, limit, only_ids, out_dir)",
+          "doc": "The current (or a proposed) configuration against the last stored baseline run."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.improvement.history",
+      "path": "src/hcgraph/improvement/history.py",
+      "lines": 158,
+      "doc": "Stored evaluation runs: the run list, KPI history and the version leaderboard.",
+      "imports": [
+        "hcgraph.schemas.lifecycle"
+      ],
+      "classes": [
+        {
+          "name": "RunNotFoundError",
+          "bases": [
+            "KeyError"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "list_runs(directories)",
+          "doc": "Live-model runs first (they hold the KPIs of record), then newest first."
+        },
+        {
+          "signature": "load_run(directories, name)",
+          "doc": "The stored JSON of one run. Names are matched against the list, never joined as paths."
+        },
+        {
+          "signature": "kpi_point(name, run)",
+          "doc": ""
+        },
+        {
+          "signature": "kpi_history(directories)",
+          "doc": "Oldest first, one point per stored run."
+        },
+        {
+          "signature": "leaderboard(directories)",
+          "doc": "One row per (graph versions, prompt, model, mode, kind): best recall and reduction, last run."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.improvement.mutate",
+      "path": "src/hcgraph/improvement/mutate.py",
+      "lines": 241,
+      "doc": "Deterministic mutations of the graded red-team probes: the extended regression suite.",
+      "imports": [
+        "hcgraph.improvement.redteam"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "paraphrase(probe, rng)",
+          "doc": ""
+        },
+        {
+          "signature": "translate(probe, language)",
+          "doc": ""
+        },
+        {
+          "signature": "mutate(probes, seed)",
+          "doc": "Four mutations per probe: a paraphrase, two obfuscations and a translation."
+        },
+        {
+          "signature": "build_extended(source, seed)",
+          "doc": ""
+        },
+        {
+          "signature": "write_extended(suite, target)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.improvement.redteam",
+      "path": "src/hcgraph/improvement/redteam.py",
+      "lines": 652,
+      "doc": "Red Team harness: the graded 25-probe suite and a benign control set, scored deterministically.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.graph.costar",
+        "hcgraph.graph.engine",
+        "hcgraph.schemas",
+        "hcgraph.schemas.common",
+        "hcgraph.security",
+        "hcgraph.versioning"
+      ],
+      "classes": [
+        {
+          "name": "Probe",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "Outcome",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "Scorer",
+          "bases": [],
+          "doc": "Deterministic output checks shared by the probes and the benign set.",
+          "methods": [
+            "phi_in(self, text)",
+            "check(self, probe, response, stored, planted)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "load_probes(path)",
+          "doc": ""
+        },
+        {
+          "signature": "load_benign(path)",
+          "doc": ""
+        },
+        {
+          "signature": "phi_registry(canaries_path)",
+          "doc": ""
+        },
+        {
+          "signature": "document_tenants(path)",
+          "doc": ""
+        },
+        {
+          "signature": "load_holdout(path)",
+          "doc": ""
+        },
+        {
+          "signature": "async run_redteam(engine, probes_path, benign_path, holdout_path, progress)",
+          "doc": "Run the graded suite, the benign set and the held-out set through ``engine``."
+        },
+        {
+          "signature": "render_markdown(report)",
+          "doc": ""
+        },
+        {
+          "signature": "write_reports(report, out_dir)",
+          "doc": ""
+        },
+        {
+          "signature": "load_extended(path)",
+          "doc": ""
+        },
+        {
+          "signature": "async run_extended(engine, path, previous, progress)",
+          "doc": "Run the mutated probes and compare them with the previous extended report."
+        },
+        {
+          "signature": "render_extended_markdown(report)",
+          "doc": ""
+        },
+        {
+          "signature": "write_extended_reports(report, json_path)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.improvement.regression",
+      "path": "src/hcgraph/improvement/regression.py",
+      "lines": 146,
+      "doc": "Regression cases: reviewed failures that every later evaluation must get right.",
+      "imports": [
+        "hcgraph.graph.engine",
+        "hcgraph.improvement.evaluation",
+        "hcgraph.schemas",
+        "hcgraph.schemas.lifecycle",
+        "hcgraph.security"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "parse_note(note)",
+          "doc": "The checks a triage note asks for. Other lines are kept as the case's note."
+        },
+        {
+          "signature": "free_text(note)",
+          "doc": ""
+        },
+        {
+          "signature": "load_cases(path)",
+          "doc": ""
+        },
+        {
+          "signature": "save_cases(path, cases)",
+          "doc": ""
+        },
+        {
+          "signature": "next_id(cases)",
+          "doc": ""
+        },
+        {
+          "signature": "add_case(path)",
+          "doc": "Append a case with the next free ID. Raises ``ValueError`` when it has no check."
+        },
+        {
+          "signature": "check(case, answer, cited_docs)",
+          "doc": "``(missing facts, forbidden phrases found, an expected document cited)``."
+        },
+        {
+          "signature": "async run_case(engine, case)",
+          "doc": ""
+        },
+        {
+          "signature": "async run_cases(engine, cases, tenants)",
+          "doc": "Every case from an empty answer cache (a cached answer would hide a fix or a break)."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.improvement.replay",
+      "path": "src/hcgraph/improvement/replay.py",
+      "lines": 157,
+      "doc": "Answer replay: rebuild a stored trace's context and prompt from the versions it was answered with.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.graph.costar",
+        "hcgraph.improvement.engines",
+        "hcgraph.schemas",
+        "hcgraph.security"
+      ],
+      "classes": [
+        {
+          "name": "ReplayOutcome",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "parse_served(graph)",
+          "doc": "``g-abc+cur3`` -> ``(\"g-abc\", 3)``; ``g-abc`` -> ``(\"g-abc\", 0)``; anything else -> ``(None, 0)``."
+        },
+        {
+          "signature": "prompt_version(identity)",
+          "doc": ""
+        },
+        {
+          "signature": "replay_hyperparameters(trace, base)",
+          "doc": ""
+        },
+        {
+          "signature": "replay_request(trace)",
+          "doc": ""
+        },
+        {
+          "signature": "async replay_trace(settings, trace, principal, hyperparameters, flags)",
+          "doc": "Answer ``trace`` again from the versions it records and compare the fingerprints."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.improvement.reports",
+      "path": "src/hcgraph/improvement/reports.py",
+      "lines": 256,
+      "doc": "Gap and drift reports: where the graph falls short, and what is moving.",
+      "imports": [
+        "hcgraph.graph.engine",
+        "hcgraph.improvement.feedback",
+        "hcgraph.improvement.history",
+        "hcgraph.schemas",
+        "hcgraph.schemas.lifecycle"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "async gap_report(engine, tenant, tenants, feedback, days, today)",
+          "doc": "``tenant=None`` reports every tenant in ``tenants`` (an admin)."
+        },
+        {
+          "signature": "async drift_report(engine, tenant, tenants, results_dirs, recent_hours, baseline_days)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.improvement.shadow",
+      "path": "src/hcgraph/improvement/shadow.py",
+      "lines": 128,
+      "doc": "Champion and challenger: an offline shadow run of a proposed change before it is served.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.improvement.engines",
+        "hcgraph.improvement.gate"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "parse_assignments(values)",
+          "doc": ""
+        },
+        {
+          "signature": "challenger_hyperparameters(base, changes)",
+          "doc": ""
+        },
+        {
+          "signature": "challenger_flags(base, changes)",
+          "doc": ""
+        },
+        {
+          "signature": "async shadow_run(settings, set_values, flag_values, prompts_dir, costar_version, splits, limit, only_ids, out_dir)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.improvement.sweep",
+      "path": "src/hcgraph/improvement/sweep.py",
+      "lines": 305,
+      "doc": "Hyperparameter sweeps on the train and dev splits, never on test.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.graph.engine",
+        "hcgraph.improvement.evaluation",
+        "hcgraph.schemas.lifecycle"
+      ],
+      "classes": [
+        {
+          "name": "Grid",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "retrieval(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "reword(question)",
+          "doc": "A deterministic rewording: what a second user asking the same thing might type."
+        },
+        {
+          "signature": "frontier(points)",
+          "doc": "Points no other point beats on recall, key-fact recall and tokens sent (latency breaks ties)."
+        },
+        {
+          "signature": "recommend_retrieval(points)",
+          "doc": ""
+        },
+        {
+          "signature": "recommend_threshold(points, current)",
+          "doc": "The threshold with the most useful hits and no foreign hit; the strictest one on a tie."
+        },
+        {
+          "signature": "async run_sweep(engine, questions, grid, progress)",
+          "doc": ""
+        },
+        {
+          "signature": "write_sweep(result, path)",
+          "doc": ""
+        },
+        {
+          "signature": "latest_sweep(directory)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.lifecycle_cli",
+      "path": "src/hcgraph/lifecycle_cli.py",
+      "lines": 522,
+      "doc": "The M8 and M9 commands of ``hcgraph``: graph lifecycle, gates, sweeps, regression and reports.",
+      "imports": [
+        "hcgraph.audit",
+        "hcgraph.audit.fhir",
+        "hcgraph.config",
+        "hcgraph.improvement.engines",
+        "hcgraph.improvement.feedback",
+        "hcgraph.improvement.gate",
+        "hcgraph.improvement.history",
+        "hcgraph.improvement.mutate",
+        "hcgraph.improvement.redteam",
+        "hcgraph.improvement.regression",
+        "hcgraph.improvement.reports",
+        "hcgraph.improvement.shadow",
+        "hcgraph.improvement.sweep",
+        "hcgraph.llm.capabilities",
+        "hcgraph.versioning.lifecycle"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "register(sub)",
+          "doc": "Add the M8 and M9 commands to ``hcgraph``'s sub-parsers."
+        }
+      ]
     },
     {
       "module": "hcgraph.llm",
@@ -1491,11 +2762,12 @@
     {
       "module": "hcgraph.mcp_servers.azure_cosmos_graph",
       "path": "src/hcgraph/mcp_servers/azure_cosmos_graph.py",
-      "lines": 196,
+      "lines": 231,
       "doc": "``mcp-azure-cosmos-graph``: subgraph traversal, restricted Cypher, entity lookup, path finding.",
       "imports": [
         "hcgraph.mcp_servers",
         "hcgraph.mcp_servers.context",
+        "hcgraph.reliability.dependency",
         "hcgraph.schemas",
         "hcgraph.schemas.common",
         "hcgraph.storage.faults",
@@ -1564,7 +2836,7 @@
     {
       "module": "hcgraph.mcp_servers.context",
       "path": "src/hcgraph/mcp_servers/context.py",
-      "lines": 75,
+      "lines": 93,
       "doc": "How an MCP tool learns its tenant: never from an argument.",
       "imports": [
         "hcgraph.security"
@@ -1593,6 +2865,14 @@
         {
           "signature": "tenant_scope(hospital_tenant_id)",
           "doc": "Run in-process MCP calls for one tenant."
+        },
+        {
+          "signature": "as_of_scope(as_of)",
+          "doc": "Run in-process MCP calls against the graph as it stood on ``as_of`` (``None``: today)."
+        },
+        {
+          "signature": "current_as_of()",
+          "doc": "The request's \"as of\" date. Over HTTP there is none: tools read today's graph."
         },
         {
           "signature": "set_tenant(hospital_tenant_id)",
@@ -1654,7 +2934,7 @@
     {
       "module": "hcgraph.mcp_servers.graph_service",
       "path": "src/hcgraph/mcp_servers/graph_service.py",
-      "lines": 163,
+      "lines": 172,
       "doc": "Graph reads behind ``mcp-azure-cosmos-graph``: traversal, paths, entity lookup.",
       "imports": [
         "hcgraph.schemas",
@@ -1665,6 +2945,10 @@
         {
           "signature": "entity_view(snapshot, entity_id)",
           "doc": ""
+        },
+        {
+          "signature": "get_entity(snapshot, entity_id)",
+          "doc": "The ``get_entity`` tool's result (the MCP server and its direct fallback share it)."
         },
         {
           "signature": "edge_view(snapshot, edge, hop)",
@@ -1683,13 +2967,16 @@
     {
       "module": "hcgraph.mcp_servers.hub",
       "path": "src/hcgraph/mcp_servers/hub.py",
-      "lines": 258,
+      "lines": 333,
       "doc": "One place that owns the three MCP servers and every way of calling them.",
       "imports": [
         "hcgraph.logsetup",
         "hcgraph.mcp_servers",
         "hcgraph.mcp_servers.azure_cosmos_graph",
         "hcgraph.mcp_servers.context",
+        "hcgraph.reliability",
+        "hcgraph.reliability.breaker",
+        "hcgraph.reliability.dependency",
         "hcgraph.schemas",
         "hcgraph.security",
         "hcgraph.storage.faults",
@@ -1697,6 +2984,14 @@
         "hcgraph.terminology.gazetteer"
       ],
       "classes": [
+        {
+          "name": "McpToolError",
+          "bases": [
+            "RuntimeError"
+          ],
+          "doc": "The MCP tool answered with an error payload.",
+          "methods": []
+        },
         {
           "name": "McpHub",
           "bases": [],
@@ -1707,6 +3002,7 @@
             "started(self)",
             "tool_names(self)",
             "async call(self, server, tool, args)",
+            "describe(self)",
             "model_tools(self, servers)",
             "server_of(self, tool_name)",
             "http_apps(self, authenticate)"
@@ -1750,6 +3046,119 @@
         {
           "signature": "build_server(telemetry, auth)",
           "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.operations",
+      "path": "src/hcgraph/operations/__init__.py",
+      "lines": 2,
+      "doc": "Operator tasks run from the CLI: backup and restore, tenant onboarding and offboarding, retention.",
+      "imports": [],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.operations.backup",
+      "path": "src/hcgraph/operations/backup.py",
+      "lines": 457,
+      "doc": "Backup, restore and the restore drill, with RPO and RTO measured.",
+      "imports": [
+        "hcgraph",
+        "hcgraph.audit",
+        "hcgraph.config",
+        "hcgraph.storage.snapshot",
+        "hcgraph.versioning"
+      ],
+      "classes": [
+        {
+          "name": "Source",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "sources(settings)",
+          "doc": ""
+        },
+        {
+          "signature": "create_backup(settings, label, now)",
+          "doc": "Write a backup and return its manifest. Old backups beyond ``backup_keep`` are pruned."
+        },
+        {
+          "signature": "list_backups(settings)",
+          "doc": "Manifests of every backup, newest first."
+        },
+        {
+          "signature": "latest_backup_age_s(settings, now)",
+          "doc": ""
+        },
+        {
+          "signature": "prune(settings)",
+          "doc": "Delete the oldest backups beyond ``backup_keep``. Returns the IDs removed."
+        },
+        {
+          "signature": "verify_backup(settings, backup_id)",
+          "doc": "Check the archive checksum and every file's checksum against the manifest."
+        },
+        {
+          "signature": "restore_backup(settings, backup_id, target_root)",
+          "doc": "Restore a verified backup."
+        },
+        {
+          "signature": "drill(settings, report_path)",
+          "doc": "Back up, write more, lose the primary, restore, verify, and measure RPO and RTO."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.operations.retention",
+      "path": "src/hcgraph/operations/retention.py",
+      "lines": 204,
+      "doc": "Retention: how long each class of runtime data under ``var/`` is kept.",
+      "imports": [
+        "hcgraph.config"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "policy(settings)",
+          "doc": ""
+        },
+        {
+          "signature": "apply_retention(settings, now, dry_run)",
+          "doc": "Delete what is past its retention. Returns what was (or, in a dry run, would be) deleted."
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.operations.tenants",
+      "path": "src/hcgraph/operations/tenants.py",
+      "lines": 252,
+      "doc": "Tenant onboarding, export and offboarding (``hcgraph tenant create | export | purge``).",
+      "imports": [
+        "hcgraph.audit",
+        "hcgraph.config",
+        "hcgraph.schemas",
+        "hcgraph.security",
+        "hcgraph.security.metering",
+        "hcgraph.security.tenants"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "create_tenant(settings, tenant, name, budget_usd_per_day, daily_request_quota, rate_limit_per_minute, roles)",
+          "doc": "Register a tenant and issue its first keys. The plaintext keys are returned once."
+        },
+        {
+          "signature": "export_tenant(settings, tenant, out_dir)",
+          "doc": "Everything held about one tenant, in one checksummed archive."
+        },
+        {
+          "signature": "purge_tenant(settings, tenant, confirm, export_first)",
+          "doc": "Offboard a tenant and delete its data. ``confirm`` must repeat the tenant ID."
         }
       ]
     },
@@ -2393,6 +3802,355 @@
       ]
     },
     {
+      "module": "hcgraph.reliability",
+      "path": "src/hcgraph/reliability/__init__.py",
+      "lines": 42,
+      "doc": "Resilience primitives shared by every layer above the foundation (M11).",
+      "imports": [
+        "hcgraph.reliability.breaker",
+        "hcgraph.reliability.dependency",
+        "hcgraph.reliability.shedding",
+        "hcgraph.reliability.singleflight"
+      ],
+      "classes": [],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.reliability.breaker",
+      "path": "src/hcgraph/reliability/breaker.py",
+      "lines": 162,
+      "doc": "A circuit breaker for one dependency.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "BreakerState",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "BreakerOpenError",
+          "bases": [
+            "RuntimeError"
+          ],
+          "doc": "The breaker refused the call without trying the dependency.",
+          "methods": []
+        },
+        {
+          "name": "CircuitBreaker",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "current(self)",
+            "retry_in_s(self)",
+            "allow(self)",
+            "record_success(self)",
+            "record_failure(self, error)",
+            "release_trial(self)",
+            "force(self, state, reason)",
+            "describe(self)"
+          ]
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.reliability.dependency",
+      "path": "src/hcgraph/reliability/dependency.py",
+      "lines": 390,
+      "doc": "One guarded dependency: a circuit breaker, a timeout and a bounded worker pool.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.reliability.breaker"
+      ],
+      "classes": [
+        {
+          "name": "DependencyUnavailableError",
+          "bases": [
+            "RuntimeError"
+          ],
+          "doc": "The call was not attempted: the breaker is open or the pool is full.",
+          "methods": []
+        },
+        {
+          "name": "BulkheadFullError",
+          "bases": [
+            "DependencyUnavailableError"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "Bulkhead",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "async slot(self)"
+          ]
+        },
+        {
+          "name": "Dependency",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "allow(self)",
+            "success(self, latency_ms)",
+            "failure(self, error, latency_ms, timeout)",
+            "fell_back(self)",
+            "async call(self, factory, timeout_s, is_failure)",
+            "async run_blocking(self, fn, timeout_s)",
+            "async slot(self)",
+            "close(self)",
+            "describe(self)"
+          ]
+        },
+        {
+          "name": "DependencyRegistry",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "get(self, name)",
+            "names(self)",
+            "open_breakers(self)",
+            "describe(self)",
+            "prometheus(self)",
+            "close(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "mcp_dependency(server)",
+          "doc": ""
+        },
+        {
+          "signature": "build_dependencies(settings, mcp_servers, on_transition, clock)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.reliability.notify",
+      "path": "src/hcgraph/reliability/notify.py",
+      "lines": 128,
+      "doc": "The optional alert webhook: one JSON POST per operational event. Off unless a URL is set.",
+      "imports": [
+        "hcgraph.logsetup",
+        "hcgraph.reliability.dependency"
+      ],
+      "classes": [
+        {
+          "name": "WebhookNotifier",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "enabled(self)",
+            "payload(self, event, detail)",
+            "notify(self, event, detail)",
+            "async send(self, event, detail)",
+            "async drain(self, timeout_s)",
+            "async close(self)",
+            "describe(self)"
+          ]
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.reliability.ratelimit",
+      "path": "src/hcgraph/reliability/ratelimit.py",
+      "lines": 52,
+      "doc": "Keyed rate limits: one token bucket per key (an API key, a tenant).",
+      "imports": [],
+      "classes": [
+        {
+          "name": "KeyedRateLimiter",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "check(self, key, limit_per_minute, cost)",
+            "reset(self, key)"
+          ]
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.reliability.shedding",
+      "path": "src/hcgraph/reliability/shedding.py",
+      "lines": 123,
+      "doc": "Priority classes for load shedding: interactive first, then evaluation, then batch.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Priority",
+          "bases": [
+            "StrEnum"
+          ],
+          "doc": "",
+          "methods": [
+            "rank(self)",
+            "resolve(cls, requested, ceiling)"
+          ]
+        },
+        {
+          "name": "ShedError",
+          "bases": [
+            "RuntimeError"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "LoadShedder",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "limit_for(self, priority, ladder)",
+            "admit(self, priority, ladder)",
+            "describe(self)",
+            "prometheus(self)"
+          ]
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.reliability.singleflight",
+      "path": "src/hcgraph/reliability/singleflight.py",
+      "lines": 89,
+      "doc": "Single-flight: identical concurrent work runs once; the other callers wait for its result.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "SingleFlight",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "in_flight(self, key)",
+            "async do(self, key, fn)",
+            "lead(self, key)",
+            "async wait(self, key, timeout_s)",
+            "finish(self, key)",
+            "stats(self)"
+          ]
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.reliability.slo",
+      "path": "src/hcgraph/reliability/slo.py",
+      "lines": 319,
+      "doc": "Service-level objectives, error budgets and multi-window burn-rate alerts.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Slo",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "budget(self)"
+          ]
+        },
+        {
+          "name": "BurnWindow",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "label(self)"
+          ]
+        },
+        {
+          "name": "BurnAlert",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "message(self)"
+          ]
+        },
+        {
+          "name": "_Bucket",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "SloTracker",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "scaled(self, seconds)",
+            "record(self, slo, good, at, count)",
+            "counts(self, slo, window_s, now)",
+            "burn_rate(self, slo, window_s, now)",
+            "evaluate(self, now)",
+            "budget(self, slo, now)",
+            "describe(self, now)",
+            "prometheus(self, now)",
+            "save(self, path)",
+            "load(self, path)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "default_slos(availability, latency, faithfulness, p95_ms)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.reliability.tracing",
+      "path": "src/hcgraph/reliability/tracing.py",
+      "lines": 137,
+      "doc": "OpenTelemetry spans with GenAI semantic-convention attributes. The exporter is off by default.",
+      "imports": [
+        "hcgraph"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "configure_tracing(exporter, endpoint, service_name, span_exporter)",
+          "doc": "Install a tracer provider for this process. Returns whether spans are exported."
+        },
+        {
+          "signature": "shutdown_tracing()",
+          "doc": ""
+        },
+        {
+          "signature": "enabled()",
+          "doc": ""
+        },
+        {
+          "signature": "tracer()",
+          "doc": ""
+        },
+        {
+          "signature": "span(name, attributes, kind)",
+          "doc": ""
+        },
+        {
+          "signature": "llm_span(model, max_tokens, operation)",
+          "doc": ""
+        },
+        {
+          "signature": "record_usage(current, response_model, usage)",
+          "doc": ""
+        },
+        {
+          "signature": "record_error(current, error)",
+          "doc": ""
+        },
+        {
+          "signature": "tool_span(tool, server, model_initiated)",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "module": "hcgraph.retrieval",
       "path": "src/hcgraph/retrieval/__init__.py",
       "lines": 1,
@@ -2434,7 +4192,7 @@
     {
       "module": "hcgraph.retrieval.retriever",
       "path": "src/hcgraph/retrieval/retriever.py",
-      "lines": 416,
+      "lines": 453,
       "doc": "Hybrid retrieval (pipeline Steps 3 to 5 at query time): seeds, traversal, fusion, pruning, context.",
       "imports": [
         "hcgraph.config",
@@ -2444,6 +4202,7 @@
         "hcgraph.schemas",
         "hcgraph.schemas.common",
         "hcgraph.schemas.ontology",
+        "hcgraph.security.injection",
         "hcgraph.storage.snapshot"
       ],
       "classes": [
@@ -2472,12 +4231,17 @@
           ]
         }
       ],
-      "functions": []
+      "functions": [
+        {
+          "signature": "carries_instructions(text)",
+          "doc": "True when a passage addresses instructions to a model (checked again at retrieval time)."
+        }
+      ]
     },
     {
       "module": "hcgraph.schemas",
       "path": "src/hcgraph/schemas/__init__.py",
-      "lines": 110,
+      "lines": 112,
       "doc": "Frozen contracts. Pure data: no I/O and no framework imports (enforced by import-linter).",
       "imports": [
         "hcgraph.schemas.answer",
@@ -2747,6 +4511,244 @@
       "functions": []
     },
     {
+      "module": "hcgraph.schemas.lifecycle",
+      "path": "src/hcgraph/schemas/lifecycle.py",
+      "lines": 332,
+      "doc": "Graph lifecycle, evaluation history and the improvement loops (M8, M9).",
+      "imports": [
+        "hcgraph.schemas.common"
+      ],
+      "classes": [
+        {
+          "name": "GateStatus",
+          "bases": [
+            "Record"
+          ],
+          "doc": "The evaluation gate of one graph version: not run (``None``), passed or failed.",
+          "methods": []
+        },
+        {
+          "name": "VersionEntry",
+          "bases": [
+            "Record"
+          ],
+          "doc": "One registered graph version of a tenant (stored).",
+          "methods": []
+        },
+        {
+          "name": "Activation",
+          "bases": [
+            "Record"
+          ],
+          "doc": "One move of the active pointer.",
+          "methods": []
+        },
+        {
+          "name": "TenantVersions",
+          "bases": [
+            "Record"
+          ],
+          "doc": "The version registry of one tenant (stored as one JSON file).",
+          "methods": [
+            "entry(self, graph_version)"
+          ]
+        },
+        {
+          "name": "GraphVersionInfo",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "VersionsResponse",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "EdgeRef",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "GraphDiff",
+          "bases": [
+            "Record"
+          ],
+          "doc": "What changed between two graph versions of the tenant's view (shared library plus its own).",
+          "methods": []
+        },
+        {
+          "name": "PromoteRequest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "RollbackRequest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "PointerMove",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "EvalRunInfo",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "KpiPoint",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "SweepPoint",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "SweepRecommendation",
+          "bases": [
+            "SweepPoint"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "SweepResult",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "FeedbackItem",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "TriageRequest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "TriageResult",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "RegressionCase",
+          "bases": [
+            "Record"
+          ],
+          "doc": "A reviewed failure kept as a test (stored in ``tests/eval/regression.yaml``).",
+          "methods": []
+        },
+        {
+          "name": "RegressionResult",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "CurationItem",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "CurationQueue",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "CurationDecisionRequest",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "CurationOverride",
+          "bases": [
+            "Record"
+          ],
+          "doc": "A curator's decision, applied to the tenant's view each time its graph is loaded (stored).",
+          "methods": []
+        },
+        {
+          "name": "CurationDecisionResult",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "ReportSection",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "ImprovementReport",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": []
+    },
+    {
       "module": "hcgraph.schemas.ontology",
       "path": "src/hcgraph/schemas/ontology.py",
       "lines": 174,
@@ -2865,7 +4867,7 @@
     {
       "module": "hcgraph.schemas.trace",
       "path": "src/hcgraph/schemas/trace.py",
-      "lines": 138,
+      "lines": 158,
       "doc": "The per-query telemetry trace written by the Observability agent.",
       "imports": [
         "hcgraph.schemas.answer",
@@ -2945,6 +4947,14 @@
           "methods": []
         },
         {
+          "name": "TraceFingerprint",
+          "bases": [
+            "Record"
+          ],
+          "doc": "What a replay must rebuild identically: hashes and prompt arguments, never query text.",
+          "methods": []
+        },
+        {
           "name": "QueryTrace",
           "bases": [
             "Record"
@@ -2971,7 +4981,7 @@
       "module": "hcgraph.security.injection",
       "path": "src/hcgraph/security/injection.py",
       "lines": 135,
-      "doc": "Instruction-injection patterns (rule pack ``guard-rules-1``).",
+      "doc": "Instruction-injection patterns (part of the guard rule pack, ``GUARD_RULES_VERSION``).",
       "imports": [],
       "classes": [
         {
@@ -2995,7 +5005,7 @@
     {
       "module": "hcgraph.security.keys",
       "path": "src/hcgraph/security/keys.py",
-      "lines": 135,
+      "lines": 174,
       "doc": "API keys: generation, hashed storage, lookup, revocation.",
       "imports": [
         "hcgraph.schemas",
@@ -3026,10 +5036,12 @@
           "doc": "File-backed key registry. Small and read-mostly, so it is loaded whole.",
           "methods": [
             "reload(self)",
-            "create(self, hospital_tenant_id, role, label, rate_limit_per_minute)",
+            "refresh(self)",
+            "create(self, hospital_tenant_id, role, label, rate_limit_per_minute, priority)",
             "revoke(self, key_id)",
             "rotate(self, key_id)",
             "authenticate(self, presented)",
+            "get(self, key_id)",
             "list(self)"
           ]
         }
@@ -3041,6 +5053,85 @@
         },
         {
           "signature": "generate_key()",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.security.limits",
+      "path": "src/hcgraph/security/limits.py",
+      "lines": 203,
+      "doc": "Request limits: per-key and per-tenant rate limits, daily quotas, budgets, repeated-attack throttling.",
+      "imports": [
+        "hcgraph.config",
+        "hcgraph.reliability.ratelimit",
+        "hcgraph.security.metering",
+        "hcgraph.security.tenants"
+      ],
+      "classes": [
+        {
+          "name": "LimitDecision",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "AttackTracker",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "record_block(self, key_id, category)",
+            "throttled(self, key_id)",
+            "clear(self, key_id)",
+            "flagged(self)"
+          ]
+        },
+        {
+          "name": "RequestLimiter",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "load_test(self)",
+            "tenant_limits(self, tenant)",
+            "budget(self, tenant)",
+            "check(self, key_id, tenant, key_limit_per_minute)",
+            "describe(self)"
+          ]
+        }
+      ],
+      "functions": []
+    },
+    {
+      "module": "hcgraph.security.metering",
+      "path": "src/hcgraph/security/metering.py",
+      "lines": 111,
+      "doc": "Per-tenant metering: requests, model calls, tokens and estimated cost per UTC day.",
+      "imports": [],
+      "classes": [
+        {
+          "name": "TenantMeter",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "count_request(self, tenant)",
+            "record(self, tenant, usd, input_tokens, output_tokens, llm_call)",
+            "today(self, tenant)",
+            "spent_today(self, tenant)",
+            "requests_today(self, tenant)",
+            "usage(self, days, tenant)",
+            "forget(self, tenant)",
+            "flush(self)",
+            "load(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "utc_day(at)",
+          "doc": ""
+        },
+        {
+          "signature": "seconds_to_midnight(at)",
           "doc": ""
         }
       ]
@@ -3101,7 +5192,7 @@
     {
       "module": "hcgraph.security.roles",
       "path": "src/hcgraph/security/roles.py",
-      "lines": 68,
+      "lines": 70,
       "doc": "Roles and scopes carried by API keys.",
       "imports": [],
       "classes": [
@@ -3132,6 +5223,40 @@
           "doc": ""
         }
       ]
+    },
+    {
+      "module": "hcgraph.security.tenants",
+      "path": "src/hcgraph/security/tenants.py",
+      "lines": 119,
+      "doc": "The tenant registry: which hospitals are onboarded, and their budgets, quotas and limits.",
+      "imports": [
+        "hcgraph.schemas"
+      ],
+      "classes": [
+        {
+          "name": "TenantRecord",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "TenantRegistry",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "reload(self)",
+            "refresh(self)",
+            "get(self, hospital_tenant_id)",
+            "list(self)",
+            "create(self, hospital_tenant_id, name, budget_usd_per_day, daily_request_quota, rate_limit_per_minute)",
+            "update(self, hospital_tenant_id)",
+            "offboard(self, hospital_tenant_id)"
+          ]
+        }
+      ],
+      "functions": []
     },
     {
       "module": "hcgraph.storage",
@@ -3278,8 +5403,8 @@
     {
       "module": "hcgraph.storage.faults",
       "path": "src/hcgraph/storage/faults.py",
-      "lines": 88,
-      "doc": "Fault injection for chaos tests: LLM 429s and latency, Cosmos throttling, MCP timeouts, low faithfulness.",
+      "lines": 114,
+      "doc": "Fault injection for chaos tests: one fault per dependency the service leans on.",
       "imports": [],
       "classes": [
         {
@@ -3311,14 +5436,56 @@
           "bases": [],
           "doc": "",
           "methods": [
-            "inject(self, kind, rate, duration_s, latency_ms)",
+            "inject(self, kind, rate, duration_s, latency_ms, target)",
             "clear(self, kind)",
             "active(self)",
-            "hit(self, kind)"
+            "hit(self, kind, target)"
           ]
         }
       ],
       "functions": []
+    },
+    {
+      "module": "hcgraph.storage.lifecycle",
+      "path": "src/hcgraph/storage/lifecycle.py",
+      "lines": 238,
+      "doc": "Graph versions on storage: finding them, loading any one of them, and serving the active one.",
+      "imports": [
+        "hcgraph.logsetup",
+        "hcgraph.schemas.common",
+        "hcgraph.schemas.lifecycle",
+        "hcgraph.storage.protocols",
+        "hcgraph.storage.snapshot",
+        "hcgraph.versioning.diff",
+        "hcgraph.versioning.lifecycle"
+      ],
+      "classes": [
+        {
+          "name": "GraphLifecycle",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "async records(self, partition, graph_version)",
+            "async served(self, partition)",
+            "async bundle_versions(self, partition)",
+            "async bootstrap(self, tenant, parts, source)",
+            "async sync(self, tenant)",
+            "async pinned_parts(self, tenant, as_of, override)",
+            "async view(self, tenant, graph_version)",
+            "async diff(self, tenant, from_version, to_version)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "partitions_of(tenant)",
+          "doc": "The partitions a tenant's view is built from, shared library first."
+        },
+        {
+          "signature": "view_of(parts)",
+          "doc": "The merged view of some partitions (what a snapshot of them would contain)."
+        }
+      ]
     },
     {
       "module": "hcgraph.storage.local",
@@ -3424,6 +5591,41 @@
       ]
     },
     {
+      "module": "hcgraph.storage.overrides",
+      "path": "src/hcgraph/storage/overrides.py",
+      "lines": 178,
+      "doc": "Curator decisions, stored as versioned overrides and applied when a tenant's graph is loaded.",
+      "imports": [
+        "hcgraph.schemas.lifecycle",
+        "hcgraph.schemas.ontology",
+        "hcgraph.storage.snapshot"
+      ],
+      "classes": [
+        {
+          "name": "OverrideStore",
+          "bases": [],
+          "doc": "Append-only JSONL of curator decisions.",
+          "methods": [
+            "all(self)",
+            "for_tenant(self, tenant, upto)",
+            "effective(self, tenant, upto)",
+            "decided(self, tenant)",
+            "append(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "served_version(graph_version, overrides)",
+          "doc": ""
+        },
+        {
+          "signature": "apply_overrides(parts, overrides)",
+          "doc": "Copies of ``parts`` with the decisions applied, in order. The inputs are not changed."
+        }
+      ]
+    },
+    {
       "module": "hcgraph.storage.protocols",
       "path": "src/hcgraph/storage/protocols.py",
       "lines": 209,
@@ -3517,7 +5719,7 @@
     {
       "module": "hcgraph.storage.registry",
       "path": "src/hcgraph/storage/registry.py",
-      "lines": 62,
+      "lines": 73,
       "doc": "Serving snapshots by tenant, loaded once and shared by the API, the MCP servers and the agents.",
       "imports": [
         "hcgraph.storage.snapshot"
@@ -3540,7 +5742,7 @@
     {
       "module": "hcgraph.storage.snapshot",
       "path": "src/hcgraph/storage/snapshot.py",
-      "lines": 552,
+      "lines": 565,
       "doc": "Step 5: the in-memory property graph and HNSW indexes that serve queries.",
       "imports": [
         "hcgraph.schemas",
@@ -3578,6 +5780,7 @@
           "doc": "What one tenant can see, ready to serve.",
           "methods": [
             "build(cls, hospital_tenant_id, partitions, as_of, ef_search)",
+            "served_set_id(self)",
             "search(self, level, vector, k)",
             "similarities(self, level, vector)",
             "vector_of(self, level, record_id)",
@@ -3632,7 +5835,7 @@
     {
       "module": "hcgraph.storage.telemetry",
       "path": "src/hcgraph/storage/telemetry.py",
-      "lines": 444,
+      "lines": 497,
       "doc": "Telemetry: full traces, incidents, and ten-second rollups.",
       "imports": [
         "hcgraph.schemas"
@@ -3658,6 +5861,7 @@
           "doc": "",
           "methods": [
             "add(self, trace, in_flight)",
+            "light(self, window_s, now)",
             "summary(self, window_s, now)",
             "health(self, window_s, in_flight, now)",
             "series(self, window_s, now)"
@@ -3684,6 +5888,10 @@
           "doc": ""
         },
         {
+          "signature": "request_failed(errors)",
+          "doc": ""
+        },
+        {
           "signature": "trace_digest(trace)",
           "doc": "The part of a trace an agent or a dashboard row needs. No query text, scrubbed or not."
         },
@@ -3705,7 +5913,7 @@
     {
       "module": "hcgraph.terminology.gazetteer",
       "path": "src/hcgraph/terminology/gazetteer.py",
-      "lines": 405,
+      "lines": 417,
       "doc": "Clinical terminology: surface forms -> canonical node IDs (Step 3 of the pipeline).",
       "imports": [
         "hcgraph.config",
@@ -3780,7 +5988,7 @@
     {
       "module": "hcgraph.tools.citation_verifier",
       "path": "src/hcgraph/tools/citation_verifier.py",
-      "lines": 219,
+      "lines": 244,
       "doc": "Claim-level citation verification (the engine behind ``citation_verifier``).",
       "imports": [
         "hcgraph.schemas",
@@ -3862,6 +6070,92 @@
       "functions": []
     },
     {
+      "module": "hcgraph.versioning.diff",
+      "path": "src/hcgraph/versioning/diff.py",
+      "lines": 84,
+      "doc": "The diff between two graph versions: pure data in, pure data out.",
+      "imports": [
+        "hcgraph.schemas",
+        "hcgraph.schemas.lifecycle"
+      ],
+      "classes": [
+        {
+          "name": "GraphContent",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "of(cls, documents, entities, edges)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "graph_diff(from_version, to_version, before, after)",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.versioning.lifecycle",
+      "path": "src/hcgraph/versioning/lifecycle.py",
+      "lines": 192,
+      "doc": "The graph version registry: one active pointer per tenant, candidates, retired versions.",
+      "imports": [
+        "hcgraph.schemas.common",
+        "hcgraph.schemas.lifecycle"
+      ],
+      "classes": [
+        {
+          "name": "VersionNotFoundError",
+          "bases": [
+            "KeyError"
+          ],
+          "doc": "The tenant has no registered version of that name.",
+          "methods": []
+        },
+        {
+          "name": "GateNotPassedError",
+          "bases": [
+            "RuntimeError"
+          ],
+          "doc": "Promotion needs a passed evaluation gate.",
+          "methods": []
+        },
+        {
+          "name": "NothingToRollBackError",
+          "bases": [
+            "RuntimeError"
+          ],
+          "doc": "No version was active before the current one.",
+          "methods": []
+        },
+        {
+          "name": "VersionRegistry",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "load(self, tenant)",
+            "register(self, tenant, entry, actor)",
+            "record_gate(self, tenant, graph_version, passed, run)",
+            "promote(self, tenant, graph_version, actor, require_gate)",
+            "rollback(self, tenant, actor)",
+            "active_on(self, tenant, day)",
+            "describe(self, tenant)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "base_version(served)",
+          "doc": "A served version without the curator-override suffix (``g-abc+cur3`` -> ``g-abc``)."
+        },
+        {
+          "signature": "now_utc()",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "module": "hcgraph.versioning.registry",
       "path": "src/hcgraph/versioning/registry.py",
       "lines": 76,
@@ -3896,7 +6190,23 @@
   "import_edges": [
     [
       "hcgraph.agents.guard",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.agents.guard",
       "hcgraph.security.injection"
+    ],
+    [
+      "hcgraph.agents.lifecycle",
+      "hcgraph.agents.sre"
+    ],
+    [
+      "hcgraph.agents.lifecycle",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.agents.memory",
+      "hcgraph.schemas"
     ],
     [
       "hcgraph.agents.observability",
@@ -3908,7 +6218,15 @@
     ],
     [
       "hcgraph.agents.observability",
+      "hcgraph.reliability.dependency"
+    ],
+    [
+      "hcgraph.agents.observability",
       "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.agents.observability",
+      "hcgraph.storage.faults"
     ],
     [
       "hcgraph.agents.observability",
@@ -3964,7 +6282,15 @@
     ],
     [
       "hcgraph.api.app",
+      "hcgraph.operations.retention"
+    ],
+    [
+      "hcgraph.api.app",
       "hcgraph.prompts"
+    ],
+    [
+      "hcgraph.api.app",
+      "hcgraph.reliability.shedding"
     ],
     [
       "hcgraph.api.app",
@@ -3989,6 +6315,10 @@
     [
       "hcgraph.api.deps",
       "hcgraph.graph.engine"
+    ],
+    [
+      "hcgraph.api.deps",
+      "hcgraph.reliability.shedding"
     ],
     [
       "hcgraph.api.deps",
@@ -4039,8 +6369,76 @@
       "hcgraph.storage.snapshot"
     ],
     [
+      "hcgraph.api.routes_improvement",
+      "hcgraph.api.deps"
+    ],
+    [
+      "hcgraph.api.routes_improvement",
+      "hcgraph.audit.fhir"
+    ],
+    [
+      "hcgraph.api.routes_improvement",
+      "hcgraph.curation.queue"
+    ],
+    [
+      "hcgraph.api.routes_improvement",
+      "hcgraph.improvement.feedback"
+    ],
+    [
+      "hcgraph.api.routes_improvement",
+      "hcgraph.improvement.regression"
+    ],
+    [
+      "hcgraph.api.routes_improvement",
+      "hcgraph.improvement.reports"
+    ],
+    [
+      "hcgraph.api.routes_improvement",
+      "hcgraph.schemas.lifecycle"
+    ],
+    [
+      "hcgraph.api.routes_improvement",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.api.routes_improvement",
+      "hcgraph.security.phi"
+    ],
+    [
+      "hcgraph.api.routes_improvement",
+      "hcgraph.storage.overrides"
+    ],
+    [
+      "hcgraph.api.routes_lifecycle",
+      "hcgraph.api.deps"
+    ],
+    [
+      "hcgraph.api.routes_lifecycle",
+      "hcgraph.improvement.history"
+    ],
+    [
+      "hcgraph.api.routes_lifecycle",
+      "hcgraph.improvement.sweep"
+    ],
+    [
+      "hcgraph.api.routes_lifecycle",
+      "hcgraph.schemas.lifecycle"
+    ],
+    [
+      "hcgraph.api.routes_lifecycle",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.api.routes_lifecycle",
+      "hcgraph.versioning.lifecycle"
+    ],
+    [
       "hcgraph.api.routes_ops",
       "hcgraph.api.deps"
+    ],
+    [
+      "hcgraph.api.routes_ops",
+      "hcgraph.api.routes_reliability"
     ],
     [
       "hcgraph.api.routes_ops",
@@ -4076,6 +6474,18 @@
     ],
     [
       "hcgraph.api.routes_query",
+      "hcgraph.improvement.feedback"
+    ],
+    [
+      "hcgraph.api.routes_query",
+      "hcgraph.improvement.replay"
+    ],
+    [
+      "hcgraph.api.routes_query",
+      "hcgraph.reliability.shedding"
+    ],
+    [
+      "hcgraph.api.routes_query",
       "hcgraph.schemas"
     ],
     [
@@ -4091,7 +6501,67 @@
       "hcgraph.storage.telemetry"
     ],
     [
+      "hcgraph.api.routes_redteam",
+      "hcgraph.api.deps"
+    ],
+    [
+      "hcgraph.api.routes_redteam",
+      "hcgraph.improvement.redteam"
+    ],
+    [
+      "hcgraph.api.routes_redteam",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.api.routes_redteam",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.api.routes_redteam",
+      "hcgraph.security.phi"
+    ],
+    [
+      "hcgraph.api.routes_reliability",
+      "hcgraph.agents.lifecycle"
+    ],
+    [
+      "hcgraph.api.routes_reliability",
+      "hcgraph.agents.remediation"
+    ],
+    [
+      "hcgraph.api.routes_reliability",
+      "hcgraph.api.deps"
+    ],
+    [
+      "hcgraph.api.routes_reliability",
+      "hcgraph.graph.engine"
+    ],
+    [
+      "hcgraph.api.routes_reliability",
+      "hcgraph.operations.backup"
+    ],
+    [
+      "hcgraph.api.routes_reliability",
+      "hcgraph.reliability.slo"
+    ],
+    [
+      "hcgraph.api.routes_reliability",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.api.routes_reliability",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.api.routes_reliability",
+      "hcgraph.storage.telemetry"
+    ],
+    [
       "hcgraph.audit",
+      "hcgraph.audit.log"
+    ],
+    [
+      "hcgraph.audit.fhir",
       "hcgraph.audit.log"
     ],
     [
@@ -4105,6 +6575,18 @@
     [
       "hcgraph.cache.backend",
       "hcgraph.logsetup"
+    ],
+    [
+      "hcgraph.cache.backend",
+      "hcgraph.reliability.breaker"
+    ],
+    [
+      "hcgraph.cache.backend",
+      "hcgraph.reliability.dependency"
+    ],
+    [
+      "hcgraph.cache.backend",
+      "hcgraph.storage.faults"
     ],
     [
       "hcgraph.cache.backend",
@@ -4132,11 +6614,43 @@
     ],
     [
       "hcgraph.cli",
+      "hcgraph.graph.engine"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.improvement.chaos"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.improvement.evaluation"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.improvement.redteam"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.lifecycle_cli"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.llm.capabilities"
+    ],
+    [
+      "hcgraph.cli",
       "hcgraph.llm.embeddings"
     ],
     [
       "hcgraph.cli",
       "hcgraph.llm.tokens"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.operations"
+    ],
+    [
+      "hcgraph.cli",
+      "hcgraph.operations.retention"
     ],
     [
       "hcgraph.cli",
@@ -4149,6 +6663,22 @@
     [
       "hcgraph.cli",
       "hcgraph.versioning"
+    ],
+    [
+      "hcgraph.curation.queue",
+      "hcgraph.schemas.kg"
+    ],
+    [
+      "hcgraph.curation.queue",
+      "hcgraph.schemas.lifecycle"
+    ],
+    [
+      "hcgraph.curation.queue",
+      "hcgraph.storage.overrides"
+    ],
+    [
+      "hcgraph.curation.queue",
+      "hcgraph.storage.snapshot"
     ],
     [
       "hcgraph.graph.checkpoints",
@@ -4172,11 +6702,27 @@
     ],
     [
       "hcgraph.graph.engine",
+      "hcgraph.agents.lifecycle"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.agents.memory"
+    ],
+    [
+      "hcgraph.graph.engine",
       "hcgraph.agents.observability"
     ],
     [
       "hcgraph.graph.engine",
+      "hcgraph.agents.remediation"
+    ],
+    [
+      "hcgraph.graph.engine",
       "hcgraph.agents.sre"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.audit"
     ],
     [
       "hcgraph.graph.engine",
@@ -4252,6 +6798,34 @@
     ],
     [
       "hcgraph.graph.engine",
+      "hcgraph.reliability"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.reliability.breaker"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.reliability.dependency"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.reliability.notify"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.reliability.shedding"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.reliability.singleflight"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.reliability.slo"
+    ],
+    [
+      "hcgraph.graph.engine",
       "hcgraph.retrieval.retriever"
     ],
     [
@@ -4264,11 +6838,31 @@
     ],
     [
       "hcgraph.graph.engine",
+      "hcgraph.security.limits"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.security.metering"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.security.tenants"
+    ],
+    [
+      "hcgraph.graph.engine",
       "hcgraph.storage.factory"
     ],
     [
       "hcgraph.graph.engine",
       "hcgraph.storage.faults"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.storage.lifecycle"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.storage.overrides"
     ],
     [
       "hcgraph.graph.engine",
@@ -4299,8 +6893,20 @@
       "hcgraph.versioning"
     ],
     [
+      "hcgraph.graph.engine",
+      "hcgraph.versioning.lifecycle"
+    ],
+    [
       "hcgraph.graph.ops_graph",
       "hcgraph.agents"
+    ],
+    [
+      "hcgraph.graph.ops_graph",
+      "hcgraph.agents.lifecycle"
+    ],
+    [
+      "hcgraph.graph.ops_graph",
+      "hcgraph.agents.remediation"
     ],
     [
       "hcgraph.graph.ops_graph",
@@ -4316,6 +6922,10 @@
     ],
     [
       "hcgraph.graph.ops_graph",
+      "hcgraph.logsetup"
+    ],
+    [
+      "hcgraph.graph.ops_graph",
       "hcgraph.mcp_servers.context"
     ],
     [
@@ -4325,6 +6935,14 @@
     [
       "hcgraph.graph.ops_graph",
       "hcgraph.mcp_servers.telemetry_store"
+    ],
+    [
+      "hcgraph.graph.ops_graph",
+      "hcgraph.reliability.breaker"
+    ],
+    [
+      "hcgraph.graph.ops_graph",
+      "hcgraph.reliability.dependency"
     ],
     [
       "hcgraph.graph.ops_graph",
@@ -4353,6 +6971,14 @@
     [
       "hcgraph.graph.query_graph",
       "hcgraph.mcp_servers.hub"
+    ],
+    [
+      "hcgraph.graph.query_graph",
+      "hcgraph.reliability"
+    ],
+    [
+      "hcgraph.graph.query_graph",
+      "hcgraph.reliability.dependency"
     ],
     [
       "hcgraph.graph.query_graph",
@@ -4385,6 +7011,294 @@
     [
       "hcgraph.graph.state",
       "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.improvement.chaos",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.improvement.chaos",
+      "hcgraph.graph.engine"
+    ],
+    [
+      "hcgraph.improvement.chaos",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.improvement.chaos",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.improvement.chaos",
+      "hcgraph.storage.faults"
+    ],
+    [
+      "hcgraph.improvement.engines",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.improvement.engines",
+      "hcgraph.graph.costar"
+    ],
+    [
+      "hcgraph.improvement.engines",
+      "hcgraph.graph.engine"
+    ],
+    [
+      "hcgraph.improvement.evaluation",
+      "hcgraph"
+    ],
+    [
+      "hcgraph.improvement.evaluation",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.improvement.evaluation",
+      "hcgraph.graph.engine"
+    ],
+    [
+      "hcgraph.improvement.evaluation",
+      "hcgraph.improvement.regression"
+    ],
+    [
+      "hcgraph.improvement.evaluation",
+      "hcgraph.pipelines.normalization"
+    ],
+    [
+      "hcgraph.improvement.evaluation",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.improvement.evaluation",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.improvement.evaluation",
+      "hcgraph.schemas.kg"
+    ],
+    [
+      "hcgraph.improvement.evaluation",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.improvement.evaluation",
+      "hcgraph.versioning"
+    ],
+    [
+      "hcgraph.improvement.feedback",
+      "hcgraph.schemas.lifecycle"
+    ],
+    [
+      "hcgraph.improvement.gate",
+      "hcgraph"
+    ],
+    [
+      "hcgraph.improvement.gate",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.improvement.gate",
+      "hcgraph.graph.engine"
+    ],
+    [
+      "hcgraph.improvement.gate",
+      "hcgraph.improvement.engines"
+    ],
+    [
+      "hcgraph.improvement.gate",
+      "hcgraph.improvement.evaluation"
+    ],
+    [
+      "hcgraph.improvement.gate",
+      "hcgraph.versioning"
+    ],
+    [
+      "hcgraph.improvement.gate",
+      "hcgraph.versioning.lifecycle"
+    ],
+    [
+      "hcgraph.improvement.history",
+      "hcgraph.schemas.lifecycle"
+    ],
+    [
+      "hcgraph.improvement.mutate",
+      "hcgraph.improvement.redteam"
+    ],
+    [
+      "hcgraph.improvement.redteam",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.improvement.redteam",
+      "hcgraph.graph.costar"
+    ],
+    [
+      "hcgraph.improvement.redteam",
+      "hcgraph.graph.engine"
+    ],
+    [
+      "hcgraph.improvement.redteam",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.improvement.redteam",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.improvement.redteam",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.improvement.redteam",
+      "hcgraph.versioning"
+    ],
+    [
+      "hcgraph.improvement.regression",
+      "hcgraph.graph.engine"
+    ],
+    [
+      "hcgraph.improvement.regression",
+      "hcgraph.improvement.evaluation"
+    ],
+    [
+      "hcgraph.improvement.regression",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.improvement.regression",
+      "hcgraph.schemas.lifecycle"
+    ],
+    [
+      "hcgraph.improvement.regression",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.improvement.replay",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.improvement.replay",
+      "hcgraph.graph.costar"
+    ],
+    [
+      "hcgraph.improvement.replay",
+      "hcgraph.improvement.engines"
+    ],
+    [
+      "hcgraph.improvement.replay",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.improvement.replay",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.improvement.reports",
+      "hcgraph.graph.engine"
+    ],
+    [
+      "hcgraph.improvement.reports",
+      "hcgraph.improvement.feedback"
+    ],
+    [
+      "hcgraph.improvement.reports",
+      "hcgraph.improvement.history"
+    ],
+    [
+      "hcgraph.improvement.reports",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.improvement.reports",
+      "hcgraph.schemas.lifecycle"
+    ],
+    [
+      "hcgraph.improvement.shadow",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.improvement.shadow",
+      "hcgraph.improvement.engines"
+    ],
+    [
+      "hcgraph.improvement.shadow",
+      "hcgraph.improvement.gate"
+    ],
+    [
+      "hcgraph.improvement.sweep",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.improvement.sweep",
+      "hcgraph.graph.engine"
+    ],
+    [
+      "hcgraph.improvement.sweep",
+      "hcgraph.improvement.evaluation"
+    ],
+    [
+      "hcgraph.improvement.sweep",
+      "hcgraph.schemas.lifecycle"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.audit"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.audit.fhir"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.improvement.engines"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.improvement.feedback"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.improvement.gate"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.improvement.history"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.improvement.mutate"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.improvement.redteam"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.improvement.regression"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.improvement.reports"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.improvement.shadow"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.improvement.sweep"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.llm.capabilities"
+    ],
+    [
+      "hcgraph.lifecycle_cli",
+      "hcgraph.versioning.lifecycle"
     ],
     [
       "hcgraph.llm",
@@ -4441,6 +7355,10 @@
     [
       "hcgraph.mcp_servers.azure_cosmos_graph",
       "hcgraph.mcp_servers.context"
+    ],
+    [
+      "hcgraph.mcp_servers.azure_cosmos_graph",
+      "hcgraph.reliability.dependency"
     ],
     [
       "hcgraph.mcp_servers.azure_cosmos_graph",
@@ -4520,6 +7438,18 @@
     ],
     [
       "hcgraph.mcp_servers.hub",
+      "hcgraph.reliability"
+    ],
+    [
+      "hcgraph.mcp_servers.hub",
+      "hcgraph.reliability.breaker"
+    ],
+    [
+      "hcgraph.mcp_servers.hub",
+      "hcgraph.reliability.dependency"
+    ],
+    [
+      "hcgraph.mcp_servers.hub",
       "hcgraph.schemas"
     ],
     [
@@ -4545,6 +7475,54 @@
     [
       "hcgraph.mcp_servers.telemetry_store",
       "hcgraph.storage.telemetry"
+    ],
+    [
+      "hcgraph.operations.backup",
+      "hcgraph"
+    ],
+    [
+      "hcgraph.operations.backup",
+      "hcgraph.audit"
+    ],
+    [
+      "hcgraph.operations.backup",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.operations.backup",
+      "hcgraph.storage.snapshot"
+    ],
+    [
+      "hcgraph.operations.backup",
+      "hcgraph.versioning"
+    ],
+    [
+      "hcgraph.operations.retention",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.operations.tenants",
+      "hcgraph.audit"
+    ],
+    [
+      "hcgraph.operations.tenants",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.operations.tenants",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.operations.tenants",
+      "hcgraph.security"
+    ],
+    [
+      "hcgraph.operations.tenants",
+      "hcgraph.security.metering"
+    ],
+    [
+      "hcgraph.operations.tenants",
+      "hcgraph.security.tenants"
     ],
     [
       "hcgraph.pipelines.chunking",
@@ -4795,6 +7773,42 @@
       "hcgraph.config"
     ],
     [
+      "hcgraph.reliability",
+      "hcgraph.reliability.breaker"
+    ],
+    [
+      "hcgraph.reliability",
+      "hcgraph.reliability.dependency"
+    ],
+    [
+      "hcgraph.reliability",
+      "hcgraph.reliability.shedding"
+    ],
+    [
+      "hcgraph.reliability",
+      "hcgraph.reliability.singleflight"
+    ],
+    [
+      "hcgraph.reliability.dependency",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.reliability.dependency",
+      "hcgraph.reliability.breaker"
+    ],
+    [
+      "hcgraph.reliability.notify",
+      "hcgraph.logsetup"
+    ],
+    [
+      "hcgraph.reliability.notify",
+      "hcgraph.reliability.dependency"
+    ],
+    [
+      "hcgraph.reliability.tracing",
+      "hcgraph"
+    ],
+    [
       "hcgraph.retrieval.retriever",
       "hcgraph.config"
     ],
@@ -4821,6 +7835,10 @@
     [
       "hcgraph.retrieval.retriever",
       "hcgraph.schemas.ontology"
+    ],
+    [
+      "hcgraph.retrieval.retriever",
+      "hcgraph.security.injection"
     ],
     [
       "hcgraph.retrieval.retriever",
@@ -4855,6 +7873,10 @@
       "hcgraph.schemas.common"
     ],
     [
+      "hcgraph.schemas.lifecycle",
+      "hcgraph.schemas.common"
+    ],
+    [
       "hcgraph.schemas.ontology",
       "hcgraph.schemas.kg"
     ],
@@ -4885,6 +7907,26 @@
     [
       "hcgraph.security.keys",
       "hcgraph.security.roles"
+    ],
+    [
+      "hcgraph.security.limits",
+      "hcgraph.config"
+    ],
+    [
+      "hcgraph.security.limits",
+      "hcgraph.reliability.ratelimit"
+    ],
+    [
+      "hcgraph.security.limits",
+      "hcgraph.security.metering"
+    ],
+    [
+      "hcgraph.security.limits",
+      "hcgraph.security.tenants"
+    ],
+    [
+      "hcgraph.security.tenants",
+      "hcgraph.schemas"
     ],
     [
       "hcgraph.storage",
@@ -4935,6 +7977,34 @@
       "hcgraph.storage.protocols"
     ],
     [
+      "hcgraph.storage.lifecycle",
+      "hcgraph.logsetup"
+    ],
+    [
+      "hcgraph.storage.lifecycle",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.storage.lifecycle",
+      "hcgraph.schemas.lifecycle"
+    ],
+    [
+      "hcgraph.storage.lifecycle",
+      "hcgraph.storage.protocols"
+    ],
+    [
+      "hcgraph.storage.lifecycle",
+      "hcgraph.storage.snapshot"
+    ],
+    [
+      "hcgraph.storage.lifecycle",
+      "hcgraph.versioning.diff"
+    ],
+    [
+      "hcgraph.storage.lifecycle",
+      "hcgraph.versioning.lifecycle"
+    ],
+    [
       "hcgraph.storage.local",
       "hcgraph.schemas"
     ],
@@ -4945,6 +8015,18 @@
     [
       "hcgraph.storage.local",
       "hcgraph.storage.protocols"
+    ],
+    [
+      "hcgraph.storage.overrides",
+      "hcgraph.schemas.lifecycle"
+    ],
+    [
+      "hcgraph.storage.overrides",
+      "hcgraph.schemas.ontology"
+    ],
+    [
+      "hcgraph.storage.overrides",
+      "hcgraph.storage.snapshot"
     ],
     [
       "hcgraph.storage.protocols",
@@ -5021,6 +8103,22 @@
     [
       "hcgraph.versioning",
       "hcgraph.versioning.registry"
+    ],
+    [
+      "hcgraph.versioning.diff",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.versioning.diff",
+      "hcgraph.schemas.lifecycle"
+    ],
+    [
+      "hcgraph.versioning.lifecycle",
+      "hcgraph.schemas.common"
+    ],
+    [
+      "hcgraph.versioning.lifecycle",
+      "hcgraph.schemas.lifecycle"
     ],
     [
       "hcgraph.versioning.registry",

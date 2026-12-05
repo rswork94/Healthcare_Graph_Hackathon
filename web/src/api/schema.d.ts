@@ -207,7 +207,7 @@ export interface paths {
         };
         /**
          * Eval Runs
-         * @description Stored evaluation, gate and shadow runs, newest first.
+         * @description Stored evaluation, gate and shadow runs: live-model runs first, then newest first.
          */
         get: operations["eval_runs_api_v1_eval_runs_get"];
         put?: never;

@@ -85,7 +85,16 @@ def _cmd_key(args: argparse.Namespace) -> int:
             action="key.created",
             target=record.key_id,
             hospital_tenant_id=args.tenant,
-            detail={"role": args.role, "rate_limit_per_minute": args.rate_limit, "priority": args.priority},
+            # Audit detail holds plain values only: an unset limit (the service default) is left out.
+            detail={
+                k: v
+                for k, v in {
+                    "role": args.role,
+                    "rate_limit_per_minute": args.rate_limit,
+                    "priority": args.priority,
+                }.items()
+                if v is not None
+            },
         )
         print(f"key id : {record.key_id}\ntenant : {record.hospital_tenant_id}\nrole   : {record.role.value}")
         print(f"key    : {key}\n\nThis key is shown once and is not stored. Only its hash is kept.")

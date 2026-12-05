@@ -4,7 +4,7 @@ One short file per decision that would be expensive to reverse. Format: context,
 
 | ADR | Decision |
 |---|---|
-| [0001](0001-local-first-with-emulators.md) | Real Azure SDK code against local emulators |
+| [0001](0001-local-first-with-emulators.md) | Real Azure SDK code behind storage protocols; local runs use plain files (amended: no emulators, no Docker) |
 | [0002](0002-claude-models-and-temperature.md) | Opus 5.5 primary, Sonnet 5.5 fallback, temperature logged as requested versus applied |
 | [0003](0003-in-memory-hot-path.md) | Serve from an in-memory snapshot; Cosmos DB is the durable store |
 | [0004](0004-mcp-tenant-from-context.md) | MCP servers run in-process, and the tenant never is a tool argument |

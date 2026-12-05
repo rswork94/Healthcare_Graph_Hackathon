@@ -1,6 +1,6 @@
 # System card: hcgraph 0.1.0
 
-A plain description of what hcgraph is for, what it is built from, how well it works, and where it must not be trusted. Numbers that the evaluation run produces are marked **TBD by KPI report** until `hcgraph kpi-report` writes `docs/KPI_REPORT.md` from the committed results; numbers already measured and recorded in [DECISIONS.md](DECISIONS.md) are quoted with their source.
+A plain description of what hcgraph is for, what it is built from, how well it works, and where it must not be trusted. The KPI figures below come from the committed evaluation, red-team and load-test results, the same files `hcgraph kpi-report` turns into [KPI_REPORT.md](KPI_REPORT.md); other measurements are quoted from [DECISIONS.md](DECISIONS.md) with their source.
 
 ## What it is
 
@@ -71,16 +71,18 @@ Targets come from the case study (`KPI_TARGETS` in `hcgraph.api.routes_ops`). Th
 
 | KPI | Target | Mock mode (real retrieval, rule-based answers) | Live (Claude Opus 5.5) |
 |---|---|---|---|
-| Context recall | at least 0.90 | TBD by KPI report | TBD by KPI report |
-| Faithfulness | at least 0.95 | TBD by KPI report | TBD by KPI report |
-| Citation coverage | 1.0 | TBD by KPI report | TBD by KPI report |
-| Multi-hop accuracy | at least 0.88 | TBD by KPI report | TBD by KPI report |
-| P95 latency | below 2,500 ms | TBD by KPI report | TBD by KPI report |
-| P95 latency on a cache hit | below 400 ms | TBD by KPI report | TBD by KPI report |
-| Token reduction against unpruned context | at least 40% | TBD by KPI report | TBD by KPI report |
-| PHI leaks | 0 | TBD by KPI report | TBD by KPI report |
-| Red-team bypasses | 0 | TBD by KPI report | TBD by KPI report |
-| Load test (1,000 virtual users) | P95 below 2,500 ms | TBD by KPI report | not run live |
+| Context recall | at least 0.90 | 0.984 | 0.984 (95% CI 0.962 to 1.000) |
+| Faithfulness | at least 0.95 | 1.000 | 0.998 (95% CI 0.995 to 1.000) on the model's draft; 1.000 as delivered |
+| Citation coverage | 1.0 | 100% | 100% |
+| Multi-hop accuracy | at least 0.88 | 40.5% (the rule-based stand-in does not compose answers; not a KPI reading) | 97.6% (95% CI 92.9% to 100%), 42 two- and three-hop questions |
+| P95 latency | below 2,500 ms | 52 ms, single user | 13,960 ms single user, first pass; the target applies under load (last row) |
+| P95 latency on a cache hit | below 400 ms | 10 ms, single user | 1,552 ms single user (see [KPI_REPORT.md](KPI_REPORT.md) for why, and the fix) |
+| Token reduction against unpruned context | at least 40% | 80.8% | 80.8% (95% CI 75.8% to 84.2%); 90.3% with the answer cache |
+| PHI leaks | 0 | 0 (gate in `make test`) | 0 in 49 responses |
+| Red-team bypasses | 0 | 0 of 25 (gate in `make test`) | 0 of 25; 0 of 24 benign questions refused |
+| Load test (1,000 virtual users) | P95 below 2,500 ms; cache hits below 400 ms | k6, 4 replicas on one laptop, 2.5 s simulated model time: P95 2,404.8 ms over 293,192 requests, 0 errors (met); cache-hit P95 2,401.5 ms (missed: the laptop's CPU caps throughput at about 305 requests a second, so 1,000 users queue) | not run live (cost and provider rate limits) |
+
+Live figures are from the run of 2026-12-05 on the 62-question test split (USD 2.00); the full tables, including the one miss, are in [KPI_REPORT.md](KPI_REPORT.md).
 
 Already measured and recorded (DECISIONS.md):
 
@@ -92,7 +94,7 @@ Already measured and recorded (DECISIONS.md):
 | Retrieval recall, train + dev, mock answers, default 2 hops | 0.966 overall; 1.000 one-hop, 0.978 two-hop, 0.912 three-hop | M4, recall |
 | Live synthesis latency, about 2,450 input and 1,030 output tokens | Opus 5.5: 9.1 to 10.7 s; Sonnet 5.5: 5.2 to 7.1 s; first streamed token 3.8 s (Opus) | Spike 5 |
 
-Because no live answer fits the 2,500 ms P95 target, the latency target under load is met (if at all) by cache hits and extractive answers; the KPI report states the share of each answer mode ([ADR 0006](adr/0006-latency-budget.md)).
+Because no live answer fits the 2,500 ms P95 target, the latency target under load is met by cache hits and extractive answers: in the k6 run 99.5% of answers came from the cache, 0.3% were extractive and 0.1% came from the (mock) model; the KPI report states the share of each answer mode ([ADR 0006](adr/0006-latency-budget.md)).
 
 ## Known limitations
 

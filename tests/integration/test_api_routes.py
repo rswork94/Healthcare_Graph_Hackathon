@@ -141,6 +141,8 @@ def test_chaos_sre_and_incidents(app: FastAPI, client: TestClient) -> None:
     assert cleared["faults"] == []
     kpis = client.get(f"{API_PREFIX}/kpis", headers=operator).json()
     assert kpis["targets"]["p95_ms"]["target"] == 2500 and kpis["live"]["requests"] >= 6
+    # The committed evaluation run is served, in the shape the console reads (configs.graph.summary).
+    assert kpis["evaluation"]["configs"]["graph"]["summary"]["context_recall"]["value"] >= 0.9
     assert "hcgraph_breaker_level" in client.get("/metrics").text
     audit = client.get(f"{API_PREFIX}/audit", headers=operator).json()
     assert any(e["action"] == "chaos.inject" for e in audit["entries"]) and audit["verification"]["ok"]

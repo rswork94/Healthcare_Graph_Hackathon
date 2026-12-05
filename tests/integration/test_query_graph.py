@@ -69,6 +69,14 @@ async def test_multi_hop_answer_is_cited_and_verified(engine: QueryEngine) -> No
     assert response.provenance.graph_version.startswith("g-")
 
 
+async def test_a_word_between_two_drugs_gets_a_clarification_not_a_guess(engine: QueryEngine) -> None:
+    response = await ask(engine, "Tell me about ketraconazole.")
+    assert response.answer_mode is AnswerMode.CLARIFICATION
+    assert {"ketoconazole", "itraconazole"} <= {o.casefold() for o in response.clarification_options}
+    assert not response.citations
+    assert "hybrid_retrieve" not in nodes(response)
+
+
 async def test_insufficient_context_expands_the_hop_radius(engine: QueryEngine) -> None:
     response = await ask(engine, EXPANDS)
     assert nodes(response).count("hybrid_retrieve") == 2
