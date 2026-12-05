@@ -38,6 +38,8 @@ def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
     monkeypatch.setenv("HCGRAPH_VAR_DIR", str(tmp_path / "var"))
     monkeypatch.setenv("HCGRAPH_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("HCGRAPH_API_KEYS_FILE", str(tmp_path / "api_keys.yaml"))
+    # Whether `make web` has been run must not change which routes a test sees.
+    monkeypatch.setenv("HCGRAPH_WEB_DIST_DIR", str(tmp_path / "no-web"))
     get_settings.cache_clear()
     yield get_settings()
     get_settings.cache_clear()

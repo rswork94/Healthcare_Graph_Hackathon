@@ -103,6 +103,8 @@ class Settings(BaseSettings):
     # --- paths ---------------------------------------------------------------
     data_dir: Path = REPO_ROOT / "data"
     var_dir: Path = REPO_ROOT / "var"
+    #: The built web UI (``make web``), served at ``/`` when its index.html exists.
+    web_dist_dir: Path = REPO_ROOT / "web" / "dist"
     prompts_dir: Path = REPO_ROOT / "prompts"
     hyperparameters_file: Path = REPO_ROOT / "config" / "hyperparameters.yaml"
     flags_file: Path = REPO_ROOT / "config" / "flags.yaml"

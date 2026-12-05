@@ -33,7 +33,6 @@ from hcgraph.api.deps import AppState, State, not_killed, require
 from hcgraph.audit import AuditLog
 from hcgraph.config import (
     HYPERPARAMETER_REGISTRY,
-    REPO_ROOT,
     HyperparameterSpec,
     Settings,
     get_settings,
@@ -50,7 +49,6 @@ from hcgraph.versioning import GUARD_RULES_VERSION, NO_GRAPH, git_sha
 
 #: Tenants whose graphs are loaded before the service reports ready.
 WARM_TENANTS = ["hosp_alpha", "hosp_beta"]
-WEB_DIST = REPO_ROOT / "web" / "dist"
 
 API_PREFIX = "/api/v1"
 
@@ -254,6 +252,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for path, sub_app in mcp_apps.items():
             app.mount(f"/mcp/{path}", sub_app)
 
-    if (WEB_DIST / "index.html").exists():
-        app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
+    if (cfg.web_dist_dir / "index.html").exists():
+        app.mount("/", StaticFiles(directory=cfg.web_dist_dir, html=True), name="web")
     return app
