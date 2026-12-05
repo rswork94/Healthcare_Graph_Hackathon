@@ -256,7 +256,11 @@
           "cosmos_throttle",
           "mcp_timeout",
           "low_faithfulness",
-          "redis_down"
+          "redis_down",
+          "llm_down",
+          "mcp_down",
+          "graph_store_down",
+          "telemetry_down"
         ],
         "title": "FaultKind",
         "type": "string"

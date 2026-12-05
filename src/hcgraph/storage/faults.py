@@ -1,9 +1,20 @@
-"""Fault injection for chaos tests: LLM 429s and latency, Cosmos throttling, MCP timeouts, low faithfulness.
+"""Fault injection for chaos tests: one fault per dependency the service leans on.
+
+- ``llm_429`` / ``llm_latency`` / ``llm_down`` (the model call): the Sonnet
+  fallback, then an extractive answer; the LLM breaker.
+- ``redis_down`` (every cache backend call): the in-process cache; the cache breaker.
+- ``cosmos_throttle`` / ``graph_store_down`` (graph store reads): the in-memory
+  snapshot or the bundled partition; the graph-store breaker.
+- ``mcp_timeout`` / ``mcp_down`` (an MCP tool call; ``target`` names one server,
+  or none for all): one retry, then the direct service call; a breaker per server.
+- ``telemetry_down`` (the trace sink): traces spooled to disk, replayed on recovery.
+- ``low_faithfulness`` (the citation verifier's score): a retry, then an extractive answer.
 
 Faults are off unless an operator switches one on through the chaos endpoint
-(feature flag ``chaos``, scope ``chaos``). Each has a rate, an end time and,
-for latency, a delay. Code that can fail asks ``hit(kind)`` at the point where
-the real failure would surface, so the handling path that runs is the real one.
+(feature flag ``chaos``, scope ``chaos``). Each has a rate, an end time,
+optionally a target and, for latency, a delay. Code that can fail asks
+``hit(kind)`` at the point where the real failure would surface, so the
+handling path that runs is the real one.
 """
 
 from __future__ import annotations
@@ -21,6 +32,10 @@ class FaultKind(StrEnum):
     MCP_TIMEOUT = "mcp_timeout"
     LOW_FAITHFULNESS = "low_faithfulness"
     REDIS_DOWN = "redis_down"
+    LLM_DOWN = "llm_down"
+    MCP_DOWN = "mcp_down"
+    GRAPH_STORE_DOWN = "graph_store_down"
+    TELEMETRY_DOWN = "telemetry_down"
 
 
 @dataclass(frozen=True)
@@ -29,6 +44,8 @@ class Fault:
     rate: float
     until: float
     latency_ms: int = 0
+    #: Only this target (an MCP server name) fails; ``None`` means every target.
+    target: str | None = None
 
     @property
     def remaining_s(self) -> float:
@@ -50,13 +67,20 @@ class FaultInjector:
         self.counts: dict[str, int] = {}
 
     def inject(
-        self, kind: FaultKind, *, rate: float = 1.0, duration_s: float = 60.0, latency_ms: int = 0
+        self,
+        kind: FaultKind,
+        *,
+        rate: float = 1.0,
+        duration_s: float = 60.0,
+        latency_ms: int = 0,
+        target: str | None = None,
     ) -> Fault:
         fault = Fault(
             kind=kind,
             rate=min(1.0, max(0.0, rate)),
             until=time.monotonic() + max(1.0, min(duration_s, 900.0)),
             latency_ms=max(0, min(latency_ms, 30_000)),
+            target=target or None,
         )
         self._faults[kind] = fault
         return fault
@@ -73,10 +97,12 @@ class FaultInjector:
             self._faults.pop(kind, None)
         return list(self._faults.values())
 
-    def hit(self, kind: FaultKind) -> Fault | None:
-        """The fault to apply to this call, if it is active and the dice say so."""
+    def hit(self, kind: FaultKind, target: str | None = None) -> Fault | None:
+        """The fault to apply to this call, if it is active, aimed at ``target`` and the dice say so."""
         fault = self._faults.get(kind)
         if fault is None:
+            return None
+        if fault.target is not None and target is not None and fault.target != target:
             return None
         if fault.until <= time.monotonic():
             self._faults.pop(kind, None)

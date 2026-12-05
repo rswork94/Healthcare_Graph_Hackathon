@@ -1,9 +1,12 @@
 """One place that owns the three MCP servers and every way of calling them.
 
 - **Fixed path** (the query graph's own steps): ``call()`` goes through the
-  in-process MCP client, with a timeout. A timeout or a server error falls back
-  to calling the same service function directly, so a slow MCP layer costs
-  latency, never an answer. Every call is recorded as an ``McpCall``.
+  in-process MCP client, guarded per server by a circuit breaker, a timeout
+  and a bounded pool (M11). A timeout or a server error is retried once (with
+  half the timeout), then falls back to calling the same service function
+  directly, so a slow MCP layer costs latency, never an answer. With the
+  server's breaker open the direct call is made at once (status ``bypassed``).
+  Every call is recorded as an ``McpCall``.
 - **Model path**: ``model_tools()`` are LangChain tools backed by the MCP
   servers, bound to the reasoning model and run by a LangGraph ``ToolNode``.
 - **HTTP**: ``http_apps()`` are mounted at ``/mcp/<name>/`` behind API-key bearer tokens.
@@ -14,11 +17,12 @@ The tenant travels in a context variable set by ``tenant_scope``; no tool takes 
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import logging
 import time
 import warnings
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from contextlib import AsyncExitStack
 from typing import Any
 
@@ -29,6 +33,14 @@ from hcgraph.logsetup import log
 from hcgraph.mcp_servers import azure_cosmos_graph, clinical_terminology, telemetry_store
 from hcgraph.mcp_servers.azure_cosmos_graph import GraphService
 from hcgraph.mcp_servers.context import ApiKeyVerifier, current_tenant
+from hcgraph.reliability import tracing
+from hcgraph.reliability.breaker import CircuitBreaker
+from hcgraph.reliability.dependency import (
+    Dependency,
+    DependencyRegistry,
+    DependencyUnavailableError,
+    mcp_dependency,
+)
 from hcgraph.schemas import McpCall
 from hcgraph.security import Principal
 from hcgraph.storage.faults import FaultInjector, FaultKind
@@ -79,6 +91,22 @@ def _throttled(text: str) -> bool:
     return "TooManyRequests" in text or "429" in text
 
 
+class McpToolError(RuntimeError):
+    """The MCP tool answered with an error payload."""
+
+    def __init__(self, result: dict[str, Any]) -> None:
+        super().__init__(str(result.get("detail", result.get("error", "tool_error")))[:300])
+        self.result = result
+
+
+#: Worst status first: what an ``McpCall`` reports when several things happened.
+_SEVERITY = {"timeout": 3, "throttled": 2, "error": 1, "ok": 0}
+
+
+def _worst(current: str, new: str) -> str:
+    return new if _SEVERITY.get(new, 0) > _SEVERITY.get(current, 0) else current
+
+
 class McpHub:
     def __init__(
         self,
@@ -88,12 +116,25 @@ class McpHub:
         telemetry: LocalTelemetryStore,
         faults: FaultInjector | None = None,
         timeout_ms: int = 800,
+        deps: DependencyRegistry | None = None,
     ) -> None:
         self.gazetteer = gazetteer
         self.graph = graph
         self.telemetry = telemetry
         self.faults = faults
         self.timeout_s = timeout_ms / 1000
+        self.deps: dict[str, Dependency] = {}
+        for server in (TERMINOLOGY, GRAPH, TELEMETRY):
+            found = deps.get(mcp_dependency(server)) if deps is not None else None
+            self.deps[server] = found or Dependency(
+                mcp_dependency(server),
+                breaker=CircuitBreaker(mcp_dependency(server)),
+                timeout_s=self.timeout_s,
+                max_concurrent=64,
+            )
+        self.retries_total = 0
+        self.direct_total = 0
+        self.bypassed_total = 0
         self.servers: dict[str, FastMCP] = {
             TERMINOLOGY: clinical_terminology.build_server(gazetteer),
             GRAPH: azure_cosmos_graph.build_server(graph),
@@ -131,45 +172,80 @@ class McpHub:
     # --- fixed path -------------------------------------------------------------
 
     async def call(self, server: str, tool: str, args: dict[str, Any]) -> tuple[dict[str, Any], McpCall]:
-        """Call ``server.tool`` through MCP; on a timeout or an error, call the service directly."""
+        """``server.tool`` via MCP (one retry), then the service directly (at once if its breaker is open)."""
         started = time.perf_counter()
         status = "ok"
         result: dict[str, Any] | None = None
         self.calls_total += 1
+        dependency = self.deps[server]
         mcp_tool = self._tools.get(server, {}).get(tool)
-        try:
-            if mcp_tool is None:
-                raise LookupError(f"{server}.{tool} is not started")
-            injected = self.faults.hit(FaultKind.MCP_TIMEOUT) if self.faults else None
-            coroutine = mcp_tool.ainvoke(args)
-            if injected is not None:
-                coroutine = self._delayed(coroutine, injected.latency_ms or int(self.timeout_s * 2000))
-            result = payload(await asyncio.wait_for(coroutine, timeout=self.timeout_s))
-            if "error" in result and result.get("error") != "query_rejected":
-                status = "throttled" if _throttled(str(result.get("detail", ""))) else "error"
-                result = None
-        except TimeoutError:
-            status = "timeout"
-            self.timeouts_total += 1
-        except Exception as exc:
-            status = "throttled" if _throttled(str(exc)) else "error"
-            log(
-                logger, logging.WARNING, "mcp call failed", server=server, tool=tool, error=type(exc).__name__
-            )
-        if result is None:
-            try:
-                result = await self._direct(server, tool, args)
-                if status == "ok":
+        with tracing.tool_span(tool, server) as span:
+            for attempt in range(2):
+                if mcp_tool is None:
                     status = "error"
-            except Exception as exc:
-                result = {"error": "unavailable", "detail": type(exc).__name__}
+                    break
+                timeout = self.timeout_s if attempt == 0 else self.timeout_s / 2
+                if attempt:
+                    self.retries_total += 1
+                try:
+                    result = await dependency.call(
+                        functools.partial(self._attempt, server, mcp_tool, args, timeout),
+                        timeout_s=timeout,
+                    )
+                    break
+                except DependencyUnavailableError:
+                    self.bypassed_total += 1
+                    status = "bypassed" if status == "ok" else status
+                    break
+                except TimeoutError:
+                    self.timeouts_total += 1
+                    status = _worst(status, "timeout")
+                except Exception as exc:
+                    status = _worst(status, "throttled" if _throttled(str(exc)) else "error")
+                    log(
+                        logger,
+                        logging.WARNING,
+                        "mcp call failed",
+                        server=server,
+                        tool=tool,
+                        error=type(exc).__name__,
+                    )
+            if result is None:
+                self.direct_total += 1
+                dependency.fell_back()
+                try:
+                    result = await self._direct(server, tool, args)
+                    if status == "ok":
+                        status = "error"
+                except Exception as exc:
+                    result = {"error": "unavailable", "detail": type(exc).__name__}
+            if status not in {"ok", "bypassed"}:
+                tracing.record_error(span, status)
         duration = (time.perf_counter() - started) * 1000
         return result, McpCall(server=server, tool=tool, status=status, duration_ms=round(duration, 2))
 
-    @staticmethod
-    async def _delayed(coroutine: Awaitable[Any], delay_ms: int) -> Any:
-        await asyncio.sleep(delay_ms / 1000)
-        return await coroutine
+    async def _attempt(
+        self, server: str, mcp_tool: BaseTool, args: dict[str, Any], timeout_s: float
+    ) -> dict[str, Any]:
+        if self.faults is not None:
+            if self.faults.hit(FaultKind.MCP_DOWN, server) is not None:
+                raise ConnectionError(f"{server} is down (injected)")
+            injected = self.faults.hit(FaultKind.MCP_TIMEOUT, server)
+            if injected is not None:
+                await asyncio.sleep((injected.latency_ms or int(timeout_s * 2000)) / 1000)
+        result = payload(await mcp_tool.ainvoke(args))
+        if "error" in result and result.get("error") != "query_rejected":
+            raise McpToolError(result)
+        return result
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "calls": self.calls_total,
+            "timeouts": self.timeouts_total,
+            "retries": self.retries_total,
+            "direct": self.direct_total,
+            "bypassed": self.bypassed_total,
+        }
 
     async def _direct(self, server: str, tool: str, args: dict[str, Any]) -> dict[str, Any]:
         """The same function the MCP tool wraps, called without MCP (the documented fallback)."""

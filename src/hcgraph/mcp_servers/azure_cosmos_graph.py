@@ -16,6 +16,7 @@ from fastmcp import FastMCP
 
 from hcgraph.mcp_servers import cypher, graph_service
 from hcgraph.mcp_servers.context import current_tenant
+from hcgraph.reliability.dependency import Dependency
 from hcgraph.schemas import Edge
 from hcgraph.schemas.common import SHARED_TENANT
 from hcgraph.storage.faults import FaultInjector, FaultKind, InjectedFaultError
@@ -38,23 +39,48 @@ class GraphService:
         store: GraphStore | None = None,
         backend: Backend = "snapshot",
         faults: FaultInjector | None = None,
+        dependency: Dependency | None = None,
     ) -> None:
         self.snapshots = snapshots
         self.store = store
         self.backend: Backend = backend
         self.faults = faults
+        #: The ``graph_store`` dependency (M11): its breaker decides whether the store is touched.
+        self.dependency = dependency
         self.throttles = 0
+        self.bypassed = 0
         self.request_charge = 0.0
 
     async def _guard(self) -> None:
         if self.faults is None:
             return
+        if self.faults.hit(FaultKind.GRAPH_STORE_DOWN) is not None:
+            raise InjectedFaultError(FaultKind.GRAPH_STORE_DOWN, "graph store unreachable (injected)")
         fault = self.faults.hit(FaultKind.COSMOS_THROTTLE)
         if fault is not None:
             self.throttles += 1
             if fault.latency_ms:
                 await asyncio.sleep(fault.latency_ms / 1000)
             raise InjectedFaultError(FaultKind.COSMOS_THROTTLE, "429 TooManyRequests: request rate is large")
+
+    async def _use_store(self) -> bool:
+        """Whether this call may touch the graph store. With its breaker open the answer is
+        served from the in-memory snapshot instead (the documented fallback), without waiting."""
+        if self.dependency is not None and not self.dependency.allow():
+            self.bypassed += 1
+            self.dependency.fell_back()
+            return False
+        try:
+            await self._guard()
+        except InjectedFaultError as exc:
+            if self.dependency is not None:
+                self.dependency.failure(exc)
+            raise
+        return True
+
+    def _store_ok(self) -> None:
+        if self.dependency is not None:
+            self.dependency.success()
 
     async def _snapshot(self, tenant: str) -> GraphSnapshot:
         snapshot = await self.snapshots.get(tenant)
@@ -65,12 +91,23 @@ class GraphService:
     async def traverse_subgraph(
         self, tenant: str, seed_entity_ids: list[str], max_hops: int, top_k_edges_per_node: int | None
     ) -> dict[str, Any]:
-        await self._guard()
+        use_store = await self._use_store()
         snapshot = await self._snapshot(tenant)
-        if self.backend == "store" and self.store is not None:
-            return await self._traverse_store(
-                tenant, snapshot, seed_entity_ids, max_hops, top_k_edges_per_node
-            )
+        if use_store and self.backend == "store" and self.store is not None:
+            timeout = self.dependency.timeout_s if self.dependency is not None else None
+            try:
+                result = await asyncio.wait_for(
+                    self._traverse_store(tenant, snapshot, seed_entity_ids, max_hops, top_k_edges_per_node),
+                    timeout=timeout,
+                )
+            except Exception as exc:
+                if self.dependency is not None:
+                    self.dependency.failure(exc, timeout=isinstance(exc, TimeoutError))
+                raise
+            self._store_ok()
+            return result
+        if use_store:
+            self._store_ok()
         return graph_service.traverse(snapshot, seed_entity_ids, max_hops, top_k_edges_per_node)
 
     async def _traverse_store(
@@ -136,11 +173,13 @@ class GraphService:
         }
 
     async def cypher_query(self, tenant: str, query: str) -> dict[str, Any]:
-        await self._guard()
+        if await self._use_store():
+            self._store_ok()
         return cypher.run(await self._snapshot(tenant), query)
 
     async def get_entity(self, tenant: str, entity_id: str) -> dict[str, Any]:
-        await self._guard()
+        if await self._use_store():
+            self._store_ok()
         snapshot = await self._snapshot(tenant)
         view = graph_service.entity_view(snapshot, entity_id)
         if view is None:
@@ -151,7 +190,8 @@ class GraphService:
     async def find_paths(
         self, tenant: str, source_id: str, target_id: str, max_length: int
     ) -> dict[str, Any]:
-        await self._guard()
+        if await self._use_store():
+            self._store_ok()
         return graph_service.find_paths(await self._snapshot(tenant), source_id, target_id, max_length)
 
 

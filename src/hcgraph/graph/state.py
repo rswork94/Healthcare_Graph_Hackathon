@@ -176,6 +176,17 @@ class QueryState(TypedDict, total=False):
     #: The finished response, set by the ``observability`` node.
     response: QueryResponse
 
+    # --- operations (M11) ----------------------------------------------------
+    #: Load-shedding class of the request: interactive | evaluation | batch.
+    priority: str
+    #: Engine-internal work ("warmup", "revalidate"): never calls the model for warm-up,
+    #: records no SLO event, and warm-up writes no trace.
+    internal: str | None
+    #: The cached answer served is past its freshness window (refreshed in the background).
+    cache_stale: bool
+    #: ``sufficiency_check`` found no evidence at all: ``cache_store`` writes a negative entry.
+    no_evidence: bool
+
 
 class IngestState(TypedDict, total=False):
     run_id: str

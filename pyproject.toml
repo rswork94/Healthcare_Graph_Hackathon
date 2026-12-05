@@ -29,6 +29,8 @@ dependencies = [
     "aiohttp>=3.14.5",
     "python-docx>=1.2.0",
     "pdfplumber>=0.11.11",
+    "opentelemetry-sdk>=1.46",
+    "opentelemetry-exporter-otlp-proto-http>=1.46",
 ]
 
 [project.scripts]
@@ -114,13 +116,13 @@ type = "layers"
 layers = [
     "hcgraph.cli",
     "hcgraph.api",
-    "hcgraph.improvement : hcgraph.curation",
+    "hcgraph.improvement : hcgraph.curation : hcgraph.operations",
     "hcgraph.graph : hcgraph.pipelines",
     "hcgraph.agents",
     "hcgraph.retrieval : hcgraph.tools",
     "hcgraph.mcp_servers",
     "hcgraph.cache : hcgraph.storage : hcgraph.llm : hcgraph.audit : hcgraph.security : hcgraph.terminology",
-    "hcgraph.versioning",
+    "hcgraph.versioning : hcgraph.reliability",
     "hcgraph.config : hcgraph.logsetup : hcgraph.prompts",
     "hcgraph.schemas",
 ]
