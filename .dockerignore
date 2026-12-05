@@ -1,0 +1,42 @@
+# Allow-list. Everything is excluded first, then only what the image needs is let back in, so a new
+# file at the repository root (a .env, a key registry, a scratch export) can never reach the build
+# context by accident. The Dockerfile is a deployment artifact; see its header.
+*
+
+# Python project
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+
+# Files the code reads at run time, relative to the repository root
+!prompts/
+!config/
+!data/seed/
+!data/terminology/
+!data/snapshot/
+!tests/eval/golden_set.yaml
+!tests/eval/gold/
+!tests/eval/results/
+!tests/red_team/
+!tests/load/results/summary.json
+
+# Web UI sources (built in the image)
+!web/
+
+# Excluded even inside the allowed directories (these rules come last, so they win)
+**/.env
+**/.env.*
+config/api_keys.yaml
+**/.venv
+**/node_modules
+web/dist
+**/var
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.hypothesis
+**/.cache
+**/.DS_Store

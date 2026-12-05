@@ -1,12 +1,21 @@
-# Runs the same gates as `make ci`. Costs no LLM spend: tests run in mock mode
-# with the network blocked. This workflow only runs once the repository is pushed
-# to GitHub.
+# The gates of `make ci`, plus the web UI and the container image. Costs no LLM spend: the tests run
+# in mock mode with the network blocked (pytest-socket), and no job reads an API key.
+# Runs only once the owner pushes the repository to GitHub; nothing here has run yet.
+#
+#   python  ruff, ruff format, mypy, import-linter, pytest, OpenAPI contract, corpus check,
+#           pip-audit, gitleaks (dir and git), in the same order and with the same commands as the
+#           Makefile targets lint, typecheck, arch, test, audit, secrets and the two ci checks
+#   web     npm ci, typecheck, lint, test, build (Node 24)
+#   image   hadolint, docker build (never pushed), SBOM and vulnerability scan. The image is not built
+#           on the development laptop (no Docker in the local run path), so this is where the
+#           Dockerfile is first exercised.
 name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,47 +24,172 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Never read a dotenv file, never call a model.
+  HCGRAPH_ENV_FILE: ""
+  HCGRAPH_MOCK_LLM: "true"
+
 jobs:
-  checks:
+  python:
+    name: make ci (python)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      HCGRAPH_ENV_FILE: ""
-      HCGRAPH_MOCK_LLM: "true"
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
+          # gitleaks scans the whole history, as `make secrets` does.
           fetch-depth: 0
 
       - name: Install uv
         uses: astral-sh/setup-uv@v6
         with:
+          version: "0.13.10"
           enable-cache: true
 
       - name: Install dependencies (locked)
         run: uv sync --locked --python 3.12
 
-      - name: Lint
+      - name: Tokenizer cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/tiktoken
+            .cache/fastembed
+          key: tokenizers-${{ hashFiles('src/hcgraph/llm/tokens.py') }}
+
+      # The tests count tiktoken tokens and bge WordPieces with the network blocked, so the two
+      # tokenizer files (not the embedding model) are fetched first, as `hcgraph warmup` would.
+      - name: Tokenizers
+        run: uv run python -c "from hcgraph.llm.tokens import warmup; print(warmup())"
+
+      - name: Lint (make lint)
         run: |
           uv run ruff check .
           uv run ruff format --check .
 
-      - name: Types
+      - name: Types (make typecheck)
         run: uv run mypy
 
-      - name: Architecture contracts
+      - name: Architecture contracts (make arch)
         run: uv run lint-imports
 
-      - name: Tests
+      - name: Tests, mock mode, network blocked (make test)
         run: uv run pytest -m "not live"
 
-      - name: OpenAPI contract
+      - name: OpenAPI contract (make ci)
         run: uv run hcgraph openapi --check
 
-      - name: Dependency audit
+      - name: Corpus matches the fact file (make ci)
+        run: uv run python scripts/generate_corpus.py --check
+
+      - name: Dependency audit (make audit)
         run: uv run pip-audit --progress-spinner off
 
-      - name: Secret scan
-        uses: gitleaks/gitleaks-action@v2
+      - name: Install gitleaks
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: "8.30.1"
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "${base}/${archive}"
+          curl -fsSLO "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${archive}\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum -c -
+          mkdir -p "${RUNNER_TEMP}/gitleaks"
+          tar -xzf "${archive}" -C "${RUNNER_TEMP}/gitleaks" gitleaks
+          rm -f "${archive}" "gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          echo "${RUNNER_TEMP}/gitleaks" >> "${GITHUB_PATH}"
+
+      - name: Secret scan (make secrets)
+        run: |
+          gitleaks dir --no-banner --redact .
+          gitleaks git --no-banner --redact .
+
+  web:
+    name: web (Node 24)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install (locked)
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      # vitest exits 1 when it finds no test files; the flag keeps the job green until there are some.
+      - name: Test
+        run: npm test -- --passWithNoTests
+
+      - name: Build
+        run: npm run build
+
+  image:
+    name: container image (built, never pushed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [python, web]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dockerfile lint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build (linux/amd64, loaded locally, not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: hcgraph:ci
+          build-args: GIT_SHA=${{ github.sha }}
+
+      - name: Smoke test (starts in mock mode with the bundled graph; read-only root file system)
+        run: |
+          docker run -d --name hcgraph --read-only --tmpfs /tmp --tmpfs /app/var:rw,mode=1777 \
+            -p 8100:8100 hcgraph:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8100/readyz; then exit 0; fi
+            sleep 5
+          done
+          docker logs hcgraph
+          exit 1
+
+      - name: SBOM (CycloneDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: hcgraph:ci
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: false
+
+      - name: Vulnerability scan (fails on critical findings that have a fix)
+        uses: anchore/scan-action@v6
+        with:
+          image: hcgraph:ci
+          severity-cutoff: critical
+          only-fixed: true
+          fail-build: true
+          output-format: table
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cdx.json

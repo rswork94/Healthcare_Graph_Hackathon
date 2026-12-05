@@ -1,0 +1,121 @@
+# Nightly evaluation of the golden test split, plus a manual run from the Actions tab.
+#
+# - The mock run always happens. It costs nothing: retrieval KPIs are real, answers are rule-based
+#   (`make eval`).
+# - The live run (`make eval-live`: Claude Opus 5.5 answers, then the cached pass) happens only when a
+#   repository secret holds an Anthropic key: ANTHROPIC_API_KEY, or HCGRAPH_ANTHROPIC_API_KEY. It is
+#   passed to the app as HCGRAPH_ANTHROPIC_API_KEY, the only name hcgraph.config.Settings reads for it
+#   besides that alias. Without the secret the live steps are skipped with a notice.
+# - Spend: the CLI prints its cost estimate before answering, and the admission bucket enforces
+#   HCGRAPH_LLM_BUDGET_USD_PER_HOUR (repository variable, default 5). The schedule runs on the
+#   default branch only; pull requests never reach this workflow.
+# - Results (tests/eval/results/*.json and a KPI report built from them) are uploaded as artifacts;
+#   nothing is committed back.
+#
+# Runs only once the owner pushes the repository to GitHub; nothing here has run yet.
+name: nightly-eval
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      split:
+        description: "Golden split: train, dev, test or all"
+        default: test
+        type: string
+      limit:
+        description: "Only the first N questions (0 = all); a cheap live check"
+        default: "0"
+        type: string
+      live:
+        description: "Run the live evaluation too (needs the API key secret)"
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-eval
+  cancel-in-progress: false
+
+env:
+  HCGRAPH_ENV_FILE: ""
+  EVAL_SPLIT: ${{ inputs.split || 'test' }}
+  EVAL_LIMIT: ${{ inputs.limit || '0' }}
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.10"
+          enable-cache: true
+
+      - name: Install dependencies (locked)
+        run: uv sync --locked --python 3.12
+
+      - name: Model and tokenizer cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/fastembed
+            .cache/tiktoken
+          key: models-${{ hashFiles('src/hcgraph/llm/embeddings.py', 'src/hcgraph/llm/tokens.py') }}
+
+      - name: Embedding model and tokenizers (hcgraph warmup)
+        env:
+          HCGRAPH_MOCK_LLM: "true"
+        run: uv run hcgraph warmup
+
+      - name: Mock evaluation (no cost)
+        env:
+          HCGRAPH_MOCK_LLM: "true"
+        run: uv run hcgraph eval --split "${EVAL_SPLIT}" --limit "${EVAL_LIMIT}"
+
+      - name: Is an API key configured?
+        id: key
+        env:
+          KEY: ${{ secrets.HCGRAPH_ANTHROPIC_API_KEY || secrets.ANTHROPIC_API_KEY }}
+          WANT_LIVE: ${{ github.event_name == 'schedule' || inputs.live }}
+        run: |
+          if [ "${WANT_LIVE}" != "true" ]; then
+            echo "live=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::Live evaluation not requested for this run."
+          elif [ -n "${KEY}" ]; then
+            echo "live=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "live=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::No ANTHROPIC_API_KEY or HCGRAPH_ANTHROPIC_API_KEY repository secret: the live evaluation is skipped."
+          fi
+
+      - name: Live evaluation (Claude Opus 5.5; prints its cost estimate first)
+        if: steps.key.outputs.live == 'true'
+        env:
+          HCGRAPH_MOCK_LLM: "false"
+          HCGRAPH_ANTHROPIC_API_KEY: ${{ secrets.HCGRAPH_ANTHROPIC_API_KEY || secrets.ANTHROPIC_API_KEY }}
+          HCGRAPH_LLM_BUDGET_USD_PER_HOUR: ${{ vars.HCGRAPH_LLM_BUDGET_USD_PER_HOUR || '5' }}
+        run: uv run hcgraph eval --split "${EVAL_SPLIT}" --limit "${EVAL_LIMIT}" --yes
+
+      - name: KPI report from these results
+        if: always()
+        env:
+          HCGRAPH_MOCK_LLM: "true"
+        run: uv run hcgraph kpi-report --out "${RUNNER_TEMP}/KPI_REPORT.md"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-${{ github.run_id }}
+          path: |
+            tests/eval/results/*.json
+            ${{ runner.temp }}/KPI_REPORT.md
+          if-no-files-found: warn
+          retention-days: 30
