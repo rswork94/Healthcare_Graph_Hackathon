@@ -7,7 +7,8 @@ UV := uv run
 
 .PHONY: help install warmup corpus verify-codes ingest ingest-mock ingest-replay ingest-estimate test test-azure \
 	lint fmt typecheck arch audit secrets openapi map graph ci spikes spikes-paid clean \
-	redteam redteam-live chaos-rca chaos-rca-live guard-bank golden-set eval eval-ablations eval-live kpi-report
+	redteam redteam-live chaos-rca chaos-rca-live guard-bank golden-set eval eval-ablations eval-live kpi-report \
+	chaos backup backup-drill retention sbom
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -124,3 +125,18 @@ eval-live: ## the golden test split answered by Claude Opus 5.5, then the cached
 
 kpi-report: ## write docs/KPI_REPORT.md from the committed eval, red-team and load-test results
 	$(UV) hcgraph kpi-report
+
+chaos: ## chaos tests, one per dependency (LLM, cache, graph store, each MCP server, telemetry sink): fallback and recovery, mock mode, no cost
+	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) pytest -m "not live" tests/chaos -q
+
+backup: ## back up var/, data/processed, data/snapshot, the extraction cache and the config state to var/backups
+	$(UV) hcgraph backup create
+
+backup-drill: ## restore drill on a scratch copy: back up, lose, restore, verify; measures RPO and RTO (docs/backup_drill.json); no cost
+	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) hcgraph backup drill
+
+retention: ## apply the var/ retention policy (ARGS=--dry-run to preview)
+	$(UV) hcgraph retention apply $(ARGS)
+
+sbom: ## CycloneDX 1.5 SBOM of the locked runtime dependencies (sbom/hcgraph.cdx.json)
+	$(UV) python scripts/sbom.py

@@ -400,7 +400,8 @@ DEFAULT_FLAGS: dict[str, bool] = {
     "curation": False,
     "ask_the_graph": False,
     "chaos": False,
-    "prometheus_metrics": False,
+    # M11: /metrics for a local Prometheus (service-wide aggregates, no tenant data)
+    "prometheus_metrics": True,
 }
 
 

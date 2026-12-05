@@ -63,6 +63,10 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-q --disable-socket --allow-unix-socket"
+filterwarnings = [
+    # FastAPI's optional telemetry hook imports a deprecated OpenTelemetry module once the SDK is installed (M11).
+    "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning",
+]
 markers = [
     "live: calls a real LLM and costs money; excluded from make test",
     "emulator: needs real Azure Blob and Cosmos DB endpoints set in .env; run with make test-azure",

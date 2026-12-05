@@ -244,6 +244,7 @@ def prometheus_text(summary: dict[str, Any], describe: dict[str, Any]) -> str:
     gauge("cache_hit_ratio_5m", summary["cache_hit_ratio"])
     gauge("llm_429s_5m", summary["llm_429s"])
     gauge("mcp_timeouts_5m", summary["mcp_timeouts"])
+    gauge("cosmos_throttles_5m", summary.get("cosmos_throttles"))
     gauge("faithfulness_5m", summary["faithfulness"])
     gauge("token_reduction_pct_5m", summary["token_reduction_pct"])
     for mode, count in summary.get("answer_modes", {}).items():
