@@ -143,10 +143,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # A pinned, checksum-verified hadolint, the version `hadolint Dockerfile` runs locally.
+      # hadolint/hadolint-action@v3.1.0 bundles 2.12, which does not resolve the ARG defaults in
+      # `FROM ${PYTHON_IMAGE}` and so reports every stage as untagged (DL3006).
+      - name: Install hadolint
+        env:
+          HADOLINT_VERSION: "2.15.1"
+        run: |
+          base="https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}"
+          curl -fsSLO "${base}/hadolint-linux-x86_64"
+          curl -fsSLO "${base}/checksums.sha256"
+          grep -E " [*]?hadolint-linux-x86_64\$" checksums.sha256 | sha256sum -c -
+          mkdir -p "${RUNNER_TEMP}/hadolint"
+          install -m 0755 hadolint-linux-x86_64 "${RUNNER_TEMP}/hadolint/hadolint"
+          rm -f hadolint-linux-x86_64 checksums.sha256
+          echo "${RUNNER_TEMP}/hadolint" >> "${GITHUB_PATH}"
+
       - name: Dockerfile lint
-        uses: hadolint/hadolint-action@v3.1.0
-        with:
-          dockerfile: Dockerfile
+        run: hadolint --failure-threshold info Dockerfile
 
       - uses: docker/setup-buildx-action@v3
 
