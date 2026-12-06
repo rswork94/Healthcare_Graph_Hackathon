@@ -50,7 +50,9 @@ def chaos_settings(isolated_settings: Settings) -> Settings:
             "breaker_failure_threshold": 2,
             "breaker_failure_rate": 1.0,  # consecutive failures only: deterministic
             "breaker_window": 4,
-            "mcp_timeout_ms": 60,
+            # A healthy first call takes 2 to 20 ms on a laptop; 250 ms leaves room for a shared CI
+            # runner (60 ms timed a healthy call out under load). An injected timeout waits 2 x 250 ms.
+            "mcp_timeout_ms": 250,
             "cache_warmup": False,
         }
     )

@@ -24,4 +24,7 @@ paths = [
     '''^\.(pytest|mypy|ruff|import_linter)_cache/''',
     '''^\.hypothesis/''',
     '''^graphify-out/cache/''',
+    # Bytecode of sources that are scanned themselves. pytest writes it before the scan, and a .pyc
+    # keeps a test's fake key without the `gitleaks:allow` comment next to it in the .py file.
+    '''(^|/)__pycache__/''',
 ]
