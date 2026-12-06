@@ -225,8 +225,10 @@ def test_gap_and_drift_reports(app: FastAPI, client: TestClient) -> None:
     viewer, curator = key(app, Role.VIEWER), key(app, Role.CURATOR)
     ask(client, viewer)
     assert ask(client, viewer)["answer_mode"] == "cache_exact"
+    flat = {"query": QUESTION, "retrieval_mode": "flat_baseline"}
+    assert client.post(f"{API_PREFIX}/query", json=flat, headers=viewer).status_code == 200
     assert client.get(f"{API_PREFIX}/reports/gaps", headers=viewer).status_code == 403
-    # A cache hit runs no retrieval (its plan has no seeds), but the question was grounded.
+    # A cache hit and the flat-RAG baseline have no graph seeds in their plan, but the question was grounded.
     gaps = client.get(f"{API_PREFIX}/reports/gaps", headers=curator).json()
     assert gaps["sections"][0]["items"] == []
     for name in ("gaps", "drift"):

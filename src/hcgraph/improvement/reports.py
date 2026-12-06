@@ -24,12 +24,13 @@ from typing import Any
 from hcgraph.graph.engine import QueryEngine
 from hcgraph.improvement.feedback import FeedbackStore
 from hcgraph.improvement.history import kpi_history
-from hcgraph.schemas import AnswerMode, QueryTrace
+from hcgraph.schemas import AnswerMode, QueryTrace, RetrievalMode
 from hcgraph.schemas.lifecycle import ImprovementReport, ReportSection
 
 LOW_RECALL = 0.5
 UNGROUNDED = {AnswerMode.ABSTAINED}
-#: A cache hit runs no retrieval, so its plan has no seed entities: that is not a gap.
+#: A cache hit runs no retrieval, and the flat-RAG baseline retrieves passages without graph
+#: seeds, so neither has seed entities in its plan: that is not a gap.
 CACHED = {AnswerMode.CACHE_EXACT, AnswerMode.CACHE_SEMANTIC}
 MAX_ITEMS = 25
 
@@ -79,7 +80,12 @@ async def gap_report(
     ungrounded = [
         t
         for t in asked
-        if t.answer_mode in UNGROUNDED or (not t.plan.seed_entity_ids and t.answer_mode not in CACHED)
+        if t.answer_mode in UNGROUNDED
+        or (
+            not t.plan.seed_entity_ids
+            and t.answer_mode not in CACHED
+            and t.plan.retrieval_mode != RetrievalMode.FLAT_BASELINE
+        )
     ]
     ungrounded = [
         t for t in ungrounded if t.answer_mode not in {AnswerMode.REFUSED, AnswerMode.CLARIFICATION}

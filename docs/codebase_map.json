@@ -2368,7 +2368,7 @@
     {
       "module": "hcgraph.improvement.reports",
       "path": "src/hcgraph/improvement/reports.py",
-      "lines": 262,
+      "lines": 268,
       "doc": "Gap and drift reports: where the graph falls short, and what is moving.",
       "imports": [
         "hcgraph.graph.engine",

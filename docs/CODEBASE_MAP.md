@@ -482,7 +482,7 @@ Imports: `hcgraph.config`, `hcgraph.graph.costar`, `hcgraph.improvement.engines`
 - `replay_request(trace)`
 - `async replay_trace(settings, trace, principal, hyperparameters, flags)`: Answer ``trace`` again from the versions it records and compare the fingerprints.
 
-## `hcgraph.improvement.reports` (src/hcgraph/improvement/reports.py, 262 lines)
+## `hcgraph.improvement.reports` (src/hcgraph/improvement/reports.py, 268 lines)
 Gap and drift reports: where the graph falls short, and what is moving.
 Imports: `hcgraph.graph.engine`, `hcgraph.improvement.feedback`, `hcgraph.improvement.history`, `hcgraph.schemas`, `hcgraph.schemas.lifecycle`
 - `async gap_report(engine, tenant, tenants, feedback, days, today)`: ``tenant=None`` reports every tenant in ``tenants`` (an admin).
