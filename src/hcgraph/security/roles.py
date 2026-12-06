@@ -2,7 +2,8 @@
 
 A key belongs to exactly one tenant and one role. Scopes are derived from the
 role; endpoints declare the scope they need. The tenant always comes from the
-key, never from the request body or a tool argument.
+key, never from the request body or a tool argument. Only ``query:all_hospitals``
+(admins) widens what a key reads: every hospital's documents, not only its own (ADR 0013).
 """
 
 from __future__ import annotations
@@ -37,6 +38,8 @@ class Scope(StrEnum):
     MCP = "mcp"
     #: Move a tenant's active graph version (promote or roll back). Admin only.
     GRAPH_PROMOTE = "graph:promote"
+    #: Ask questions of, and explore, every hospital's graph instead of only the key's own. Admin only.
+    QUERY_ALL_HOSPITALS = "query:all_hospitals"
 
 
 _BASE = frozenset({Scope.QUERY, Scope.GRAPH_READ, Scope.FEEDBACK_WRITE, Scope.CONFIG_READ})

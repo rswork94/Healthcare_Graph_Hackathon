@@ -309,7 +309,7 @@ flowchart LR
   key["API key hcg_...<br/>hash in the key registry"] --> principal["Principal<br/>key_id, hospital_tenant_id, role"]
   principal --> scope["require(scope)<br/>403 + access.denied audit"]
   principal --> ctx["tenant contextvar<br/>for MCP tools"]
-  principal --> snap["Serving snapshot<br/>shared + own partition"]
+  principal --> snap["Serving snapshot<br/>shared + own partition<br/>(admin: every hospital)"]
   principal --> ns["Cache namespace<br/>hcg:tenant:..."]
   principal --> tel["Telemetry and traces<br/>own tenant; operator and admin see all"]
   subgraph partitions["Partitions by /hospital_tenant_id"]
@@ -320,11 +320,13 @@ flowchart LR
   end
   snap --> shared
   snap --> alpha
+  snap -. admin only .-> beta
 ```
 
 - The tenant comes only from the API key. No request body field, query parameter or tool argument names a tenant.
 - Every record carries `hospital_tenant_id`, which is also the Cosmos DB partition key. A hospital's serving snapshot is the `shared` partition merged with its own, built on the server (ADR [0007](adr/0007-tenant-partitions-and-shared-library.md)). Communities are computed on that merged graph and stored in the hospital's partition.
-- Tenant IDs must match `^[a-z0-9][a-z0-9_-]{1,62}$`; `system` is reserved for manifests.
+- Tenant IDs must match `^[a-z0-9][a-z0-9_-]{1,62}$`; `system` is reserved for manifests, `all_hospitals` for the admin's view.
+- **An admin reads every hospital** (scope `query:all_hospitals`, ADR [0013](adr/0013-admin-reads-every-hospital.md)). `Principal.graph_scope` is `all_hospitals` for an admin and the key's tenant for every other role; the query graph, the MCP graph tools and the graph screens read that snapshot, while quotas, budgets, metering and audit stay with the key's tenant. The view is the shared partition plus every active hospital's own, each as that hospital is served; an edge two hospitals hold is kept once per hospital (`<edge_id>@<tenant>`, `combine_hospitals`), the evidence ends with each source document's hospital, and the cross-tenant guard checks do not apply. Its cache namespace carries a digest of every hospital's served version, and a change to any hospital rebuilds it. Tests: `tests/integration/test_admin_all_hospitals.py`.
 - Tests: `tests/integration/test_query_graph.py::test_tenants_only_see_their_own_documents`, `tests/unit/test_snapshot.py::test_load_snapshot_never_reads_another_tenants_partition`, `tests/integration/test_storage_contract.py::test_graph_tenants_are_isolated`, `tests/integration/test_api_routes.py::test_mcp_servers_over_http_need_an_mcp_key`.
 
 ## 9. Storage backends

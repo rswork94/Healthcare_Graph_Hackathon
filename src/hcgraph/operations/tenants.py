@@ -32,7 +32,7 @@ from typing import Any
 
 from hcgraph.audit import AuditLog
 from hcgraph.config import Settings
-from hcgraph.schemas import SHARED_TENANT
+from hcgraph.schemas import ALL_HOSPITALS, SHARED_TENANT
 from hcgraph.security import ApiKeyStore, Role
 from hcgraph.security.metering import TenantMeter
 from hcgraph.security.tenants import TenantRegistry
@@ -89,6 +89,8 @@ def _trace_files(settings: Settings) -> list[Path]:
 def _check_tenant(tenant: str) -> None:
     if tenant == SHARED_TENANT:
         raise ValueError("'shared' is the shared library, not a hospital tenant")
+    if tenant == ALL_HOSPITALS:
+        raise ValueError("'all_hospitals' is the admin's view of every hospital, not a tenant")
 
 
 def create_tenant(

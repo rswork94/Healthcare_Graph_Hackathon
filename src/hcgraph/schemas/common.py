@@ -17,6 +17,10 @@ SCHEMA_VERSION = 1
 #: Tenant used for documents every hospital may read (regulation, public guidelines).
 SHARED_TENANT = "shared"
 
+#: Not a tenant: the graph an admin reads, the shared library plus every active hospital's own
+#: documents (ADR 0013). Reserved, so no hospital can be onboarded under this ID.
+ALL_HOSPITALS = "all_hospitals"
+
 TenantId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{1,62}$")]
 
 

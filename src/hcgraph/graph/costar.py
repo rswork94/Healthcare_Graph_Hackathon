@@ -1,7 +1,7 @@
 """The CO-STAR system prompt, split for prompt caching.
 
 ``prompts/costar.v<N>.md`` has a static part (the six CO-STAR sections, the same
-for every request) and a dynamic part after ``---DYNAMIC---`` (tenant, SRE state,
+for every request) and a dynamic part after ``---DYNAMIC---`` (hospitals, SRE state,
 hop radius, verifier feedback and the evidence). The static part is sent as its
 own system block with ``cache_control``, so the provider caches it together with
 the tool definitions; only the dynamic part is paid at the full input price.
@@ -72,6 +72,7 @@ def build_system_message(
     *,
     hospital_tenant_id: str,
     sre_state: str,
+    hospital_scope: str = "",
     hop_radius: int,
     as_of: str,
     evidence: str,
@@ -79,6 +80,7 @@ def build_system_message(
 ) -> SystemMessage:
     values = {
         "{hospital_tenant_id}": hospital_tenant_id,
+        "{hospital_scope}": hospital_scope or hospital_tenant_id,
         "{sre_state}": sre_state,
         "{hop_radius}": str(hop_radius),
         "{as_of}": as_of,
@@ -89,6 +91,7 @@ def build_system_message(
     # Placeholders are replaced one by one (not str.format): evidence may hold braces.
     for placeholder in (
         "{hospital_tenant_id}",
+        "{hospital_scope}",
         "{sre_state}",
         "{hop_radius}",
         "{as_of}",

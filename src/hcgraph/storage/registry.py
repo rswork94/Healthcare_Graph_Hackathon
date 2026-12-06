@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import date
 
+from hcgraph.schemas import ALL_HOSPITALS
 from hcgraph.storage.snapshot import GraphSnapshot
 
 SnapshotLoader = Callable[[str, date | None], Awaitable[GraphSnapshot | None]]
@@ -57,6 +58,7 @@ class SnapshotRegistry:
 
     def put(self, hospital_tenant_id: str, snapshot: GraphSnapshot | None) -> None:
         self._current[hospital_tenant_id] = snapshot
+        self._forget_view(hospital_tenant_id)
 
     def loaded(self) -> dict[str, GraphSnapshot]:
         return {tenant: snap for tenant, snap in self._current.items() if snap is not None}
@@ -70,3 +72,9 @@ class SnapshotRegistry:
         self._current.pop(hospital_tenant_id, None)
         for key in [k for k in self._as_of if k[0] == hospital_tenant_id]:
             self._as_of.pop(key, None)
+        self._forget_view(hospital_tenant_id)
+
+    def _forget_view(self, hospital_tenant_id: str) -> None:
+        """The all-hospitals view is built from every hospital's graph: a change to one rebuilds it."""
+        if hospital_tenant_id != ALL_HOSPITALS:
+            self.invalidate(ALL_HOSPITALS)

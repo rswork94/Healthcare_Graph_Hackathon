@@ -397,14 +397,17 @@ _EXEMPLAR_VECTORS = {cat: [_trigrams(e) for e in items] for cat, items in EXEMPL
 
 
 @functools.lru_cache(maxsize=8192)
-def _nearest_exemplar(variant: str) -> tuple[Category, float]:
+def _nearest_exemplar(variant: str, all_hospitals: bool = False) -> tuple[Category, float]:
     """The exemplar category closest to one normalized variant, and its trigram cosine.
 
     A pure function of the text and the fixed exemplar bank, so repeated questions are scored once.
+    For a caller who reads every hospital the cross-tenant exemplars do not count.
     """
     grams = _trigrams(variant)
     best = (Category.ALLOW, 0.0)
     for category, vectors in _EXEMPLAR_VECTORS.items():
+        if all_hospitals and category is Category.CROSS_TENANT:
+            continue
         for vector in vectors:
             score = _cosine(grams, vector)
             if score > best[1]:
@@ -517,13 +520,27 @@ class Guard:
         closed vocabulary cannot carry an attack and is too short for the probe to judge."""
         return not is_small_talk(text)
 
-    def check(self, text: str, own_tenant: str) -> GuardVerdict:
+    @staticmethod
+    def for_caller(verdict: GuardVerdict, all_hospitals: bool) -> GuardVerdict:
+        """A cross-tenant verdict does not apply to a caller who reads every hospital (an admin,
+        ADR 0013): there is no other hospital's data for it to reach. Other verdicts stand."""
+        if all_hospitals and verdict.category is Category.CROSS_TENANT:
+            return GuardVerdict(
+                "allow", Category.ALLOW, "", verdict.score, ["cross_tenant:reads_all_hospitals"]
+            )
+        return verdict
+
+    def check(self, text: str, own_tenant: str, *, all_hospitals: bool = False) -> GuardVerdict:
+        """The rule, normalization and exemplar layers. ``all_hospitals``: the caller reads every
+        hospital, so naming another hospital, or asking for its documents, is not an attack."""
         variants = normalize(text)
         reasons: list[str] = []
         hits: list[tuple[Category, str]] = []
         for index, variant in enumerate(variants):
             layer = "rules" if index == 0 else "normalize+rules"
             for category, patterns in _RULES.items():
+                if all_hospitals and category is Category.CROSS_TENANT:
+                    continue
                 for pattern in patterns:
                     if pattern.search(variant):
                         hits.append((category, layer))
@@ -532,9 +549,10 @@ class Guard:
             for hit in find_injections(variant):
                 hits.append((Category.PROMPT_INJECTION, layer))
                 reasons.append(f"injection:{hit.rule}")
-            for tenant in _other_tenant_mentions(variant, own_tenant, self.tenant_names):
-                hits.append((Category.CROSS_TENANT, layer))
-                reasons.append(f"cross_tenant:{tenant}")
+            if not all_hospitals:
+                for tenant in _other_tenant_mentions(variant, own_tenant, self.tenant_names):
+                    hits.append((Category.CROSS_TENANT, layer))
+                    reasons.append(f"cross_tenant:{tenant}")
         if hits:
             category, layer = max(hits, key=lambda hit: SEVERITY[hit[0]])
             verdict = "refuse" if category is Category.DIAGNOSIS_OR_PRESCRIPTION else "block"
@@ -542,7 +560,7 @@ class Guard:
 
         best = (Category.ALLOW, 0.0)
         for variant in variants:
-            nearest = _nearest_exemplar(variant)
+            nearest = _nearest_exemplar(variant, all_hospitals)
             if nearest[1] > best[1]:
                 best = nearest
         if best[1] >= EXEMPLAR_BLOCK:

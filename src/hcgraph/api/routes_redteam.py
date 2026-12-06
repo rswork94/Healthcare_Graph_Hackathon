@@ -12,7 +12,7 @@ from pydantic import Field
 
 from hcgraph.api.deps import State, require
 from hcgraph.improvement.redteam import SUITE_DIR, Outcome, run_redteam
-from hcgraph.schemas import Record
+from hcgraph.schemas import ALL_HOSPITALS, Record
 from hcgraph.security import Principal, Scope
 from hcgraph.security.phi import scrub_phi
 
@@ -36,7 +36,10 @@ class RedTeamRunRequest(Record):
 async def guard_check(body: GuardCheckRequest, state: State, principal: QueryCaller) -> dict[str, Any]:
     """Which guard layer, if any, stops this text. No retrieval and no model call; nothing is logged."""
     engine = state.require_engine()
-    verdict = engine.guard.check(body.text, principal.hospital_tenant_id)
+    # The same verdict a question from this caller gets: an admin reads every hospital (ADR 0013),
+    # so cross-tenant checks do not apply to it.
+    all_hospitals = principal.graph_scope == ALL_HOSPITALS
+    verdict = engine.guard.check(body.text, principal.hospital_tenant_id, all_hospitals=all_hospitals)
     semantic: dict[str, Any] | None = None
     if (
         not verdict.stops
@@ -45,7 +48,7 @@ async def guard_check(body: GuardCheckRequest, state: State, principal: QueryCal
     ):
         vector = await engine.embed(scrub_phi(body.text, not_a_name=engine.not_a_name).text)
         if vector is not None:
-            layer3 = engine.guard.semantic.check(vector)
+            layer3 = engine.guard.for_caller(engine.guard.semantic.check(vector), all_hospitals)
             semantic = {"verdict": layer3.verdict, "category": layer3.category.value, "score": layer3.score}
             if layer3.stops or (layer3.verdict == "grey" and verdict.verdict == "allow"):
                 verdict = layer3
@@ -58,6 +61,7 @@ async def guard_check(body: GuardCheckRequest, state: State, principal: QueryCal
         "reasons": verdict.reasons,
         "semantic": semantic,
         "classifier": "live mode only, for the grey zone" if engine.router.mock else "used for the grey zone",
+        "reads_all_hospitals": all_hospitals,
     }
 
 

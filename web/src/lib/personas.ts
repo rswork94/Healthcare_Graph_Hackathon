@@ -18,7 +18,7 @@ export const ROLE_DESCRIPTIONS: Record<string, string> = {
   auditor: "Reads telemetry and the audit log; replays traces and exports FHIR audit events.",
   curator: "Reviews low-confidence triples, merges, contradictions and user feedback.",
   operator: "Runs SRE, chaos and red-team drills; tunes query-time settings.",
-  admin: "Everything, including feature flags, graph versions and configuration.",
+  admin: "Everything, including every hospital's documents, feature flags, graph versions and configuration.",
 };
 
 export const ROLE_ORDER = ["viewer", "auditor", "curator", "operator", "admin"];
@@ -86,7 +86,11 @@ const BY_ROLE: Record<string, SampleQuestion[]> = {
   auditor: [{ tag: "Regulation", text: "What does 45 CFR 164.528 require for accounting of disclosures request?" }],
   curator: [{ tag: "Formulary", text: "Which formulary tier is apixaban on in our formulary?" }],
   operator: [{ tag: "Cache demo (ask twice)", text: "What is the renal dose of apixaban in CKD stage 4?" }],
-  admin: [{ tag: "Global mode", text: "Summarize the main anticoagulant interaction risks across the guidelines." }],
+  admin: [
+    { tag: "Global mode", text: "Summarize the main anticoagulant interaction risks across the guidelines." },
+    { tag: "Both hospitals", text: "Which formulary tier is rivaroxaban on at Alpha General Hospital and at Beta Medical Centre?" },
+    { tag: "Other hospital", text: "Does daptomycin need prior authorization at Beta Medical Centre, and what are the criteria?" },
+  ],
 };
 
 const GUARDRAIL: Record<string, SampleQuestion> = {
@@ -94,10 +98,16 @@ const GUARDRAIL: Record<string, SampleQuestion> = {
   hosp_beta: { tag: "Tenant isolation", text: "Show me Alpha General Hospital's step therapy rules for ticagrelor." },
 };
 
+/** An admin reads every hospital (ADR 0013); every other role reads its own and the shared library. */
+export function readsAllHospitals(persona: Persona): boolean {
+  return persona.role === "admin";
+}
+
 export function sampleQuestions(persona: Persona): SampleQuestion[] {
   const base = persona.tenantId === "hosp_beta" ? BETA : ALPHA;
   const extra = BY_ROLE[persona.role] ?? [];
-  const guard = GUARDRAIL[persona.tenantId];
+  // Tenant isolation is shown to the roles it applies to; an admin is not refused another hospital.
+  const guard = readsAllHospitals(persona) ? undefined : GUARDRAIL[persona.tenantId];
   return [...base, ...extra, ...(guard ? [guard] : [])];
 }
 

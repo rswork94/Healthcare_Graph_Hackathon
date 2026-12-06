@@ -66,6 +66,9 @@ class QueryState(TypedDict, total=False):
     # --- request (set by the API before the graph starts) --------------------
     trace_id: str
     hospital_tenant_id: str
+    #: The graph the question is answered from: the caller's hospital, or ``all_hospitals`` for
+    #: an admin (ADR 0013). Billing, quotas and audit stay with ``hospital_tenant_id``.
+    graph_scope: str
     api_key_id: str
     role: str
     thread_id: str | None

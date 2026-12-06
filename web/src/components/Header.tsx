@@ -10,7 +10,7 @@ import { Icon } from "./Icon";
 import { Badge, cx, DOT, IconButton, Kbd } from "./ui";
 
 export function PersonaSwitcher() {
-  const { labels, label, persona, switchPersona, whoami } = useSession();
+  const { labels, label, persona, switchPersona, whoami, can } = useSession();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
@@ -57,7 +57,10 @@ export function PersonaSwitcher() {
         </span>
         <span className="hidden min-w-0 flex-col leading-tight sm:flex">
           <span className="truncate text-xs font-semibold text-text">{persona.hospital}</span>
-          <span className="truncate text-[11px] text-muted">{humanize(whoami?.role ?? persona.role)}</span>
+          <span className="truncate text-[11px] text-muted">
+            {humanize(whoami?.role ?? persona.role)}
+            {can("query:all_hospitals") ? " · all hospitals" : ""}
+          </span>
         </span>
         <Icon name="chevronDown" size={14} className="shrink-0 text-muted" />
       </button>

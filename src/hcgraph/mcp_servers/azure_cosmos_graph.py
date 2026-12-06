@@ -18,7 +18,7 @@ from hcgraph.mcp_servers import cypher, graph_service
 from hcgraph.mcp_servers.context import current_as_of, current_tenant
 from hcgraph.reliability.dependency import Dependency
 from hcgraph.schemas import Edge
-from hcgraph.schemas.common import SHARED_TENANT
+from hcgraph.schemas.common import ALL_HOSPITALS, SHARED_TENANT
 from hcgraph.storage.faults import FaultInjector, FaultKind, InjectedFaultError
 from hcgraph.storage.protocols import GraphStore
 from hcgraph.storage.registry import SnapshotRegistry
@@ -93,7 +93,8 @@ class GraphService:
     ) -> dict[str, Any]:
         use_store = await self._use_store()
         snapshot = await self._snapshot(tenant)
-        if use_store and self.backend == "store" and self.store is not None:
+        # The admin's all-hospitals view has no partition of its own: it is traversed in memory.
+        if use_store and self.backend == "store" and self.store is not None and tenant != ALL_HOSPITALS:
             timeout = self.dependency.timeout_s if self.dependency is not None else None
             try:
                 result = await asyncio.wait_for(

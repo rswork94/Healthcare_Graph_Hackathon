@@ -58,7 +58,7 @@ from hcgraph.llm import CAPABILITY_TABLE_VERSION
 from hcgraph.logsetup import configure_logging, log
 from hcgraph.prompts import prompt_identities
 from hcgraph.reliability.shedding import ShedError
-from hcgraph.schemas import SCHEMA_VERSION, Record
+from hcgraph.schemas import ALL_HOSPITALS, SCHEMA_VERSION, Record
 from hcgraph.security import ApiKeyStore, Principal, Role, Scope
 from hcgraph.versioning import GUARD_RULES_VERSION, NO_GRAPH, git_sha
 
@@ -263,7 +263,7 @@ def _graph_version(state: AppState) -> str:
     if state.engine is None:
         return NO_GRAPH
     loaded = state.engine.snapshots.loaded()
-    versions = sorted({snapshot.graph_version for snapshot in loaded.values()})
+    versions = sorted({s.graph_version for tenant, s in loaded.items() if tenant != ALL_HOSPITALS})
     return ",".join(versions) or NO_GRAPH
 
 

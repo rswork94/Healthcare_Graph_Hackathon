@@ -391,6 +391,8 @@ export interface GuardCheck {
   reasons: string[];
   semantic: { verdict: string; category: string; score: number } | null;
   classifier: string;
+  /** The caller is an admin, who reads every hospital: cross-tenant checks do not apply (ADR 0013). */
+  reads_all_hospitals?: boolean;
 }
 
 export interface MetricValue {

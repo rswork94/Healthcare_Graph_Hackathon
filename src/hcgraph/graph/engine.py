@@ -81,6 +81,7 @@ from hcgraph.reliability.singleflight import SingleFlight
 from hcgraph.reliability.slo import SloTracker, default_slos
 from hcgraph.retrieval.retriever import Retriever
 from hcgraph.schemas import (
+    ALL_HOSPITALS,
     CACHEABLE_MODES,
     SHARED_TENANT,
     AnswerMode,
@@ -114,7 +115,7 @@ from hcgraph.storage.faults import FaultInjector, FaultKind, InjectedFaultError
 from hcgraph.storage.lifecycle import GraphLifecycle
 from hcgraph.storage.overrides import OverrideStore, apply_overrides, served_version
 from hcgraph.storage.registry import SnapshotRegistry
-from hcgraph.storage.snapshot import GraphSnapshot, PartitionRecords, load_partition
+from hcgraph.storage.snapshot import GraphSnapshot, PartitionRecords, combine_hospitals, load_partition
 from hcgraph.storage.telemetry import LocalTelemetryStore, request_failed
 from hcgraph.terminology.gazetteer import load_gazetteer
 from hcgraph.tools.citation_verifier import verify_answer
@@ -727,7 +728,31 @@ class QueryEngine:
             self.partition_sources[tenant] = source
         return self.partitions[tenant]
 
-    async def _load_snapshot(self, tenant: str, as_of: date | None) -> GraphSnapshot | None:
+    def hospital_tenants(self) -> list[str]:
+        """The hospitals an admin reads (ADR 0013): those in the hospital directory and those
+        onboarded since, less any offboarded. The red-team fixture tenant is in neither."""
+        registered = {r.hospital_tenant_id: r for r in self.tenants.list()}
+        names = set(self.tenant_names) | {t for t, r in registered.items() if r.status == "active"}
+        return sorted(
+            t
+            for t in names
+            if t not in (SHARED_TENANT, ALL_HOSPITALS)
+            and (t not in registered or registered[t].status == "active")
+        )
+
+    def hospital_label(self, tenant: str) -> str:
+        names = self.tenant_names.get(tenant) or []
+        return names[0] if names else tenant
+
+    def hospital_scope(self, scope: str) -> str:
+        """The hospitals a question is answered for, as the CO-STAR prompt names them."""
+        tenants = self.hospital_tenants() if scope == ALL_HOSPITALS else [scope]
+        return "; ".join(f"{self.hospital_label(t)} ({t})" for t in tenants)
+
+    async def _served_parts(
+        self, tenant: str, as_of: date | None
+    ) -> tuple[list[PartitionRecords], list[Any]]:
+        """The shared and the tenant's own partition as served (graph version, curation applied)."""
         lifecycle = self.flags.enabled("graph_promotion") or tenant in self.pinned_versions
         parts = (
             await self.lifecycle.pinned_parts(tenant, as_of=as_of, override=self.pinned_versions.get(tenant))
@@ -751,17 +776,55 @@ class QueryEngine:
         else:
             self.partition_sources[tenant] = "version registry"
         if not parts:
-            return None
+            return [], []
         overrides = []
         if self.flags.enabled("curation") or tenant in self.pinned_overrides:
             overrides = self.overrides.effective(tenant, self.pinned_overrides.get(tenant))
             if overrides:
                 parts = apply_overrides(parts, overrides)
+        return parts, overrides
+
+    async def _load_snapshot(self, tenant: str, as_of: date | None) -> GraphSnapshot | None:
+        if tenant == ALL_HOSPITALS:
+            return await self._load_all_hospitals(as_of)
+        parts, overrides = await self._served_parts(tenant, as_of)
+        if not parts:
+            return None
         build = functools.partial(
             GraphSnapshot.build, tenant, parts, as_of=as_of, ef_search=self.settings.hnsw_ef_search
         )
         snapshot = await asyncio.get_running_loop().run_in_executor(self._snapshot_pool, build)
         snapshot.graph_version = served_version(snapshot.graph_version, overrides)
+        return snapshot
+
+    async def _load_all_hospitals(self, as_of: date | None) -> GraphSnapshot | None:
+        """The admin's graph (ADR 0013): the shared library and every hospital's own partition, each
+        as that hospital is served (its graph version and curation), its own rules kept apart."""
+        shared: PartitionRecords | None = None
+        own: list[PartitionRecords] = []
+        versions: dict[str, str] = {}
+        for tenant in self.hospital_tenants():
+            parts, overrides = await self._served_parts(tenant, as_of)
+            mine = next((p for p in parts if p.hospital_tenant_id == tenant), None)
+            if mine is None:
+                continue
+            shared = shared or next((p for p in parts if p.hospital_tenant_id == SHARED_TENANT), None)
+            own.append(mine)
+            versions[tenant] = served_version(mine.graph_version, overrides)
+        if not own:
+            return None
+        build = functools.partial(
+            GraphSnapshot.build,
+            ALL_HOSPITALS,
+            combine_hospitals(shared, own),
+            as_of=as_of,
+            ef_search=self.settings.hnsw_ef_search,
+        )
+        snapshot = await asyncio.get_running_loop().run_in_executor(self._snapshot_pool, build)
+        # Any hospital's new version or curation decision is a new version of the view.
+        digest = hashlib.sha256(json.dumps(versions, sort_keys=True).encode()).hexdigest()[:12]
+        snapshot.graph_version = f"all-{digest}"
+        snapshot.hospitals = {t: self.hospital_label(t) for t in versions}
         return snapshot
 
     async def snapshot(self, tenant: str, as_of: Any = None) -> GraphSnapshot | None:
@@ -789,6 +852,9 @@ class QueryEngine:
         # Keyed on the primary model, so answers written while the ladder is elevated are reused after it.
         base = cache_namespace(self.versions(self.router.model_id("primary"), graph_version), tenant)
         epoch = self.cache_epochs[tenant] + self.cache_epochs["*"]
+        if tenant == ALL_HOSPITALS:
+            # Retiring a hospital's answers retires the admin's answers drawn from it too.
+            epoch += sum(self.cache_epochs[t] for t in self.hospital_tenants())
         return f"{base}:e{epoch}" if epoch else base
 
     def retrieval_flags(self) -> str:
@@ -849,8 +915,11 @@ class QueryEngine:
                 "rrf_k": int(hp["rrf_k"]),
             },
         )
+        # Recomputed from the graph the cached answer came from: an admin's answer from every hospital's.
         principal = Principal(
-            key_id="system:revalidate", hospital_tenant_id=state["hospital_tenant_id"], role=Role.VIEWER
+            key_id="system:revalidate",
+            hospital_tenant_id=state["hospital_tenant_id"],
+            role=Role.ADMIN if state.get("graph_scope") == ALL_HOSPITALS else Role.VIEWER,
         )
 
         async def refresh() -> None:
@@ -1168,6 +1237,7 @@ class QueryEngine:
             "internal": internal,
             "trace_id": f"tr-{uuid.uuid4().hex[:20]}",
             "hospital_tenant_id": principal.hospital_tenant_id,
+            "graph_scope": principal.graph_scope,
             "api_key_id": principal.key_id,
             "role": principal.role.value,
             "thread_id": request.thread_id,
@@ -1227,7 +1297,7 @@ class QueryEngine:
             try:
                 with (
                     tracing.span("hcgraph.query", self._query_span_attributes(state)) as span,
-                    tenant_scope(principal.hospital_tenant_id),
+                    tenant_scope(principal.graph_scope),
                     as_of_scope(request.as_of),
                 ):
                     final = await self.query_graph.ainvoke(state, {"recursion_limit": RECURSION_LIMIT})
@@ -1276,7 +1346,7 @@ class QueryEngine:
             try:
                 with (
                     tracing.span("hcgraph.query", self._query_span_attributes(state)),
-                    tenant_scope(principal.hospital_tenant_id),
+                    tenant_scope(principal.graph_scope),
                     as_of_scope(request.as_of),
                 ):
                     async for part in self.query_graph.astream(

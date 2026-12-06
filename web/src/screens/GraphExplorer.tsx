@@ -321,7 +321,7 @@ export default function GraphExplorer() {
         icon="graph"
         description={
           s
-            ? `${s.hospital_tenant_id} plus the shared library · graph ${s.graph_version} · as of ${s.as_of}`
+            ? `${s.hospital_tenant_id === "all_hospitals" ? "Every hospital (admin)" : s.hospital_tenant_id} plus the shared library · graph ${s.graph_version} · as of ${s.as_of}`
             : "Entities, relations and their provenance for your hospital and the shared library"
         }
         actions={

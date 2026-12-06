@@ -300,6 +300,13 @@ function Arena() {
               </button>
             ))}
           </div>
+          {session.can("query:all_hospitals") ? (
+            <p className="mt-2 flex items-start gap-1.5 text-xs text-muted">
+              <Icon name="info" size={12} className="mt-0.5 shrink-0" />
+              You are an admin, who reads every hospital, so cross-hospital requests are allowed. Switch to a viewer
+              persona to see tenant isolation block them.
+            </p>
+          ) : null}
         </div>
 
         <div>

@@ -18,7 +18,7 @@ from typing import Literal
 import yaml
 from pydantic import Field
 
-from hcgraph.schemas import SHARED_TENANT, Record, TenantId, utcnow
+from hcgraph.schemas import ALL_HOSPITALS, SHARED_TENANT, Record, TenantId, utcnow
 
 
 class TenantRecord(Record):
@@ -91,6 +91,8 @@ class TenantRegistry:
     ) -> TenantRecord:
         if hospital_tenant_id == SHARED_TENANT:
             raise ValueError("'shared' is the shared library, not a hospital tenant")
+        if hospital_tenant_id == ALL_HOSPITALS:
+            raise ValueError("'all_hospitals' is the admin's view of every hospital, not a tenant")
         self.refresh()  # never overwrite a tenant another process added
         existing = self._records.get(hospital_tenant_id)
         if existing is not None and existing.status == "active":

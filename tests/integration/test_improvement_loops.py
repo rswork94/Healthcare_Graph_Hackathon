@@ -86,7 +86,7 @@ def test_every_evaluation_runs_the_regression_cases(tmp_path: Path) -> None:
 
     report = asyncio.run(run())
     assert report["regression"]["cases"] == 1 and report["regression"]["failed"] == []
-    assert report["versions"]["prompts"]["costar"].startswith("v2:")
+    assert report["versions"]["prompts"]["costar"].startswith("v3:")
 
 
 @pytest.fixture

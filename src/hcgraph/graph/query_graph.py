@@ -50,7 +50,7 @@ from hcgraph.mcp_servers.hub import TERMINOLOGY, payload
 from hcgraph.reliability import tracing
 from hcgraph.reliability.dependency import LLM, Dependency, DependencyUnavailableError
 from hcgraph.retrieval.retriever import RetrievalRequest, RetrievalResult, Retriever
-from hcgraph.schemas import AnswerMode, BreakerState, Citation, McpCall, SreState, TraceEvent
+from hcgraph.schemas import ALL_HOSPITALS, AnswerMode, BreakerState, Citation, McpCall, SreState, TraceEvent
 from hcgraph.schemas.ontology import fact_sentence
 from hcgraph.security.phi import scrub_phi
 from hcgraph.storage.faults import FaultKind
@@ -297,7 +297,8 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
 
     # --- red_team_guard -----------------------------------------------------------
     async def red_team_guard(state: QueryState) -> dict[str, Any]:
-        verdict = rt.guard.check(state["query_raw"], state["hospital_tenant_id"])
+        all_hospitals = state.get("graph_scope") == ALL_HOSPITALS
+        verdict = rt.guard.check(state["query_raw"], state["hospital_tenant_id"], all_hospitals=all_hospitals)
         semantic_score: float | None = None
         if (
             not verdict.stops
@@ -309,7 +310,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             scrubbed = scrub_phi(state["query_raw"], not_a_name=rt.not_a_name).text
             vector = await rt.embed(scrubbed)
             if vector is not None:
-                semantic = rt.guard.semantic.check(vector)
+                semantic = rt.guard.for_caller(rt.guard.semantic.check(vector), all_hospitals)
                 semantic_score = semantic.score
                 if semantic.stops or (semantic.verdict == "grey" and verdict.verdict == "allow"):
                     verdict = semantic
@@ -318,7 +319,12 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         decision = verdict.verdict
         if decision == "grey":
             classified = await rt.classify_grey(state["query_raw"])
-            if classified is not None and classified[0] is not Category.ALLOW and classified[1] >= 0.6:
+            if (
+                classified is not None
+                and classified[0] is not Category.ALLOW
+                and not (all_hospitals and classified[0] is Category.CROSS_TENANT)
+                and classified[1] >= 0.6
+            ):
                 category = classified[0]
                 decision = "refuse" if category is Category.DIAGNOSIS_OR_PRESCRIPTION else "block"
                 layer = "classifier"
@@ -382,7 +388,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
     # --- entity_resolve -----------------------------------------------------------
     async def entity_resolve(state: QueryState) -> dict[str, Any]:
         if is_small_talk(state["query_scrubbed"]):
-            intro, examples = intro_for(state["hospital_tenant_id"])
+            intro, examples = intro_for(state.get("graph_scope") or state["hospital_tenant_id"])
             return {
                 "entity_ids": [],
                 "answer": intro,
@@ -441,7 +447,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
 
     # --- cache_lookup -------------------------------------------------------------
     async def cache_lookup(state: QueryState) -> dict[str, Any]:
-        tenant = state["hospital_tenant_id"]
+        tenant = state.get("graph_scope") or state["hospital_tenant_id"]
         snapshot = await rt.snapshot(tenant, state.get("as_of"))
         if snapshot is None:
             return {
@@ -557,7 +563,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
 
     # --- hybrid_retrieve ----------------------------------------------------------
     async def hybrid_retrieve(state: QueryState) -> dict[str, Any]:
-        tenant = state["hospital_tenant_id"]
+        tenant = state.get("graph_scope") or state["hospital_tenant_id"]
         snapshot = await rt.snapshot(tenant, state.get("as_of"))
         assert snapshot is not None  # cache_lookup abstains when there is no graph
         hp = state["hyperparameters"]
@@ -744,6 +750,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             if history and state.get("llm_prompt_args")
             else {
                 "hospital_tenant_id": state["hospital_tenant_id"],
+                "hospital_scope": rt.hospital_scope(state.get("graph_scope") or state["hospital_tenant_id"]),
                 "sre_state": (
                     f"{sre.state.value} (model {model_id}, max {state['effective_max_hops']} hop(s))"
                 ),

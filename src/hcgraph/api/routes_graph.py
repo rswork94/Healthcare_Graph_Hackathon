@@ -26,7 +26,8 @@ class CypherRequest(Record):
 
 
 async def _snapshot(state: State, principal: Principal) -> GraphSnapshot:
-    snapshot = await state.require_engine().snapshot(principal.hospital_tenant_id)
+    # The caller's hospital, or every hospital for an admin (ADR 0013).
+    snapshot = await state.require_engine().snapshot(principal.graph_scope)
     if snapshot is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no knowledge graph for this tenant")
     return snapshot
@@ -243,6 +244,6 @@ async def communities(
 async def cypher(body: CypherRequest, state: State, principal: GraphCaller) -> dict[str, Any]:
     """Read-only Cypher subset through ``mcp-azure-cosmos-graph`` (the tenant comes from the key)."""
     engine = state.require_engine()
-    with tenant_scope(principal.hospital_tenant_id):
+    with tenant_scope(principal.graph_scope):
         result, call = await engine.hub.call(GRAPH, "cypher_query", {"query": body.query})
     return {**result, "mcp": call.model_dump(mode="json")}

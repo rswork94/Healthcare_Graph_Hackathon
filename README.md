@@ -22,7 +22,7 @@ make web         # build the React console into web/dist
 make demo        # API and console in mock mode: no API key, no cost
 ```
 
-Open **http://127.0.0.1:8100**. The console starts as the **admin** of Alpha General Hospital, with access to every screen; switch persona (viewer, curator, operator, admin, auditor; Alpha or Beta hospital) in the header. Say *hi* to get a short description of what the tool does, or ask, for example, *"Is there an interaction between warfarin and amiodarone, and how should it be managed?"*. The first start downloads the embedding model (about 210 MB).
+Open **http://127.0.0.1:8100**. The console starts as the **admin** of Alpha General Hospital, with access to every screen and to every hospital's documents (an admin's answers say which hospital each rule belongs to; other roles see only their own hospital and the shared library); switch persona (viewer, curator, operator, admin, auditor; Alpha or Beta hospital) in the header. Say *hi* to get a short description of what the tool does, or ask, for example, *"Is there an interaction between warfarin and amiodarone, and how should it be managed?"*. The first start downloads the embedding model (about 210 MB).
 
 **Live answers from Claude**, either way:
 

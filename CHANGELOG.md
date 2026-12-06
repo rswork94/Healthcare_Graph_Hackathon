@@ -4,6 +4,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Changed (admin reads every hospital)
+- An admin asks about, and explores, every hospital's documents (new scope `query:all_hospitals`, ADR 0013); every other role still reads only its own hospital and the shared library, and is still refused another hospital's documents. The admin's graph (`all_hospitals`, a reserved name) keeps an edge both hospitals hold once per hospital (`<edge_id>@<tenant>`, `hcgraph.storage.snapshot.combine_hospitals`), the evidence lists each source document's hospital, and the CO-STAR prompt v3 asks the model to say which hospital each rule belongs to. The guard's cross-tenant checks do not apply to an admin; its quotas, budget and audit entries stay with its own hospital. The admin's greeting, sample questions and red-team arena say so.
+
 ### Changed (fewer degraded answers, admin by default, greetings)
 - The demo's injected rate-limit episode is a drill: a fault injected by synthetic traffic hits only synthetic requests (`Fault.synthetic_only`), and until the ladder has recovered from it, people's questions see the normal ladder and pass the LLM breaker (`SreController.state_for_request`). The console shows "Demo drill" instead of the degraded-answers banner.
 - A latency alert moves the ladder only with at least 30 requests in the window (`Thresholds.latency_min_requests`): a single person's multi-second live answers no longer switch everyone to one hop, the fallback model and extractive answers.

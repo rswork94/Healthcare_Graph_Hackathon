@@ -15,7 +15,7 @@ from hcgraph.schemas.answer import (
     StructuredAnswer,
     TraceEvent,
 )
-from hcgraph.schemas.common import SCHEMA_VERSION, SHARED_TENANT, Record, TenantId, utcnow
+from hcgraph.schemas.common import ALL_HOSPITALS, SCHEMA_VERSION, SHARED_TENANT, Record, TenantId, utcnow
 from hcgraph.schemas.kg import (
     Chunk,
     ChunkKind,
@@ -57,6 +57,7 @@ from hcgraph.schemas.trace import (
 )
 
 __all__ = [
+    "ALL_HOSPITALS",
     "CACHEABLE_MODES",
     "SCHEMA_VERSION",
     "SHARED_TENANT",

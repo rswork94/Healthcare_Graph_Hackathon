@@ -20,13 +20,20 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import Field
+from pydantic import Field, field_validator
 
-from hcgraph.schemas import Record, TenantId, utcnow
-from hcgraph.security.roles import Role
+from hcgraph.schemas import ALL_HOSPITALS, Record, TenantId, utcnow
+from hcgraph.security.roles import Role, Scope, has_scope
 
 KEY_PREFIX = "hcg_"
 _ALPHABET = string.ascii_letters + string.digits
+
+
+def _a_hospital(tenant: str) -> str:
+    """A key belongs to one hospital. ``all_hospitals`` is the view an admin's scope grants, not a tenant."""
+    if tenant == ALL_HOSPITALS:
+        raise ValueError(f"{ALL_HOSPITALS!r} is not a tenant a key can belong to")
+    return tenant
 
 
 class ApiKeyRecord(Record):
@@ -43,6 +50,8 @@ class ApiKeyRecord(Record):
     #: ``X-HCGraph-Priority`` header, never raise it.
     priority: Literal["interactive", "evaluation", "batch"] = "interactive"
 
+    _hospital = field_validator("hospital_tenant_id")(_a_hospital)
+
     @property
     def active(self) -> bool:
         return self.revoked_at is None
@@ -54,6 +63,14 @@ class Principal(Record):
     key_id: str
     hospital_tenant_id: TenantId
     role: Role
+
+    _hospital = field_validator("hospital_tenant_id")(_a_hospital)
+
+    @property
+    def graph_scope(self) -> str:
+        """The graph this caller reads: its own hospital's (with the shared library), or for an
+        admin every hospital's (ADR 0013). Billing, quotas and the audit log stay with its own."""
+        return ALL_HOSPITALS if has_scope(self.role, Scope.QUERY_ALL_HOSPITALS) else self.hospital_tenant_id
 
 
 def hash_key(key: str) -> str:

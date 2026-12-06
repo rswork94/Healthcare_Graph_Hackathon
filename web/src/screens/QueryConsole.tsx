@@ -22,7 +22,7 @@ import {
 import { splitCitations } from "../lib/citations";
 import { formatInt, formatMs, formatRatio, humanize } from "../lib/format";
 import { nodeLabel, phaseAfter } from "../lib/evidence";
-import { sampleQuestions } from "../lib/personas";
+import { readsAllHospitals, sampleQuestions } from "../lib/personas";
 import { buildHash, navigate, useRoute } from "../lib/router";
 import { cancelRun, runQuestion } from "../state/queryRunner";
 import { useSession } from "../state/session";
@@ -396,7 +396,11 @@ function SamplesPanel({ onAsk, busy }: { onAsk: (text: string) => void; busy: bo
   const samples = sampleQuestions(persona);
   return (
     <Card data-tour="samples">
-      <CardHeader title="Sample questions" subtitle={`For ${persona.hospital}, ${persona.role}`} icon="sparkle" />
+      <CardHeader
+        title="Sample questions"
+        subtitle={readsAllHospitals(persona) ? `For an admin: every hospital` : `For ${persona.hospital}, ${persona.role}`}
+        icon="sparkle"
+      />
       <ul className="divide-y divide-line">
         {samples.map((sample) => (
           <li key={sample.text}>

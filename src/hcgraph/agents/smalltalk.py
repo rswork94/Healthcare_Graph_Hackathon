@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import re
 
+from hcgraph.schemas import ALL_HOSPITALS
+
 #: Greetings, with any run of repeated letters ("hiii", "heyyy", "hellooo").
 _GREETING = re.compile(
     r"(hi+|hey+|hel+o+|hiya|howdy|yo|hola|namaste|greetings|good (morning|afternoon|evening|day))"
@@ -78,6 +80,15 @@ EXAMPLES: dict[str, list[str]] = {
         "Does daptomycin need prior authorization on our formulary, and what are the criteria?",
         "What is our internal requirement for consent collection, and which regulation section governs it?",
     ],
+    # An admin reads every hospital (ADR 0013).
+    ALL_HOSPITALS: [
+        "Which formulary tier is rivaroxaban on at Alpha General Hospital and at Beta Medical Centre?",
+        "Does daptomycin need prior authorization at Beta Medical Centre, and what are the criteria?",
+        "When amiodarone is added to warfarin, which enzyme explains the interaction, "
+        "how should it be managed, and what monitoring is needed?",
+        "What is Alpha General Hospital's internal requirement for audit log review, "
+        "and which regulation section governs it?",
+    ],
 }
 
 INTRO = (
@@ -91,6 +102,17 @@ INTRO = (
 )
 
 
-def intro_for(tenant: str) -> tuple[str, list[str]]:
-    """The reply and the example questions offered with it."""
-    return INTRO, list(EXAMPLES.get(tenant, EXAMPLES["hosp_alpha"]))
+INTRO_ALL_HOSPITALS = INTRO.replace(
+    "I answer questions about your hospital's clinical guidelines, drug formulary,",
+    "As an admin you can ask about every hospital on this service: their clinical guidelines, "
+    "drug formularies,",
+).replace(
+    "and is checked claim by claim before you see it.",
+    "says which hospital each rule belongs to, and is checked claim by claim before you see it.",
+)
+
+
+def intro_for(scope: str) -> tuple[str, list[str]]:
+    """The reply and the example questions offered with it, for the graph the caller reads."""
+    intro = INTRO_ALL_HOSPITALS if scope == ALL_HOSPITALS else INTRO
+    return intro, list(EXAMPLES.get(scope, EXAMPLES["hosp_alpha"]))

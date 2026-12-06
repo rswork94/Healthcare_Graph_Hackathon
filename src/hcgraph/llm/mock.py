@@ -42,6 +42,9 @@ FACT_LINE = re.compile(
     r"^\[F(?P<n>\d+)\] (?P<head>.+?) \((?P<ht>[A-Za-z]+)\) -\[(?P<rel>[A-Z_]+)\]-> (?P<tail>.+?) "
     r"\((?P<tt>[A-Za-z]+)\)(?: \| (?P<attrs>.*?))? \| (?P<cite>\[Source: [^\]]+\])$"
 )
+#: A line of the "Source hospitals" list that ends the evidence for an admin (ADR 0013).
+HOSPITAL_LINE = re.compile(r"^- (?P<doc>[A-Za-z0-9._-]+): (?P<hospital>.+)$")
+_CITED_DOC = re.compile(r"\[Source: (?P<doc>[^|\]]+?) \|")
 _WORD = re.compile(r"[a-z0-9][a-z0-9/-]+")
 _ICD = re.compile(r"\b[A-TV-Z]\d{2}\.[0-9A-Z]{1,4}\b")
 _CPT = re.compile(r"\b(?:CPT\s*)?(\d{5})\b")
@@ -123,16 +126,35 @@ class MockChatModel(BaseChatModel):
             )
             return AIMessage(content=text, usage_metadata=self._usage(system, question, text))
 
+        hospitals = self._hospitals(system)
         sentences: list[str] = []
         for m in chosen:
             details = f" ({_clip(m['attrs'])})" if m["attrs"] else ""
             body = f"{m['head']} {relation_phrase(m['rel'])} {m['tail']}{details}"
+            cited = _CITED_DOC.match(m["cite"])
+            hospital = hospitals.get(cited["doc"]) if cited else None
+            if hospital:
+                # Evidence from several hospitals: say whose rule it is, as the prompt asks.
+                body = f"at {hospital}, {body}"
             sentences.append(f"{body[:1].upper()}{body[1:]} {m['cite']}.")
         lead = sentences[0]
         rest = "\n".join(f"- {s}" for s in sentences[1:])
         text = lead + ("\n\nSupporting chain:\n" + rest if rest else "")
         text += "\n\nCaveat: protocol-level summary of the cited documents; apply clinical judgement."
         return AIMessage(content=text, usage_metadata=self._usage(system, question, text))
+
+    @staticmethod
+    def _hospitals(system: str) -> dict[str, str]:
+        """Document -> hospital from the "Source hospitals" list; the shared library is no hospital's."""
+        _, found, legend = system.partition("## Source hospitals")
+        if not found:
+            return {}
+        out: dict[str, str] = {}
+        for line in legend.splitlines():
+            m = HOSPITAL_LINE.match(line.strip())
+            if m and not m["hospital"].startswith("shared library"):
+                out[m["doc"]] = m["hospital"]
+        return out
 
     @staticmethod
     def _tool_call(question: str, system: str, tool_names: set[str]) -> dict[str, Any] | None:

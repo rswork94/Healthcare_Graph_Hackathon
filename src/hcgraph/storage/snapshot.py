@@ -22,8 +22,9 @@ import gzip
 import hashlib
 import io
 import json
+from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -42,7 +43,7 @@ from hcgraph.schemas import (
     EmbeddingLevel,
     Entity,
 )
-from hcgraph.schemas.common import SHARED_TENANT
+from hcgraph.schemas.common import ALL_HOSPITALS, SHARED_TENANT
 from hcgraph.schemas.ontology import edge_weight
 from hcgraph.storage.protocols import BlobStore, GraphStore
 
@@ -336,6 +337,43 @@ def merge_entities(hospital_tenant_id: str, groups: Iterable[Sequence[Entity]]) 
     return sorted(merged.values(), key=lambda e: e.entity_id)
 
 
+def combine_hospitals(
+    shared: PartitionRecords | None, hospitals: Sequence[PartitionRecords]
+) -> list[PartitionRecords]:
+    """The partitions of the all-hospitals snapshot an admin reads (ADR 0013): the shared library,
+    then each hospital's own.
+
+    Hospitals share entity IDs (a drug, a formulary tier), so the same edge, such as "ticagrelor
+    COVERED_UNDER tier 2", can sit in two hospitals' partitions with different attributes (a
+    quantity limit, criteria). Merged by ID, as a hospital's snapshot merges its own edges with the
+    shared library's, one hospital's rule would be served as both hospitals' rule. So an edge that
+    more than one hospital holds is kept once per hospital, as ``<edge_id>@<tenant>``, with that
+    hospital's documents and attributes; the shared library's copy is folded into each of them.
+    """
+    owners: dict[str, set[str]] = defaultdict(set)
+    for part in hospitals:
+        for edge in part.edges:
+            owners[edge.edge_id].add(part.hospital_tenant_id)
+    split = {edge_id for edge_id, tenants in owners.items() if len(tenants) > 1}
+    if not split:
+        return [p for p in (shared, *hospitals) if p is not None]
+    shared_edges = {e.edge_id: e for e in shared.edges} if shared is not None else {}
+    combined: list[PartitionRecords] = []
+    if shared is not None:
+        combined.append(replace(shared, edges=[e for e in shared.edges if e.edge_id not in split]))
+    for part in hospitals:
+        tenant = part.hospital_tenant_id
+        edges: list[Edge] = []
+        for edge in part.edges:
+            if edge.edge_id in split:
+                common = [shared_edges[edge.edge_id]] if edge.edge_id in shared_edges else []
+                own = merge_edges(tenant, [common, [edge]])[0]
+                edge = own.model_copy(update={"edge_id": f"{edge.edge_id}@{tenant}"})
+            edges.append(edge)
+        combined.append(replace(part, edges=edges))
+    return combined
+
+
 def in_force(
     status: DocumentStatus, effective_from: date | None, effective_to: date | None, as_of: date
 ) -> bool:
@@ -387,6 +425,8 @@ class GraphSnapshot:
     #: Edges kept for history only (their documents are superseded or not yet in force).
     inactive_edge_ids: set[str] = field(default_factory=set)
     sources: dict[str, str] = field(default_factory=dict)
+    #: tenant -> hospital name, for a snapshot of more than one hospital (the admin's view, ADR 0013).
+    hospitals: dict[str, str] = field(default_factory=dict)
     #: level -> (IDs, unit vectors), the same rows as the HNSW index: exact similarity for every candidate.
     vectors: dict[EmbeddingLevel, tuple[list[str], Matrix]] = field(default_factory=dict)
     _rows: dict[EmbeddingLevel, dict[str, int]] = field(default_factory=dict, repr=False)
@@ -410,11 +450,15 @@ class GraphSnapshot:
         entities = {e.entity_id: e for e in merge_entities(hospital_tenant_id, [p.entities for p in parts])}
         edges = {e.edge_id: e for e in merge_edges(hospital_tenant_id, [p.edges for p in parts])}
         active = {e.edge_id for e in effective_edges(edges.values(), in_force)}
-        # Communities are computed over the merged graph and stored in the tenant's own partition.
-        community_source = (
-            own if own is not None and own.communities else next((p for p in parts if p.communities), None)
-        )
-        communities = {c.community_id: c for c in (community_source.communities if community_source else [])}
+        # Communities are computed over the merged graph and stored in the tenant's own partition;
+        # the all-hospitals view takes every hospital's.
+        if hospital_tenant_id == ALL_HOSPITALS:
+            community_sources = [p for p in parts if p.hospital_tenant_id != SHARED_TENANT and p.communities]
+        else:
+            fallback = next((p for p in parts if p.communities), None)
+            source = own if own is not None and own.communities else fallback
+            community_sources = [source] if source is not None else []
+        communities = {c.community_id: c for p in community_sources for c in p.communities}
         for community in communities.values():
             for entity_id in community.entity_ids:
                 if entity_id in entities:

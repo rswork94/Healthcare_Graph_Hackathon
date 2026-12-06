@@ -13,7 +13,14 @@ from hcgraph.agents.sre import SreController
 from hcgraph.config import Settings, load_flags, load_hyperparameters
 from hcgraph.graph.engine import QueryEngine
 from hcgraph.llm.router import synthetic_traffic
-from hcgraph.schemas import AnswerMode, BreakerState, HealthSample, QueryRequest, QueryResponse
+from hcgraph.schemas import (
+    ALL_HOSPITALS,
+    AnswerMode,
+    BreakerState,
+    HealthSample,
+    QueryRequest,
+    QueryResponse,
+)
 from hcgraph.security import Principal, Role
 from hcgraph.storage.faults import FaultInjector, FaultKind
 
@@ -82,10 +89,15 @@ def test_the_guard_probe_skips_small_talk_only() -> None:
 
 
 async def test_a_greeting_is_answered_with_the_tools_purpose_and_examples(engine: QueryEngine) -> None:
-    response = await ask(engine, "hii")
+    viewer = Principal(key_id="key_viewer", hospital_tenant_id="hosp_alpha", role=Role.VIEWER)
+    response = await engine.answer(viewer, QueryRequest(query="hii"))
     assert response.answer_mode is AnswerMode.CLARIFICATION
     assert "question-answering assistant" in response.answer and "not medical advice" in response.answer
     assert response.clarification_options == EXAMPLES["hosp_alpha"]
+    # An admin reads every hospital, and is told so.
+    response = await ask(engine, "hii")
+    assert "every hospital" in response.answer
+    assert response.clarification_options == EXAMPLES[ALL_HOSPITALS]
     nodes = [e.node for e in response.trace]
     assert "hybrid_retrieve" not in nodes and "reason" not in nodes
     assert next(e.detail for e in response.trace if e.node == "entity_resolve")["intent"] == "small_talk"

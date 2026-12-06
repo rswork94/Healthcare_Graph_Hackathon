@@ -44,7 +44,7 @@ def test_costar_static_part_comes_first_and_is_placeholder_free() -> None:
     static, dynamic = load_prompt("costar").text.split("---DYNAMIC---")
     assert "{" not in static
     for placeholder in (
-        "{hospital_tenant_id}",
+        "{hospital_scope}",
         "{sre_state}",
         "{hop_radius}",
         "{evidence}",

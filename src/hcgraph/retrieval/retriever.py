@@ -414,9 +414,32 @@ class Retriever:
             result.chunk_ids.append(chunk_id)
             result.citable[chunk_id] = [chunk.doc_id]
             result.evidence[chunk_id] = chunk.text
+        lines.extend(self._hospital_legend(snapshot, result))
         result.context_text = "\n".join(lines)
         result.sent_tokens = count_tokens(result.context_text, self.settings)
         result.baseline_tokens = max(baseline, result.sent_tokens)
+
+    @staticmethod
+    def _hospital_legend(snapshot: GraphSnapshot, result: RetrievalResult) -> list[str]:
+        """For a snapshot of several hospitals (an admin's, ADR 0013): whose each cited document is,
+        so the answer can say which hospital a rule belongs to. Empty for one hospital."""
+        if len(snapshot.hospitals) < 2:
+            return []
+        docs = [e["doc_id"] for e in result.edges if e.get("doc_id")]
+        docs += [snapshot.chunks[c].doc_id for c in result.chunk_ids if c in snapshot.chunks]
+        lines = ["## Source hospitals"]
+        for doc_id in dict.fromkeys(docs):
+            document = snapshot.documents.get(doc_id)
+            if document is None:
+                continue
+            owner = document.hospital_tenant_id
+            whose = (
+                "shared library (applies to every hospital)"
+                if owner == SHARED_TENANT
+                else snapshot.hospitals.get(owner, owner)
+            )
+            lines.append(f"- {doc_id}: {whose}")
+        return lines if len(lines) > 1 else []
 
     def _flat(
         self,
