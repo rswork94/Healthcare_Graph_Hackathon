@@ -8,7 +8,7 @@ Everything runs on this machine from local files: no Docker, no cloud account, n
 
 ## Quick start
 
-Requirements: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12), Node.js 20 or later. Optional: [k6](https://k6.io) and [JMeter](https://jmeter.apache.org) for the load tests.
+Requirements: macOS or Linux (on Windows, use WSL 2) with `git` and `make`, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself), and Node.js 22.13 or later (CI uses 24). Optional: [k6](https://k6.io) and [JMeter](https://jmeter.apache.org) for the load tests, and [gitleaks](https://github.com/gitleaks/gitleaks) for `make ci`.
 
 ```bash
 git clone https://github.com/rswork94/Healthcare_Graph_Hackathon.git
@@ -152,7 +152,7 @@ Rows 1, 2, 3, 5 and 6 are live runs on Claude Opus 5.5 (USD 2.00 for the evaluat
 
 | Command | What it does | Cost |
 |---|---|---|
-| `make test` | Unit, integration and chaos tests in mock mode, network blocked | none |
+| `make test` | Unit, integration and chaos tests in mock mode, network blocked (the first run fetches two small tokenizer files first) | none |
 | `make ci` | Lint, types, layering contracts, tests, regression cases, the evaluation gate, dependency and secret audits, OpenAPI contract | none |
 | `make eval` / `make eval-ablations` | Golden test split in mock mode: retrieval KPIs are real, answers rule-based; ablations against flat RAG, hop radius and pruning | none |
 | `make eval-live` | The test split answered by the selected Claude model (the committed run used Opus 5.5), then asked again for the cache | prints its estimate first (about USD 2 on Opus 5.5) |

@@ -8,16 +8,17 @@ UV := uv run
 .PHONY: help install warmup corpus verify-codes ingest ingest-mock ingest-replay ingest-estimate test test-azure \
 	lint fmt typecheck arch audit secrets openapi map graph ci spikes spikes-paid clean \
 	redteam redteam-live chaos-rca chaos-rca-live guard-bank golden-set eval eval-ablations eval-live kpi-report token-savings \
-	load-serve load-smoke load-k6 load-jmeter load-summary load-rca web serve demo
+	load-serve load-smoke load-k6 load-jmeter load-summary load-rca web serve demo tokenizers
 .PHONY: regression eval-gate shadow sweep sweep-small redteam-mutate redteam-extended graph-versions reports \
 	kpi-history audit-export chaos backup backup-drill retention sbom
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-17s %s\n", $$1, $$2}'
 
-install: ## create the virtualenv and install dependencies (locked)
+install: ## create the virtualenv and install dependencies (locked); adds the git hooks in a git checkout
 	uv sync --python 3.12
-	$(UV) pre-commit install
+	@if git rev-parse --git-dir >/dev/null 2>&1; then $(UV) pre-commit install; \
+	else echo "Not a git checkout (a ZIP download?): the git hooks are skipped; everything else works."; fi
 
 warmup: ## download the tokenizers and the embedding model (about 210 MB, once)
 	$(UV) hcgraph warmup
@@ -44,7 +45,10 @@ ingest-mock: ## build the graph with the rule-based extractor and local files: n
 	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true HCGRAPH_STORAGE_BACKEND=local \
 		$(UV) hcgraph ingest $(INGEST_ARGS) --extractor rules
 
-test: ## unit and integration tests: mock mode, network blocked
+tokenizers: ## fetch the two tokenizer files the tests count with (small, once; make test runs this first)
+	@$(UV) python -c "from hcgraph.llm.tokens import warmup; warmup()"
+
+test: tokenizers ## unit and integration tests: mock mode, network blocked
 	$(UV) pytest -m "not live"
 
 test-azure: ## the storage contract against real Azure Blob and Cosmos DB endpoints set in .env (optional)
