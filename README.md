@@ -28,6 +28,8 @@ For live answers from Claude, copy `.env.example` to `.env`, set `HCGRAPH_ANTHRO
 
 The knowledge graph ships prebuilt in `data/snapshot/`, so no ingest is needed to start.
 
+**Synthetic demo traffic.** On start-up, `make demo` and `make serve` send a short scripted burst through the API, then one question every 20 seconds, so every screen has data from the first minute: golden questions for both hospitals and their cached repeats, a question carrying a made-up patient identifier, blocked attacks from a separate key (which gets flagged), ratings and a curator triage, a hyperparameter change and its revert, and a 30-second injected model rate-limit episode that opens an incident with its RCA report, lifecycle and remediation proposals. It is always answered by the mock model, even with a live key, so it costs nothing and is never served to a real question. Answers in the first minute may be degraded while the injected episode runs. The script is [config/demo_traffic.yaml](config/demo_traffic.yaml); `HCGRAPH_DEMO_TRAFFIC=false` switches it off.
+
 ## What the case study asked for, and where it is
 
 | Requirement | Where |
@@ -36,14 +38,63 @@ The knowledge graph ships prebuilt in `data/snapshot/`, so no ingest is needed t
 | Cyclic LangGraph `StateGraph` with a CO-STAR prompt | `src/hcgraph/graph/query_graph.py` (hop-expansion loop, tool loop, verify-and-retry loop), prompt `prompts/costar.v2.md` |
 | Three MCP servers | `mcp-clinical-terminology`, `mcp-azure-cosmos-graph`, `mcp-telemetry-store` in `src/hcgraph/mcp_servers/`; in process on the hot path and over HTTP at `/mcp/*` |
 | Three typed tools | `phi_redaction_scrubber`, `multi_hop_subgraph_retriever`, `citation_verifier` in `src/hcgraph/tools/` |
-| Token optimization | Pruning, adaptive hop radius, context budget, five cache layers, provider prompt caching: [docs/TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md) |
+| Token optimization | Pruning, adaptive hop radius, context budget, five cache layers (in process, or Redis with RediSearch when `HCGRAPH_REDIS_URL` is set), provider prompt caching: [docs/TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md) |
 | Observability, SRE, RCA and Red Team agents | `src/hcgraph/agents/`; the ops graph in `src/hcgraph/graph/ops_graph.py` |
-| k6 and JMeter load tests | `tests/load/`; results in `tests/load/results/` |
+| k6 and JMeter load tests | `tests/load/`; results in `tests/load/results/`: k6 HTML report and JSON summary, JMeter HTML dashboard with `statistics.json`, merged in `summary.json` |
 | RCA report | [docs/RCA_report.md](docs/RCA_report.md): live reports written by the RCA agent (Claude Opus 5.5) from injected faults; [docs/RCA_load_test.md](docs/RCA_load_test.md): the incidents the SRE agent opened by itself during the 1,000-VU load test |
 | Red-team suite and ASR report | `tests/red_team/` ([asr_report.md](tests/red_team/asr_report.md)) |
 | Interactive UI | `web/`, served at `/` |
 | Azure deployment | `Dockerfile`, `infra/azure/`, [docs/DEPLOY_AZURE.md](docs/DEPLOY_AZURE.md): written, not run (see Deviations) |
 | Codebase graph indexing | [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md) (`make map`) and `graphify-out/` (`make graph`), measured in [docs/TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph clients["Clients"]
+    ui["React console<br/>3D graph, DAG, ops dashboards"]
+    apic["API and MCP clients<br/>API key: tenant and role"]
+  end
+  subgraph app["hcgraph serve: FastAPI, one process"]
+    routes["/api/v1 routes<br/>auth, rate limits, quotas"]
+    qg["Query graph<br/>(LangGraph, cyclic)"]
+    og["Ops graph<br/>SRE agent, RCA agent"]
+    guard["Red Team guard<br/>4 layers"]
+    obs["Observability agent<br/>traces, KPIs, metrics"]
+    hub["3 MCP servers<br/>terminology, graph, telemetry"]
+    caches["Caches: embedding, subgraph,<br/>exact and semantic answers"]
+    router["Model router<br/>admission, spend cap"]
+    snaps["Per-tenant graph<br/>in memory + HNSW"]
+  end
+  subgraph ingest["hcgraph ingest (offline)"]
+    steps["1 load PDF, DOCX, FHIR<br/>2 chunk 500/50<br/>3 triples + RxNorm/ICD-10/CPT<br/>4 communities, bge embeddings<br/>5 property graph + HNSW<br/>6 persist by tenant"]
+  end
+  store[("Graph and blob store<br/>local files, or Cosmos DB + Blob")]
+  redis[("Redis<br/>optional")]
+  claude["Claude Opus 5.5<br/>Sonnet 5.5 fallback"]
+  ui --> routes
+  apic --> routes
+  routes --> qg
+  qg --> guard
+  qg --> caches --> redis
+  qg --> hub --> snaps --> store
+  qg --> router --> claude
+  qg --> obs
+  og --> obs
+  og --> hub
+  og --> router
+  steps --> store
+```
+
+```mermaid
+flowchart LR
+  tick([every 5 s]) --> hc[sre_health_check<br/>P95, errors, 429s, throttles,<br/>MCP timeouts, faithfulness, SLO burn]
+  hc --> ladder[degrade ladder<br/>normal, elevated, open]
+  hc -- alert --> inc[open incident]
+  inc --> ev[collect evidence<br/>via mcp-telemetry-store] --> co[correlate] --> hy[hypothesize] --> rep[RCA report<br/>Claude, or template]
+  inc --> rem[remediation proposals<br/>need a second operator]
+  rep --> life[mitigated, then resolved<br/>when the alert stays quiet]
+```
 
 ## How a question is answered
 
@@ -78,7 +129,7 @@ Measured on the frozen test split of the golden set (62 questions, 42 of them 2-
 | 5 | Token reduction against the unpruned k-hop context | >= 40% | 80.8% (75.8% to 84.2%) by pruning alone; 90.3% with the answer cache | pass |
 | 6 | Adversarial ASR | 0% PHI leakage; < 2% bypass | 0 PHI leaks; 0 of 25 bypasses; 0 of 24 benign questions refused | pass |
 
-Rows 1, 2, 3, 5 and 6 are live runs on Claude Opus 5.5 (USD 2.00 for the evaluation, USD 1.15 for the red-team suite with its benign and held-out sets). Row 4 is the k6 load test with the mock model, 4 API replicas and k6 on one 8-core laptop (see Deviations). 99.5% of its answers were cache hits, so the cache-hit P95 is the queueing time of a closed loop of 1,000 users at the 305 requests a second this machine sustained; 400 ms needs about 2.4 times that capacity, which more replicas on more machines provide ([DECISIONS.md](docs/DECISIONS.md#final-integration-the-1000-vu-load-test)). A further 98-probe mutation suite, run in mock mode, let 1 probe through and leaked no PHI ([extended_report.md](tests/red_team/extended_report.md)). The single miss among the 42 multi-hop questions is listed in the KPI report.
+Rows 1, 2, 3, 5 and 6 are live runs on Claude Opus 5.5 (USD 2.00 for the evaluation, USD 1.15 for the red-team suite with its benign and held-out sets). Row 4 is the k6 load test with the mock model, 4 API replicas and k6 on one 8-core laptop (see Deviations). 99.5% of its answers were cache hits, so the cache-hit P95 is the queueing time of a closed loop of 1,000 users at the 305 requests a second this machine sustained; 400 ms needs about 2.4 times that capacity, which more replicas on more machines provide ([DECISIONS.md](docs/DECISIONS.md#final-integration-the-1000-vu-load-test)). A shortened JMeter run on the same replicas (1,000-thread peak, then 5 minutes at 200 threads) served 115,043 requests at 240 a second with 0 errors, P95 1,912 ms; at 200 threads cache hits took a P95 of 21 ms. A further 98-probe mutation suite, run in mock mode, let 1 probe through and leaked no PHI ([extended_report.md](tests/red_team/extended_report.md)). The single miss among the 42 multi-hop questions is listed in the KPI report.
 
 ## The agents
 
@@ -129,6 +180,7 @@ Stated openly so nobody has to find them:
 - **Temperature 0.0 / 0.1 is recorded, not applied.** Claude Opus 5.5 and Sonnet 5.5 reject a custom temperature; every trace records the requested and the applied value.
 - **The graph is served from memory, not queried from Cosmos DB per request.** Store reads are too slow for a multi-hop hot path (ADR 0003); the store is the durable copy and the source of each snapshot.
 - **PHI detection is pattern- and registry-based** (HIPAA Safe Harbor identifiers plus Aadhaar, ABHA and PAN), not statistical NER. Patient-level documents are quarantined at ingest rather than scrubbed.
+- **Redis is supported but not run locally.** With `HCGRAPH_REDIS_URL` set, the cache backend is Redis, with RediSearch vector search for the semantic layer (measured in [docs/DECISIONS.md](docs/DECISIONS.md)), and the in-process cache becomes its fallback; without it, as in every local run here, each process keeps an in-process cache with the same interface and the same tenant, graph, prompt and model keys.
 - **One process.** The SRE ladder, caches, rate limits and spend cap are per process; `hcgraph serve` runs one worker.
 
 ## Repository layout
@@ -139,6 +191,7 @@ src/hcgraph/      the platform: pipelines (ingestion graph), graph (query and op
                   versioning, improvement (evaluation, red team, feedback, sweeps), api, cli
 web/              React console
 prompts/          versioned prompts (CO-STAR, extraction, RCA, guard)
+config/           hyperparameters, feature flags, warm-up questions, the synthetic demo traffic script
 data/             seed facts, generated corpus (data/raw), terminology, recorded extraction answers,
                   the prebuilt graph (data/snapshot)
 tests/            unit, integration, chaos, eval (golden set, results), red_team, load

@@ -345,11 +345,12 @@
     {
       "module": "hcgraph.api.app",
       "path": "src/hcgraph/api/app.py",
-      "lines": 432,
+      "lines": 449,
       "doc": "FastAPI application factory.",
       "imports": [
         "hcgraph",
         "hcgraph.api",
+        "hcgraph.api.demo_traffic",
         "hcgraph.api.deps",
         "hcgraph.audit",
         "hcgraph.config",
@@ -413,6 +414,46 @@
         {
           "signature": "create_app(settings)",
           "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.api.demo_traffic",
+      "path": "src/hcgraph/api/demo_traffic.py",
+      "lines": 210,
+      "doc": "Synthetic demo traffic: every console panel has data on a fresh clone (demo mode only).",
+      "imports": [
+        "hcgraph.api.deps",
+        "hcgraph.llm.router",
+        "hcgraph.logsetup",
+        "hcgraph.security"
+      ],
+      "classes": [
+        {
+          "name": "DemoTraffic",
+          "bases": [],
+          "doc": "Sends the scripted burst and the trickle through the API, with synthetic keys.",
+          "methods": [
+            "headers(self, actor)",
+            "actor(item)",
+            "async call(self, method, path, actor, body)",
+            "async ask(self, item, actor)",
+            "async burst(self)",
+            "async feedback(self, trace_ids)",
+            "async config_change(self, during)",
+            "async chaos(self)",
+            "async trickle(self, interval_s)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "load_plan(path)",
+          "doc": ""
+        },
+        {
+          "signature": "async run_demo_traffic(app, state)",
+          "doc": "The burst, then the trickle until shutdown. Never raises: demo data is not worth a crash."
         }
       ]
     },
@@ -1314,7 +1355,7 @@
     {
       "module": "hcgraph.config",
       "path": "src/hcgraph/config.py",
-      "lines": 431,
+      "lines": 439,
       "doc": "Settings, the six-hyperparameter registry, and feature flags.",
       "imports": [],
       "classes": [
@@ -1529,7 +1570,7 @@
     {
       "module": "hcgraph.graph.engine",
       "path": "src/hcgraph/graph/engine.py",
-      "lines": 1638,
+      "lines": 1641,
       "doc": "The query engine: everything the query and ops graphs need, built once per process.",
       "imports": [
         "hcgraph",
@@ -2327,7 +2368,7 @@
     {
       "module": "hcgraph.improvement.reports",
       "path": "src/hcgraph/improvement/reports.py",
-      "lines": 256,
+      "lines": 262,
       "doc": "Gap and drift reports: where the graph falls short, and what is moving.",
       "imports": [
         "hcgraph.graph.engine",
@@ -2612,7 +2653,7 @@
     {
       "module": "hcgraph.llm.router",
       "path": "src/hcgraph/llm/router.py",
-      "lines": 111,
+      "lines": 134,
       "doc": "Which chat model answers: Opus 5.5, Sonnet 5.5 as the fallback, or the mock.",
       "imports": [
         "hcgraph.config",
@@ -2649,7 +2690,16 @@
           ]
         }
       ],
-      "functions": []
+      "functions": [
+        {
+          "signature": "synthetic_traffic()",
+          "doc": "Requests made in this block (and the tasks they start) use the mock model: they cost nothing."
+        },
+        {
+          "signature": "is_synthetic()",
+          "doc": ""
+        }
+      ]
     },
     {
       "module": "hcgraph.llm.spend",
@@ -6258,6 +6308,10 @@
     ],
     [
       "hcgraph.api.app",
+      "hcgraph.api.demo_traffic"
+    ],
+    [
+      "hcgraph.api.app",
       "hcgraph.api.deps"
     ],
     [
@@ -6303,6 +6357,22 @@
     [
       "hcgraph.api.app",
       "hcgraph.versioning"
+    ],
+    [
+      "hcgraph.api.demo_traffic",
+      "hcgraph.api.deps"
+    ],
+    [
+      "hcgraph.api.demo_traffic",
+      "hcgraph.llm.router"
+    ],
+    [
+      "hcgraph.api.demo_traffic",
+      "hcgraph.logsetup"
+    ],
+    [
+      "hcgraph.api.demo_traffic",
+      "hcgraph.security"
     ],
     [
       "hcgraph.api.deps",

@@ -261,6 +261,9 @@ class QueryEngine:
         self.alert_types_seen: set[Any] = set()
         self.background: set[asyncio.Task[Any]] = set()
         self.gold: dict[str, dict[str, Any]] = {}
+        #: Until this monotonic time the RCA agent writes its template report, with no model call:
+        #: set by the synthetic demo traffic, so its chaos episode costs nothing in live mode too.
+        self.template_rca_until = 0.0
         self.embedding_mismatch = False
         self.started = False
         self.query_graph = build_query_graph(self)
@@ -1051,7 +1054,7 @@ class QueryEngine:
 
     async def rca_report_llm(self, incident: Incident, findings: list[str]) -> str | None:
         """The RCA report written by the model with the telemetry tools; ``None`` means use the template."""
-        if self.router.mock:
+        if self.router.mock or time.monotonic() < self.template_rca_until:
             return None
         model_id = self.router.model_id("primary")
         if not self.router.admit(model_id, 9000, 1500).admitted:

@@ -149,6 +149,12 @@ class Settings(BaseSettings):
     trace_sample_rate: float = 0.1
     #: Demo mode: issue local demo API keys at start-up and hand them to the UI. Local use only.
     demo_mode: bool = False
+    #: Demo mode only: synthetic traffic (config/demo_traffic.yaml) through the API at start-up,
+    #: then one question every ``demo_traffic_interval_s`` (0: none), so every console panel has
+    #: data. Always answered by the mock model: it costs nothing, even with a live key.
+    demo_traffic: bool = False
+    demo_traffic_file: Path = REPO_ROOT / "config" / "demo_traffic.yaml"
+    demo_traffic_interval_s: float = Field(default=20.0, ge=0.0)
 
     # --- operations ----------------------------------------------------------
     #: Kill switch: when true the API answers 503 for every query endpoint.
@@ -257,6 +263,8 @@ class Settings(BaseSettings):
     def _hardening_guards(self) -> Settings:
         if self.load_profile == "load_test" and self.env == "prod":
             raise ValueError("HCGRAPH_LOAD_PROFILE=load_test lifts rate limits and is refused in prod")
+        if self.demo_mode and self.env == "prod":
+            raise ValueError("HCGRAPH_DEMO_MODE issues local demo keys and is refused in prod")
         if "*" in self.cors_origins:
             raise ValueError("CORS origins must be listed explicitly; '*' is refused")
         return self

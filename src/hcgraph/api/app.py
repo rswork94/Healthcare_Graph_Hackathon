@@ -40,10 +40,12 @@ from hcgraph.api import (
     routes_redteam,
     routes_reliability,
 )
+from hcgraph.api.demo_traffic import run_demo_traffic
 from hcgraph.api.deps import AppState, State, not_killed, require
 from hcgraph.audit import AuditLog
 from hcgraph.config import (
     HYPERPARAMETER_REGISTRY,
+    FeatureFlags,
     HyperparameterSpec,
     Settings,
     get_settings,
@@ -221,6 +223,9 @@ def build_state(settings: Settings | None = None) -> AppState:
     cfg = settings or get_settings()
     hyperparameters = load_hyperparameters(cfg.hyperparameters_file)
     flags = load_flags(cfg.flags_file)
+    if cfg.demo_mode:
+        # The console's chaos theatre: local demo only (demo mode is refused in prod).
+        flags = FeatureFlags(values={**flags.values, "chaos": True})
     audit = AuditLog(cfg.var_dir / "audit" / "audit.jsonl")
     engine = QueryEngine(cfg, hyperparameters, flags)
     engine.audit = audit  # flags, budget alerts and remediation are audited
@@ -301,8 +306,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if cfg.demo_mode:
                 state.demo_keys = issue_demo_keys(state)
             state.ready = True
+            demo_traffic: asyncio.Task[None] | None = None
+            if (
+                cfg.demo_mode
+                and cfg.demo_traffic
+                and state.engine is not None
+                and state.engine.run_background
+            ):
+                demo_traffic = asyncio.create_task(run_demo_traffic(app, state), name="demo-traffic")
             yield
             state.ready = False
+            if demo_traffic is not None:
+                demo_traffic.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await demo_traffic
             if retention is not None:
                 retention.cancel()
                 with contextlib.suppress(asyncio.CancelledError):

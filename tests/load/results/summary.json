@@ -1,9 +1,10 @@
 {
   "schema": "hcgraph-load-summary/1",
-  "generated_at": "2026-12-05T20:14:03+00:00",
+  "generated_at": "2026-12-06T04:27:19+00:00",
   "tool": "k6",
   "tools": [
-    "k6"
+    "k6",
+    "JMeter"
   ],
   "peak_vus": 1000,
   "requests": 293192,
@@ -38,7 +39,7 @@
     "error_rate": true
   },
   "mock_llm": true,
-  "note": "mock model, 2.5 s simulated model latency, 4 API replicas and the load generator on one 8-core laptop",
+  "note": "mock model, 2.5 s simulated model latency, 4 API replicas and the load generator on one 8-core laptop; k6 50 -> 500 -> 1,000 VUs over 16 minutes; JMeter shortened: 120 s ramp to 1,000 threads, 60 s hold, then 300 s endurance at 200 threads",
   "k6": {
     "tool": "k6",
     "replicas": 4,
@@ -152,7 +153,43 @@
       }
     ]
   },
-  "jmeter": null,
+  "jmeter": {
+    "tool": "JMeter",
+    "source": "jtl",
+    "peak_vus": 1000,
+    "requests": 115043,
+    "duration_s": 479.9,
+    "throughput_rps": 239.71,
+    "p50_ms": 24.0,
+    "p90_ms": 1694.0,
+    "p95_ms": 1912.0,
+    "p99_ms": 2393.0,
+    "max_ms": 3650.0,
+    "cache_hit_p95_ms": 1886.0,
+    "cache_hit_requests": 112825,
+    "cache_hit_ratio": 0.9807,
+    "error_rate": 0.0,
+    "answer_modes": {
+      "cache_exact": 76350,
+      "cache_semantic": 36475,
+      "extractive": 1717,
+      "llm_primary": 501
+    },
+    "by_thread_group": {
+      "Endurance": {
+        "requests": 53092,
+        "p95_ms": 21.0,
+        "error_rate": 0.0,
+        "peak_threads": 200
+      },
+      "Sustained throughput": {
+        "requests": 61951,
+        "p95_ms": 2026.0,
+        "error_rate": 0.0,
+        "peak_threads": 1000
+      }
+    }
+  },
   "collector": [
     {
       "file": "tests/load/results/collector_timeline_k6_8101.jsonl",
@@ -669,15 +706,356 @@
           "to": "normal"
         }
       ]
+    },
+    {
+      "file": "tests/load/results/collector_timeline_jmeter_8101.jsonl",
+      "polls": 97,
+      "first_at": "2026-12-06T04:18:56.667+00:00",
+      "last_at": "2026-12-06T04:26:56.859+00:00",
+      "poll_errors": 0,
+      "mock_llm": true,
+      "peak_rolling_p95_ms": 2596.0,
+      "peak_rolling_error_rate": 0.0,
+      "last_cache_hit_ratio": 1.0,
+      "caches_at_end": {
+        "answer_exact": {
+          "hits": 19565,
+          "misses": 9519,
+          "ratio": 0.6727
+        },
+        "answer_semantic": {
+          "hits": 8633,
+          "misses": 552,
+          "ratio": 0.9399
+        },
+        "embedding": {
+          "hits": 37761,
+          "misses": 174,
+          "ratio": 0.9954
+        },
+        "negative": {
+          "hits": 0,
+          "misses": 9519,
+          "ratio": 0.0
+        },
+        "rolling_answer_hit_ratio": 1.0,
+        "subgraph": {
+          "hits": 434,
+          "misses": 265,
+          "ratio": 0.6209
+        }
+      },
+      "trace_writer_at_end": {
+        "dropped": 0,
+        "in_flight": 0,
+        "kept_responses": 3000,
+        "queued": 0,
+        "replayed": 0,
+        "sampled_out": 25176,
+        "spool_files": 0,
+        "spooled": 0,
+        "written": 3568
+      },
+      "admission_rejected_at_end": 0,
+      "breaker_opened": true,
+      "ladder_steps_seen": [
+        "normal",
+        "elevated",
+        "open"
+      ],
+      "min_effective_max_hops": 1,
+      "transitions": [
+        {
+          "at": "2026-12-06T04:19:05.032001+00:00",
+          "from": "normal",
+          "reason": "P95 2573 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-06T04:19:20.394905+00:00",
+          "from": "elevated",
+          "reason": "P95 2575 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-06T04:19:40.643588+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-06T04:19:55.688061+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        }
+      ]
+    },
+    {
+      "file": "tests/load/results/collector_timeline_jmeter_8102.jsonl",
+      "polls": 97,
+      "first_at": "2026-12-06T04:18:56.672+00:00",
+      "last_at": "2026-12-06T04:26:56.856+00:00",
+      "poll_errors": 0,
+      "mock_llm": true,
+      "peak_rolling_p95_ms": 2658.1,
+      "peak_rolling_error_rate": 0.0,
+      "last_cache_hit_ratio": 1.0,
+      "caches_at_end": {
+        "answer_exact": {
+          "hits": 18709,
+          "misses": 10209,
+          "ratio": 0.647
+        },
+        "answer_semantic": {
+          "hits": 9249,
+          "misses": 569,
+          "ratio": 0.942
+        },
+        "embedding": {
+          "hits": 38171,
+          "misses": 175,
+          "ratio": 0.9954
+        },
+        "negative": {
+          "hits": 0,
+          "misses": 10209,
+          "ratio": 0.0
+        },
+        "rolling_answer_hit_ratio": 1.0,
+        "subgraph": {
+          "hits": 453,
+          "misses": 264,
+          "ratio": 0.6318
+        }
+      },
+      "trace_writer_at_end": {
+        "dropped": 0,
+        "in_flight": 2,
+        "kept_responses": 3000,
+        "queued": 0,
+        "replayed": 0,
+        "sampled_out": 24952,
+        "spool_files": 0,
+        "spooled": 0,
+        "written": 3568
+      },
+      "admission_rejected_at_end": 0,
+      "breaker_opened": true,
+      "ladder_steps_seen": [
+        "normal",
+        "elevated",
+        "open"
+      ],
+      "min_effective_max_hops": 1,
+      "transitions": [
+        {
+          "at": "2026-12-06T04:19:05.022155+00:00",
+          "from": "normal",
+          "reason": "P95 2587 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-06T04:19:20.308310+00:00",
+          "from": "elevated",
+          "reason": "P95 2590 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-06T04:19:40.642285+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-06T04:19:55.746591+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        }
+      ]
+    },
+    {
+      "file": "tests/load/results/collector_timeline_jmeter_8103.jsonl",
+      "polls": 97,
+      "first_at": "2026-12-06T04:18:56.669+00:00",
+      "last_at": "2026-12-06T04:26:56.852+00:00",
+      "poll_errors": 1,
+      "mock_llm": true,
+      "peak_rolling_p95_ms": 2629.0,
+      "peak_rolling_error_rate": 0.0,
+      "last_cache_hit_ratio": 1.0,
+      "caches_at_end": {
+        "answer_exact": {
+          "hits": 18999,
+          "misses": 10142,
+          "ratio": 0.652
+        },
+        "answer_semantic": {
+          "hits": 9137,
+          "misses": 571,
+          "ratio": 0.9412
+        },
+        "embedding": {
+          "hits": 38242,
+          "misses": 174,
+          "ratio": 0.9955
+        },
+        "negative": {
+          "hits": 0,
+          "misses": 10142,
+          "ratio": 0.0
+        },
+        "rolling_answer_hit_ratio": 1.0,
+        "subgraph": {
+          "hits": 460,
+          "misses": 266,
+          "ratio": 0.6336
+        }
+      },
+      "trace_writer_at_end": {
+        "dropped": 0,
+        "in_flight": 1,
+        "kept_responses": 3000,
+        "queued": 0,
+        "replayed": 0,
+        "sampled_out": 25118,
+        "spool_files": 0,
+        "spooled": 0,
+        "written": 3583
+      },
+      "admission_rejected_at_end": 0,
+      "breaker_opened": true,
+      "ladder_steps_seen": [
+        "normal",
+        "elevated",
+        "open"
+      ],
+      "min_effective_max_hops": 1,
+      "transitions": [
+        {
+          "at": "2026-12-06T04:19:04.983157+00:00",
+          "from": "normal",
+          "reason": "P95 2564 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-06T04:19:20.361570+00:00",
+          "from": "elevated",
+          "reason": "P95 2572 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-06T04:19:40.666406+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-06T04:19:55.700126+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        }
+      ]
+    },
+    {
+      "file": "tests/load/results/collector_timeline_jmeter_8104.jsonl",
+      "polls": 97,
+      "first_at": "2026-12-06T04:18:56.689+00:00",
+      "last_at": "2026-12-06T04:26:56.852+00:00",
+      "poll_errors": 0,
+      "mock_llm": true,
+      "peak_rolling_p95_ms": 2649.5,
+      "peak_rolling_error_rate": 0.0,
+      "last_cache_hit_ratio": 1.0,
+      "caches_at_end": {
+        "answer_exact": {
+          "hits": 18858,
+          "misses": 10333,
+          "ratio": 0.646
+        },
+        "answer_semantic": {
+          "hits": 9358,
+          "misses": 550,
+          "ratio": 0.9445
+        },
+        "embedding": {
+          "hits": 38498,
+          "misses": 176,
+          "ratio": 0.9954
+        },
+        "negative": {
+          "hits": 0,
+          "misses": 10333,
+          "ratio": 0.0
+        },
+        "rolling_answer_hit_ratio": 1.0,
+        "subgraph": {
+          "hits": 426,
+          "misses": 256,
+          "ratio": 0.6246
+        }
+      },
+      "trace_writer_at_end": {
+        "dropped": 0,
+        "in_flight": 0,
+        "kept_responses": 3000,
+        "queued": 0,
+        "replayed": 0,
+        "sampled_out": 25199,
+        "spool_files": 0,
+        "spooled": 0,
+        "written": 3561
+      },
+      "admission_rejected_at_end": 0,
+      "breaker_opened": true,
+      "ladder_steps_seen": [
+        "normal",
+        "elevated",
+        "open"
+      ],
+      "min_effective_max_hops": 1,
+      "transitions": [
+        {
+          "at": "2026-12-06T04:19:04.915744+00:00",
+          "from": "normal",
+          "reason": "P95 2602 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-06T04:19:20.244549+00:00",
+          "from": "elevated",
+          "reason": "P95 2662 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-06T04:19:40.483757+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-06T04:19:55.519777+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        }
+      ]
     }
   ],
   "inputs": {
     "k6": "tests/load/results/k6_summary.json",
+    "jmeter": "tests/load/results/jmeter.jtl",
     "timelines": [
       "tests/load/results/collector_timeline_k6_8101.jsonl",
       "tests/load/results/collector_timeline_k6_8102.jsonl",
       "tests/load/results/collector_timeline_k6_8103.jsonl",
-      "tests/load/results/collector_timeline_k6_8104.jsonl"
+      "tests/load/results/collector_timeline_k6_8104.jsonl",
+      "tests/load/results/collector_timeline_jmeter_8101.jsonl",
+      "tests/load/results/collector_timeline_jmeter_8102.jsonl",
+      "tests/load/results/collector_timeline_jmeter_8103.jsonl",
+      "tests/load/results/collector_timeline_jmeter_8104.jsonl"
     ]
   }
 }

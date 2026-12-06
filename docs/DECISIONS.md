@@ -416,7 +416,19 @@ k6, 50 → 500 → 1,000 VUs over 16 minutes, 4 replicas:
 
 The cache-hit target is missed for the same reason as before, at three and a half times the throughput: a closed loop of 1,000 users with a 1 s think time and a capacity of about 305 requests a second waits about 1000 / 305 − 1 ≈ 2.3 s per request, whatever the request is. The replicas measured a P95 of 1,599 ms from their own side (the graph run); the rest is waiting for the event loop and in the socket queue. Meeting 400 ms for cache hits at 1,000 VUs needs about 715 requests a second, roughly 2.4 times this capacity: on the order of ten replicas with the load generator on other machines. Container Apps can scale to that (`MAX_REPLICAS` in `infra/azure/deploy.sh`, 3 by default); one laptop cannot show it.
 
-The JMeter plan runs end to end in `make load-smoke` (both thread groups, 0 errors). Its full run (1,000-thread peak, then 30 minutes of endurance) was stopped part-way on this laptop and is not committed; through the peak and the first minutes of endurance it had served 279,551 requests at 267 a second with 0 errors.
+JMeter, on freshly restarted replicas, in a shortened run (`make load-jmeter ENDURANCE_SECONDS=300 JMETER_ARGS="-Jramp_seconds=120 -Jpeak_hold_seconds=60"`): the throughput group ramps to 1,000 threads in 120 s and holds them for 60 s, then the endurance group runs 200 threads for 5 minutes. The plan's defaults (300 s ramp, 300 s hold, 30 minutes of endurance) were cut to keep the run to 8 minutes on this laptop; an earlier full-length attempt was stopped part-way, at 279,551 requests, 267 a second and 0 errors.
+
+| | Measured |
+|---|---|
+| Requests | 115,043 in 480 s (239.7 a second), 0 errors |
+| Throughput group, 1,000 threads | 61,951 requests, P95 2,026 ms |
+| Endurance group, 200 threads | 53,092 requests, P95 21 ms |
+| All answers | P50 24 ms, P95 1,912 ms, P99 2,393 ms |
+| Cache hits | 98.1% (76,350 exact, 36,475 semantic), P95 1,886 ms |
+| Other answers | 501 model answers, 1,717 extractive |
+| SRE ladder | normal → elevated → open on every replica in the first minute of the ramp, while the answer caches were cold; normal from 60 s to the end; 4 latency incidents, all resolved |
+
+At 200 threads the same replicas answer cache hits in a P95 of 21 ms, which supports the reading of the k6 miss above: the cache-hit latency at 1,000 users is queueing on a saturated laptop, not the cache. The dashboard is `tests/load/results/jmeter_html/` (`statistics.json` inside it); the JTL (16 MB) is not committed.
 
 ## Tooling choices made in M0
 

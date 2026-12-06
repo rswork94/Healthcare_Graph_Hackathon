@@ -29,6 +29,8 @@ from hcgraph.schemas.lifecycle import ImprovementReport, ReportSection
 
 LOW_RECALL = 0.5
 UNGROUNDED = {AnswerMode.ABSTAINED}
+#: A cache hit runs no retrieval, so its plan has no seed entities: that is not a gap.
+CACHED = {AnswerMode.CACHE_EXACT, AnswerMode.CACHE_SEMANTIC}
 MAX_ITEMS = 25
 
 
@@ -74,7 +76,11 @@ async def gap_report(
     since = datetime.now(UTC) - timedelta(days=days)
     traces = await _traces(engine, tenant, since)
     asked = [t for t in traces if t.query_scrubbed]
-    ungrounded = [t for t in asked if t.answer_mode in UNGROUNDED or not t.plan.seed_entity_ids]
+    ungrounded = [
+        t
+        for t in asked
+        if t.answer_mode in UNGROUNDED or (not t.plan.seed_entity_ids and t.answer_mode not in CACHED)
+    ]
     ungrounded = [
         t for t in ungrounded if t.answer_mode not in {AnswerMode.REFUSED, AnswerMode.CLARIFICATION}
     ]

@@ -57,7 +57,7 @@ Checked before any work on `/query`, `/query/stream` and `/query/compare` (`hcgr
 | Path | Why it is open | Protection |
 |---|---|---|
 | `/healthz`, `/readyz` | Container probes | Return status and readiness checks only |
-| `/api/v1/demo/keys` | The local demo console | 404 unless `HCGRAPH_DEMO_MODE=true` **and** the connecting address is the local machine. Demo keys are re-issued at every start. Never run demo mode on a shared host or behind a proxy. |
+| `/api/v1/demo/keys` | The local demo console | 404 unless `HCGRAPH_DEMO_MODE=true` **and** the connecting address is the local machine. Demo keys are re-issued at every start. Demo mode also switches the chaos endpoint on and is refused with `HCGRAPH_ENV=prod`. Never run demo mode on a shared host or behind a proxy. |
 | `/metrics` | Prometheus scraping | The `prometheus_metrics` flag is **on by default** and the endpoint takes no key. It serves service-wide aggregates only: no tenant labels, key IDs or query text. It is meant for a scraper on the internal network. Where the service is reachable from outside, set the flag off in `config/flags.yaml` or block the path at the ingress. |
 | `/`, static files | The built console | No data; every API call it makes needs a key |
 

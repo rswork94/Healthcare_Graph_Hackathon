@@ -1,0 +1,334 @@
+{
+ "base_urls": [
+  "http://127.0.0.1:8101",
+  "http://127.0.0.1:8102",
+  "http://127.0.0.1:8103",
+  "http://127.0.0.1:8104"
+ ],
+ "incidents": [
+  {
+   "alert": {
+    "alert_id": "alt-73112ea35e",
+    "message": "P95 2602 ms over 60 s exceeds the 2500 ms target",
+    "raised_at": "2026-12-06T04:19:04.915728Z",
+    "sample": {
+     "cache_hit_ratio": 0.0,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 10,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 0.73,
+      "citation_verification": 9.64,
+      "embedding": 0.16,
+      "entity_resolution": 1.64,
+      "graph_traversal": 20.06,
+      "guard": 43.25,
+      "llm_synthesis": 2507.51,
+      "phi_scrub": 1.74,
+      "rrf_pruning": 6.04,
+      "sre_gate": 0.05,
+      "understand_query": 0.33,
+      "vector_search": 0.52
+     },
+     "p95_ms": 2602.36,
+     "requests": 7,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "warning",
+    "type": "latency_spike"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261206041904-42d19a",
+   "mitigated_at": "2026-12-06T04:19:40.484476Z",
+   "opened_at": "2026-12-06T04:19:04.915776Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).",
+     "done": false,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Pre-warm the answer cache with the most frequent questions after each graph release.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Scale out replicas before the load ramp (Container Apps KEDA HTTP rule).",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": true,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8104",
+   "report_markdown": "# RCA inc-20261206041904-42d19a: latency_spike\n\n## Summary\n\nP95 2602 ms over 60 s exceeds the 2500 ms target. Severity warning. End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\n## Timeline\n\n- 2026-12-06 04:19:04 UTC: alert alt-73112ea35e raised by the SRE agent.\n- 2026-12-06T04:18:50+00:00: operator event warmup cache warm-up ran 6 question(s)\n- 2026-12-06T04:19:04+00:00: operator event ladder normal->elevated\n- 2026-12-06T04:19:04+00:00: operator event incident inc-20261206041904-42d19a opened for latency_spike\n- 2026-12-06T04:19:04+00:00: operator event remediation rem-e4c0400142 proposed: change_routing (dry run, needs approval)\n- 2026-12-06T04:19:04.915744+00:00: degrade ladder normal -> elevated.\n\n## Evidence\n\nHealth sample over 60 s: 7 requests, P95 2602 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.00, rolling faithfulness 1.0.\n\n- Requests: 7 in the alert window versus 0 before; P95 2602 ms versus 0 ms.\n- The stage whose P95 rose most is llm_synthesis: 2508 ms, up 2508 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: llm_primary 7.\n- Operator event at 2026-12-06T04:18:50+00:00: warmup cache warm-up ran 6 question(s)\n- Operator event at 2026-12-06T04:19:04+00:00: ladder normal->elevated\n- Operator event at 2026-12-06T04:19:04+00:00: incident inc-20261206041904-42d19a opened for latency_spike\n- Operator event at 2026-12-06T04:19:04+00:00: remediation rem-e4c0400142 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved normal -> elevated at 2026-12-06T04:19:04.915744+00:00 (P95 2602 ms over 60 s exceeds the 2500 ms target).\n\n## Root cause\n\nEnd-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-06T04:19:55.522250Z",
+   "root_cause": "End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "alt-40ad019561",
+    "message": "P95 2564 ms over 60 s exceeds the 2500 ms target",
+    "raised_at": "2026-12-06T04:19:04.983137Z",
+    "sample": {
+     "cache_hit_ratio": 0.0,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 10,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 0.59,
+      "citation_verification": 4.83,
+      "embedding": 0.06,
+      "entity_resolution": 1.29,
+      "graph_traversal": 5.82,
+      "guard": 33.8,
+      "llm_synthesis": 2504.38,
+      "phi_scrub": 1.13,
+      "rrf_pruning": 5.27,
+      "sre_gate": 0.04,
+      "understand_query": 0.2,
+      "vector_search": 0.42
+     },
+     "p95_ms": 2564.49,
+     "requests": 7,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "warning",
+    "type": "latency_spike"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261206041904-9c5db5",
+   "mitigated_at": "2026-12-06T04:19:40.667567Z",
+   "opened_at": "2026-12-06T04:19:04.983196Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).",
+     "done": false,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Pre-warm the answer cache with the most frequent questions after each graph release.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Scale out replicas before the load ramp (Container Apps KEDA HTTP rule).",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": true,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8103",
+   "report_markdown": "# RCA inc-20261206041904-9c5db5: latency_spike\n\n## Summary\n\nP95 2564 ms over 60 s exceeds the 2500 ms target. Severity warning. End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\n## Timeline\n\n- 2026-12-06 04:19:04 UTC: alert alt-40ad019561 raised by the SRE agent.\n- 2026-12-06T04:18:50+00:00: operator event warmup cache warm-up ran 6 question(s)\n- 2026-12-06T04:19:04+00:00: operator event ladder normal->elevated\n- 2026-12-06T04:19:04+00:00: operator event incident inc-20261206041904-9c5db5 opened for latency_spike\n- 2026-12-06T04:19:04+00:00: operator event remediation rem-0e57d225bc proposed: change_routing (dry run, needs approval)\n- 2026-12-06T04:19:04.983157+00:00: degrade ladder normal -> elevated.\n\n## Evidence\n\nHealth sample over 60 s: 7 requests, P95 2564 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.00, rolling faithfulness 1.0.\n\n- Requests: 7 in the alert window versus 0 before; P95 2564 ms versus 0 ms.\n- The stage whose P95 rose most is llm_synthesis: 2504 ms, up 2504 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: llm_primary 7.\n- Operator event at 2026-12-06T04:18:50+00:00: warmup cache warm-up ran 6 question(s)\n- Operator event at 2026-12-06T04:19:04+00:00: ladder normal->elevated\n- Operator event at 2026-12-06T04:19:04+00:00: incident inc-20261206041904-9c5db5 opened for latency_spike\n- Operator event at 2026-12-06T04:19:04+00:00: remediation rem-0e57d225bc proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved normal -> elevated at 2026-12-06T04:19:04.983157+00:00 (P95 2564 ms over 60 s exceeds the 2500 ms target).\n\n## Root cause\n\nEnd-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-06T04:19:55.702763Z",
+   "root_cause": "End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "alt-fd71ad2d12",
+    "message": "P95 2587 ms over 60 s exceeds the 2500 ms target",
+    "raised_at": "2026-12-06T04:19:05.022134Z",
+    "sample": {
+     "cache_hit_ratio": 0.0,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 10,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 0.79,
+      "citation_verification": 5.39,
+      "embedding": 0.19,
+      "entity_resolution": 1.48,
+      "graph_traversal": 9.24,
+      "guard": 38.4,
+      "llm_synthesis": 2508.47,
+      "phi_scrub": 1.24,
+      "rrf_pruning": 3.84,
+      "sre_gate": 0.04,
+      "understand_query": 0.39,
+      "vector_search": 0.92
+     },
+     "p95_ms": 2587.06,
+     "requests": 7,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "warning",
+    "type": "latency_spike"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261206041905-d2a502",
+   "mitigated_at": "2026-12-06T04:19:40.647731Z",
+   "opened_at": "2026-12-06T04:19:05.022201Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).",
+     "done": false,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Pre-warm the answer cache with the most frequent questions after each graph release.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Scale out replicas before the load ramp (Container Apps KEDA HTTP rule).",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": true,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8102",
+   "report_markdown": "# RCA inc-20261206041905-d2a502: latency_spike\n\n## Summary\n\nP95 2587 ms over 60 s exceeds the 2500 ms target. Severity warning. End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\n## Timeline\n\n- 2026-12-06 04:19:05 UTC: alert alt-fd71ad2d12 raised by the SRE agent.\n- 2026-12-06T04:18:50+00:00: operator event warmup cache warm-up ran 6 question(s)\n- 2026-12-06T04:19:05+00:00: operator event ladder normal->elevated\n- 2026-12-06T04:19:05+00:00: operator event incident inc-20261206041905-d2a502 opened for latency_spike\n- 2026-12-06T04:19:05+00:00: operator event remediation rem-b88abd5586 proposed: change_routing (dry run, needs approval)\n- 2026-12-06T04:19:05.022155+00:00: degrade ladder normal -> elevated.\n\n## Evidence\n\nHealth sample over 60 s: 7 requests, P95 2587 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.00, rolling faithfulness 1.0.\n\n- Requests: 7 in the alert window versus 0 before; P95 2587 ms versus 0 ms.\n- The stage whose P95 rose most is llm_synthesis: 2508 ms, up 2508 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: llm_primary 7.\n- Operator event at 2026-12-06T04:18:50+00:00: warmup cache warm-up ran 6 question(s)\n- Operator event at 2026-12-06T04:19:05+00:00: ladder normal->elevated\n- Operator event at 2026-12-06T04:19:05+00:00: incident inc-20261206041905-d2a502 opened for latency_spike\n- Operator event at 2026-12-06T04:19:05+00:00: remediation rem-b88abd5586 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved normal -> elevated at 2026-12-06T04:19:05.022155+00:00 (P95 2587 ms over 60 s exceeds the 2500 ms target).\n\n## Root cause\n\nEnd-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-06T04:19:55.756614Z",
+   "root_cause": "End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "alt-afb3c9b642",
+    "message": "P95 2573 ms over 60 s exceeds the 2500 ms target",
+    "raised_at": "2026-12-06T04:19:05.031983Z",
+    "sample": {
+     "cache_hit_ratio": 0.0,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 9,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 0.67,
+      "citation_verification": 6.96,
+      "embedding": 0.13,
+      "entity_resolution": 1.16,
+      "graph_traversal": 5.36,
+      "guard": 33.14,
+      "llm_synthesis": 2506.92,
+      "phi_scrub": 1.54,
+      "rrf_pruning": 2.67,
+      "sre_gate": 0.06,
+      "understand_query": 0.4,
+      "vector_search": 0.41
+     },
+     "p95_ms": 2573.46,
+     "requests": 9,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "warning",
+    "type": "latency_spike"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261206041905-c1d4e3",
+   "mitigated_at": "2026-12-06T04:19:40.644440Z",
+   "opened_at": "2026-12-06T04:19:05.032038Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).",
+     "done": false,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Pre-warm the answer cache with the most frequent questions after each graph release.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Scale out replicas before the load ramp (Container Apps KEDA HTTP rule).",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": true,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8101",
+   "report_markdown": "# RCA inc-20261206041905-c1d4e3: latency_spike\n\n## Summary\n\nP95 2573 ms over 60 s exceeds the 2500 ms target. Severity warning. End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\n## Timeline\n\n- 2026-12-06 04:19:05 UTC: alert alt-afb3c9b642 raised by the SRE agent.\n- 2026-12-06T04:18:50+00:00: operator event warmup cache warm-up ran 6 question(s)\n- 2026-12-06T04:19:05+00:00: operator event ladder normal->elevated\n- 2026-12-06T04:19:05+00:00: operator event incident inc-20261206041905-c1d4e3 opened for latency_spike\n- 2026-12-06T04:19:05+00:00: operator event remediation rem-84e2be8af1 proposed: change_routing (dry run, needs approval)\n- 2026-12-06T04:19:05.032001+00:00: degrade ladder normal -> elevated.\n\n## Evidence\n\nHealth sample over 60 s: 9 requests, P95 2573 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.00, rolling faithfulness 1.0.\n\n- Requests: 9 in the alert window versus 0 before; P95 2573 ms versus 0 ms.\n- The stage whose P95 rose most is llm_synthesis: 2507 ms, up 2507 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: llm_primary 9.\n- Operator event at 2026-12-06T04:18:50+00:00: warmup cache warm-up ran 6 question(s)\n- Operator event at 2026-12-06T04:19:05+00:00: ladder normal->elevated\n- Operator event at 2026-12-06T04:19:05+00:00: incident inc-20261206041905-c1d4e3 opened for latency_spike\n- Operator event at 2026-12-06T04:19:05+00:00: remediation rem-84e2be8af1 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved normal -> elevated at 2026-12-06T04:19:05.032001+00:00 (P95 2573 ms over 60 s exceeds the 2500 ms target).\n\n## Root cause\n\nEnd-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-06T04:19:55.690354Z",
+   "root_cause": "End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  }
+ ],
+ "note": "mock model, 2.5 s simulated model latency, 4 API replicas and the load generator on one 8-core laptop; shortened JMeter run: 120 s ramp to 1,000 threads, 60 s hold, 300 s endurance at 200 threads",
+ "run": "JMeter",
+ "since": "2026-12-06T04:18:56.667+00:00",
+ "until": "2026-12-06T04:26:56.859+00:00"
+}

@@ -75,9 +75,9 @@ Imports: `hcgraph.config`, `hcgraph.schemas`
   - methods: `set_level(self, level, reason)`, `update_hyperparameters(self, hyperparameters)`, `alerts_for(self, sample)`, `pin(self, level, duration_s, reason)`, `tick(self, sample, extra_alerts)`, `describe(self)`
 - `new_incident(alert)`
 
-## `hcgraph.api.app` (src/hcgraph/api/app.py, 432 lines)
+## `hcgraph.api.app` (src/hcgraph/api/app.py, 449 lines)
 FastAPI application factory.
-Imports: `hcgraph`, `hcgraph.api`, `hcgraph.api.deps`, `hcgraph.audit`, `hcgraph.config`, `hcgraph.graph.engine`, `hcgraph.llm`, `hcgraph.logsetup`, `hcgraph.operations.retention`, `hcgraph.prompts`, `hcgraph.reliability.shedding`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.versioning`
+Imports: `hcgraph`, `hcgraph.api`, `hcgraph.api.demo_traffic`, `hcgraph.api.deps`, `hcgraph.audit`, `hcgraph.config`, `hcgraph.graph.engine`, `hcgraph.llm`, `hcgraph.logsetup`, `hcgraph.operations.retention`, `hcgraph.prompts`, `hcgraph.reliability.shedding`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.versioning`
 - class `SecurityHeaders`: Add the security headers (and the API CSP) to every response, without replacing any the app set.
 - class `BodySizeLimit`: Refuse request bodies over ``max_bytes`` (413), whether or not Content-Length is sent.
 - class `InfoResponse(Record)`
@@ -86,6 +86,14 @@ Imports: `hcgraph`, `hcgraph.api`, `hcgraph.api.deps`, `hcgraph.audit`, `hcgraph
 - `build_state(settings)`
 - `issue_demo_keys(state)`: Demo mode: fresh local keys for the UI (older demo keys are revoked).
 - `create_app(settings)`
+
+## `hcgraph.api.demo_traffic` (src/hcgraph/api/demo_traffic.py, 210 lines)
+Synthetic demo traffic: every console panel has data on a fresh clone (demo mode only).
+Imports: `hcgraph.api.deps`, `hcgraph.llm.router`, `hcgraph.logsetup`, `hcgraph.security`
+- class `DemoTraffic`: Sends the scripted burst and the trickle through the API, with synthetic keys.
+  - methods: `headers(self, actor)`, `actor(item)`, `async call(self, method, path, actor, body)`, `async ask(self, item, actor)`, `async burst(self)`, `async feedback(self, trace_ids)`, `async config_change(self, during)`, `async chaos(self)`, `async trickle(self, interval_s)`
+- `load_plan(path)`
+- `async run_demo_traffic(app, state)`: The burst, then the trickle until shutdown. Never raises: demo data is not worth a crash.
 
 ## `hcgraph.api.deps` (src/hcgraph/api/deps.py, 154 lines)
 Request dependencies: application state, authentication, scope checks, kill switch,
@@ -271,7 +279,7 @@ Imports: `hcgraph`, `hcgraph.api.app`, `hcgraph.audit`, `hcgraph.config`, `hcgra
 - `build_parser()`
 - `main(argv)`
 
-## `hcgraph.config` (src/hcgraph/config.py, 431 lines)
+## `hcgraph.config` (src/hcgraph/config.py, 439 lines)
 Settings, the six-hyperparameter registry, and feature flags.
 - class `Settings(BaseSettings)`
   - methods: `cors_origins(self)`, `tenants_path(self)`, `backups_path(self)`
@@ -317,7 +325,7 @@ Imports: `hcgraph.prompts`
 - `prompt_sha256(costar)`: Fingerprint of the system prompt these arguments build (replay compares it).
 - `leaks_prompt(answer)`
 
-## `hcgraph.graph.engine` (src/hcgraph/graph/engine.py, 1638 lines)
+## `hcgraph.graph.engine` (src/hcgraph/graph/engine.py, 1641 lines)
 The query engine: everything the query and ops graphs need, built once per process.
 Imports: `hcgraph`, `hcgraph.agents`, `hcgraph.agents.guard`, `hcgraph.agents.lifecycle`, `hcgraph.agents.memory`, `hcgraph.agents.observability`, `hcgraph.agents.remediation`, `hcgraph.agents.sre`, `hcgraph.audit`, `hcgraph.cache.backend`, `hcgraph.cache.layers`, `hcgraph.config`, `hcgraph.graph.costar`, `hcgraph.graph.ops_graph`, `hcgraph.graph.query_graph`, `hcgraph.graph.state`, `hcgraph.llm.capabilities`, `hcgraph.llm.embeddings`, `hcgraph.llm.mock`, `hcgraph.llm.router`, `hcgraph.llm.spend`, `hcgraph.logsetup`, `hcgraph.mcp_servers.azure_cosmos_graph`, `hcgraph.mcp_servers.context`, `hcgraph.mcp_servers.hub`, `hcgraph.mcp_servers.telemetry_store`, `hcgraph.prompts`, `hcgraph.reliability`, `hcgraph.reliability.breaker`, `hcgraph.reliability.dependency`, `hcgraph.reliability.notify`, `hcgraph.reliability.shedding`, `hcgraph.reliability.singleflight`, `hcgraph.reliability.slo`, `hcgraph.retrieval.retriever`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.security.limits`, `hcgraph.security.metering`, `hcgraph.security.tenants`, `hcgraph.storage.factory`, `hcgraph.storage.faults`, `hcgraph.storage.lifecycle`, `hcgraph.storage.overrides`, `hcgraph.storage.registry`, `hcgraph.storage.snapshot`, `hcgraph.storage.telemetry`, `hcgraph.terminology.gazetteer`, `hcgraph.tools.citation_verifier`, `hcgraph.tools.typed_tools`, `hcgraph.versioning`, `hcgraph.versioning.lifecycle`
 - class `GuardClassification(BaseModel)`: Structured output of the grey-zone guard classifier.
@@ -474,7 +482,7 @@ Imports: `hcgraph.config`, `hcgraph.graph.costar`, `hcgraph.improvement.engines`
 - `replay_request(trace)`
 - `async replay_trace(settings, trace, principal, hyperparameters, flags)`: Answer ``trace`` again from the versions it records and compare the fingerprints.
 
-## `hcgraph.improvement.reports` (src/hcgraph/improvement/reports.py, 256 lines)
+## `hcgraph.improvement.reports` (src/hcgraph/improvement/reports.py, 262 lines)
 Gap and drift reports: where the graph falls short, and what is moving.
 Imports: `hcgraph.graph.engine`, `hcgraph.improvement.feedback`, `hcgraph.improvement.history`, `hcgraph.schemas`, `hcgraph.schemas.lifecycle`
 - `async gap_report(engine, tenant, tenants, feedback, days, today)`: ``tenant=None`` reports every tenant in ``tenants`` (an admin).
@@ -538,7 +546,7 @@ Imports: `hcgraph.schemas.ontology`
 - class `MockChatModel(BaseChatModel)`: Answers from the evidence in its prompt. ``latency_ms`` simulates model time.
   - methods: `bind_tools(self, tools)`
 
-## `hcgraph.llm.router` (src/hcgraph/llm/router.py, 111 lines)
+## `hcgraph.llm.router` (src/hcgraph/llm/router.py, 134 lines)
 Which chat model answers: Opus 5.5, Sonnet 5.5 as the fallback, or the mock.
 Imports: `hcgraph.config`, `hcgraph.llm.capabilities`, `hcgraph.llm.factory`, `hcgraph.llm.mock`, `hcgraph.llm.spend`
 - class `TokenBucket`
@@ -546,6 +554,8 @@ Imports: `hcgraph.config`, `hcgraph.llm.capabilities`, `hcgraph.llm.factory`, `h
 - class `Admission`
 - class `ChatRouter`
   - methods: `mock(self)`, `model_id(self, role)`, `chat(self, model_id, max_tokens, timeout_s)`, `admit(self, model_id, expected_input_tokens, expected_output_tokens)`, `record_spend(self, model_id, usd, purpose)`
+- `synthetic_traffic()`: Requests made in this block (and the tasks they start) use the mock model: they cost nothing.
+- `is_synthetic()`
 
 ## `hcgraph.llm.spend` (src/hcgraph/llm/spend.py, 88 lines)
 A file-backed ledger of LLM spend with a rolling one-hour cap.

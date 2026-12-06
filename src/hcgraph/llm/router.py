@@ -7,7 +7,10 @@ an extractive answer instead of queueing, so a burst never turns into 429s.
 
 from __future__ import annotations
 
+import contextlib
 import time
+from collections.abc import Iterator
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -20,6 +23,26 @@ from hcgraph.llm.mock import MOCK_MODEL_ID, MockChatModel
 from hcgraph.llm.spend import SpendLedger
 
 Role = Literal["primary", "fallback", "guard"]
+
+#: Set for synthetic demo traffic: the router serves the mock model whatever the settings say.
+_SYNTHETIC: ContextVar[bool] = ContextVar("hcgraph_synthetic_traffic", default=False)
+
+
+@contextlib.contextmanager
+def synthetic_traffic() -> Iterator[None]:
+    """Requests made in this block (and the tasks they start) use the mock model: they cost nothing.
+
+    The answer cache is keyed on the model, so what they cache is never served to a live question.
+    """
+    token = _SYNTHETIC.set(True)
+    try:
+        yield
+    finally:
+        _SYNTHETIC.reset(token)
+
+
+def is_synthetic() -> bool:
+    return _SYNTHETIC.get()
 
 
 @dataclass
@@ -60,7 +83,7 @@ class ChatRouter:
 
     @property
     def mock(self) -> bool:
-        return self.settings.mock_llm
+        return self.settings.mock_llm or _SYNTHETIC.get()
 
     def model_id(self, role: Role) -> str:
         if self.mock:

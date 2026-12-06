@@ -140,6 +140,10 @@ make load-jmeter                      # ramp to 1,000 threads over 300 s, hold 3
 make load-summary load-rca kpi-report # summary.json, docs/RCA_load_test.md, docs/KPI_REPORT.md
 ```
 
+The committed JMeter results come from a shortened run, to keep it to 8 minutes on one laptop:
+`make load-jmeter ENDURANCE_SECONDS=300 JMETER_ARGS="-Jramp_seconds=120 -Jpeak_hold_seconds=60"`
+(the same 1,000-thread peak, a 120 s ramp and a 60 s hold, then 5 minutes at 200 threads).
+
 Each run target starts one collector per replica (`collector_timeline_<run>_<port>.jsonl`), runs the tool
 against all replicas, and before returning saves the incidents the replicas' SRE agents opened during
 the run (`incidents_<run>.json`), since a restart loses them. k6 assigns each VU to a replica by its VU
@@ -173,7 +177,7 @@ once per VU, so it only matters while VUs ramp up. Connection resets during a ra
 | File | Written by |
 |---|---|
 | `results/k6_summary.json`, `k6_summary.txt`, `k6_report.html` | k6 `handleSummary` (the JSON has the raw k6 metrics plus an `hcgraph` block) |
-| `results/jmeter.jtl`, `results/jmeter_html/` | JMeter results and its HTML dashboard |
+| `results/jmeter.jtl`, `results/jmeter_html/` | JMeter results (the JTL is not committed) and its HTML dashboard, with `statistics.json` |
 | `results/collector_timeline_<run>_<port>.jsonl` | `collector.py`, one line per poll, one file per replica |
 | `results/incidents_<run>.json` | `incident_report.py --save`: the incidents opened during the run, with their RCA reports |
 | `results/summary.json` | `summarize.py` |

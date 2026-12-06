@@ -149,6 +149,8 @@ LOAD_URL_LIST = $(subst $(space),$(comma),$(strip $(LOAD_URLS)))
 LOAD_OUT := tests/load/results
 LOAD_SCRATCH ?= /tmp/hcgraph-load
 ENDURANCE_SECONDS ?= 1800
+# Extra JMeter -J overrides, e.g. JMETER_ARGS="-Jramp_seconds=120 -Jpeak_hold_seconds=60" for a shorter run.
+JMETER_ARGS ?=
 LOAD_NOTE ?= mock model, 2.5 s simulated model latency, $(LOAD_REPLICAS) API replicas and the load generator on one 8-core laptop
 # The test keys from load-serve (k6 and the collectors read KEY_* from the environment; JMeter reads the properties file).
 LOAD_KEYS = test -f $(LOAD_SCRATCH)/keys.env || { echo "no test keys: start the replicas with make load-serve"; exit 1; }; \
@@ -190,7 +192,7 @@ load-jmeter: ## JMeter over freshly started replicas: 1,000-thread peak, then EN
 	mkdir -p $(LOAD_SCRATCH)
 	rm -f $(LOAD_OUT)/collector_timeline_jmeter_*.jsonl
 	ulimit -n 10240; $(LOAD_KEYS) $(call COLLECT,,$(LOAD_OUT)/collector_timeline_jmeter) \
-	jmeter -n -f -t tests/load/jmeter_plan.jmx $(JMETER_TARGET) -Jendurance_seconds=$(ENDURANCE_SECONDS) \
+	jmeter -n -f -t tests/load/jmeter_plan.jmx $(JMETER_TARGET) $(JMETER_ARGS) -Jendurance_seconds=$(ENDURANCE_SECONDS) \
 		-l $(LOAD_OUT)/jmeter.jtl -e -o $(LOAD_OUT)/jmeter_html -j $(LOAD_SCRATCH)/jmeter.log; status=$$?; \
 	kill $$pids; wait $$pids; $(call INCIDENTS,jmeter,JMeter) exit $$status
 
@@ -207,10 +209,10 @@ web: ## build the React UI into web/dist (served by the API at /)
 	cd web && npm ci && npm run build
 
 serve: ## the API and UI at http://127.0.0.1:8100 with the settings in .env (live Claude answers when a key is set)
-	HCGRAPH_DEMO_MODE=true $(UV) hcgraph serve --port 8100
+	HCGRAPH_DEMO_MODE=true HCGRAPH_DEMO_TRAFFIC=true $(UV) hcgraph serve --port 8100
 
 demo: ## the API and UI at http://127.0.0.1:8100 in mock mode: no API key, no cost
-	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true HCGRAPH_DEMO_MODE=true $(UV) hcgraph serve --port 8100
+	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true HCGRAPH_DEMO_MODE=true HCGRAPH_DEMO_TRAFFIC=true $(UV) hcgraph serve --port 8100
 
 # --- M8 graph lifecycle and M9 continuous improvement: all mock mode, no LLM spend ---
 
