@@ -227,7 +227,13 @@ export function AnswerCard({
         {response.clarification_options?.length ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {response.clarification_options.map((option) => (
-              <Button key={option} size="xs" variant="subtle" onClick={() => onAsk?.(option)}>
+              <Button
+                key={option}
+                size="xs"
+                variant="subtle"
+                className="h-auto! min-h-7 max-w-full py-1! text-left whitespace-normal!"
+                onClick={() => onAsk?.(option)}
+              >
                 {option}
               </Button>
             ))}
