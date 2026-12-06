@@ -11,6 +11,7 @@ from pydantic import Field
 
 from hcgraph.api.deps import State, require, require_flag
 from hcgraph.config import REPO_ROOT
+from hcgraph.llm.router import is_synthetic
 from hcgraph.mcp_servers.hub import HTTP_PATHS
 from hcgraph.schemas import BreakerState, Record
 from hcgraph.security import Principal, Scope
@@ -181,13 +182,24 @@ async def chaos_status(state: State, _: ChaosCaller) -> dict[str, Any]:
 @router.post("/chaos", dependencies=[Depends(require_flag("chaos"))])
 async def chaos_inject(body: ChaosRequest, state: State, principal: ChaosCaller) -> dict[str, Any]:
     engine = state.require_engine()
+    # Injected by synthetic demo traffic: a drill that hits only synthetic requests, so people
+    # using the console meanwhile keep getting normal answers.
+    drill = is_synthetic()
     fault = engine.faults.inject(
-        body.kind, rate=body.rate, duration_s=body.duration_s, latency_ms=body.latency_ms, target=body.target
+        body.kind,
+        rate=body.rate,
+        duration_s=body.duration_s,
+        latency_ms=body.latency_ms,
+        target=body.target,
+        synthetic_only=drill,
     )
+    if drill:
+        engine.sre.start_drill(fault.remaining_s)
     engine.add_event(
         "chaos",
         f"{body.kind.value} rate={body.rate} for {body.duration_s:.0f}s latency={body.latency_ms}ms"
-        + (f" target={body.target}" if body.target else ""),
+        + (f" target={body.target}" if body.target else "")
+        + (" (demo drill: synthetic traffic only)" if drill else ""),
     )
     state.audit.append(
         actor=principal.key_id,
@@ -195,7 +207,12 @@ async def chaos_inject(body: ChaosRequest, state: State, principal: ChaosCaller)
         hospital_tenant_id=principal.hospital_tenant_id,
         action="chaos.inject",
         target=body.kind.value,
-        detail={"rate": body.rate, "duration_s": body.duration_s, "latency_ms": body.latency_ms},
+        detail={
+            "rate": body.rate,
+            "duration_s": body.duration_s,
+            "latency_ms": body.latency_ms,
+            "synthetic_only": drill,
+        },
     )
     return {"injected": body.kind.value, "remaining_s": round(fault.remaining_s, 1)}
 

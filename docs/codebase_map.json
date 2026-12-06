@@ -299,7 +299,7 @@
     {
       "module": "hcgraph.agents.sre",
       "path": "src/hcgraph/agents/sre.py",
-      "lines": 253,
+      "lines": 286,
       "doc": "The SRE agent: health checks over the rollups, the degrade ladder, and incidents.",
       "imports": [
         "hcgraph.config",
@@ -319,6 +319,9 @@
           "methods": [
             "refresh_model(self)",
             "set_level(self, level, reason)",
+            "start_drill(self, fault_s, recovery_s)",
+            "drill_active(self)",
+            "state_for_request(self, synthetic)",
             "update_hyperparameters(self, hyperparameters)",
             "alerts_for(self, sample)",
             "pin(self, level, duration_s, reason)",
@@ -421,7 +424,7 @@
     {
       "module": "hcgraph.api.demo_traffic",
       "path": "src/hcgraph/api/demo_traffic.py",
-      "lines": 210,
+      "lines": 211,
       "doc": "Synthetic demo traffic: every console panel has data on a fresh clone (demo mode only).",
       "imports": [
         "hcgraph.api.deps",
@@ -800,12 +803,13 @@
     {
       "module": "hcgraph.api.routes_ops",
       "path": "src/hcgraph/api/routes_ops.py",
-      "lines": 273,
+      "lines": 290,
       "doc": "Operations endpoints: telemetry, KPIs, the SRE ladder, incidents, chaos and the MCP inventory.",
       "imports": [
         "hcgraph.api.deps",
         "hcgraph.api.routes_reliability",
         "hcgraph.config",
+        "hcgraph.llm.router",
         "hcgraph.mcp_servers.hub",
         "hcgraph.schemas",
         "hcgraph.security",
@@ -1652,7 +1656,7 @@
     {
       "module": "hcgraph.graph.engine",
       "path": "src/hcgraph/graph/engine.py",
-      "lines": 1711,
+      "lines": 1713,
       "doc": "The query engine: everything the query and ops graphs need, built once per process.",
       "imports": [
         "hcgraph",
@@ -1815,14 +1819,16 @@
     {
       "module": "hcgraph.graph.query_graph",
       "path": "src/hcgraph/graph/query_graph.py",
-      "lines": 1162,
+      "lines": 1176,
       "doc": "The query graph: a cyclic LangGraph ``StateGraph`` from question to cited answer.",
       "imports": [
         "hcgraph.agents.guard",
         "hcgraph.cache.layers",
         "hcgraph.graph.costar",
         "hcgraph.graph.engine",
+        "hcgraph.graph.smalltalk",
         "hcgraph.graph.state",
+        "hcgraph.llm.router",
         "hcgraph.mcp_servers.hub",
         "hcgraph.reliability",
         "hcgraph.reliability.dependency",
@@ -1875,6 +1881,24 @@
         {
           "signature": "citations_from(entries)",
           "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.graph.smalltalk",
+      "path": "src/hcgraph/graph/smalltalk.py",
+      "lines": 93,
+      "doc": "Greetings and \"what is this?\" messages: answered with what the tool is for, without retrieval.",
+      "imports": [],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "is_small_talk(text)",
+          "doc": "True for a greeting or a question about the tool, alone or joined by a courtesy."
+        },
+        {
+          "signature": "intro_for(tenant)",
+          "doc": "The reply and the example questions offered with it."
         }
       ]
     },
@@ -5577,7 +5601,7 @@
     {
       "module": "hcgraph.storage.faults",
       "path": "src/hcgraph/storage/faults.py",
-      "lines": 114,
+      "lines": 126,
       "doc": "Fault injection for chaos tests: one fault per dependency the service leans on.",
       "imports": [],
       "classes": [
@@ -5610,7 +5634,7 @@
           "bases": [],
           "doc": "",
           "methods": [
-            "inject(self, kind, rate, duration_s, latency_ms, target)",
+            "inject(self, kind, rate, duration_s, latency_ms, target, synthetic_only)",
             "clear(self, kind)",
             "active(self)",
             "hit(self, kind, target)"
@@ -6652,6 +6676,10 @@
     ],
     [
       "hcgraph.api.routes_ops",
+      "hcgraph.llm.router"
+    ],
+    [
+      "hcgraph.api.routes_ops",
       "hcgraph.mcp_servers.hub"
     ],
     [
@@ -7180,7 +7208,15 @@
     ],
     [
       "hcgraph.graph.query_graph",
+      "hcgraph.graph.smalltalk"
+    ],
+    [
+      "hcgraph.graph.query_graph",
       "hcgraph.graph.state"
+    ],
+    [
+      "hcgraph.graph.query_graph",
+      "hcgraph.llm.router"
     ],
     [
       "hcgraph.graph.query_graph",

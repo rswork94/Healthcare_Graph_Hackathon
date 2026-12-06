@@ -4,6 +4,14 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Changed (fewer degraded answers, admin by default, greetings)
+- The demo's injected rate-limit episode is a drill: a fault injected by synthetic traffic hits only synthetic requests (`Fault.synthetic_only`), and until the ladder has recovered from it, people's questions see the normal ladder and pass the LLM breaker (`SreController.state_for_request`). The console shows "Demo drill" instead of the degraded-answers banner.
+- A latency alert moves the ladder only with at least 30 requests in the window (`Thresholds.latency_min_requests`): a single person's multi-second live answers no longer switch everyone to one hop, the fallback model and extractive answers.
+- The console starts every visit as the Alpha admin (the persona choice is kept per browser tab).
+
+### Added
+- A greeting or a question about the tool ("hi", "hii", "hello", "what can you do?") is answered with what hcgraph is for and four example questions for the hospital, without retrieval or a model call (`hcgraph.graph.smalltalk`).
+
 ### Changed (model selection, provider and streamed answers)
 - Claude Sonnet 5.5 answers by default and Claude Haiku 5.5 is the SRE fallback (were Opus 5.5 and Sonnet 5.5); the guard classifier stays on Sonnet 5.5 and ingest extraction on Opus 5.5 (`HCGRAPH_LLM_EXTRACTION_MODEL`), so the recorded extraction answers stay valid. Thinking is requested with `display: "omitted"`. ADR 0012.
 - The stream (`POST /api/v1/query/stream`) sends `draft` events with the answer as the model writes it: released a sentence at a time, PHI-scrubbed and checked for prompt leaks on every release, replaced by the verified answer (`hcgraph.graph.drafts`, flag `answer_streaming`, on by default). The query console shows the draft, the node progress and the time to the first words.

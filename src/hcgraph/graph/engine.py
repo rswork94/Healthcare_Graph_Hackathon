@@ -58,7 +58,7 @@ from hcgraph.graph.state import QueryState
 from hcgraph.llm.capabilities import applied_temperature, estimate_cost_usd
 from hcgraph.llm.embeddings import build_embeddings, embedding_model_id
 from hcgraph.llm.mock import MOCK_MODEL_ID
-from hcgraph.llm.router import ChatRouter
+from hcgraph.llm.router import ChatRouter, is_synthetic
 from hcgraph.llm.spend import SpendLedger
 from hcgraph.logsetup import log
 from hcgraph.mcp_servers.azure_cosmos_graph import GraphService
@@ -195,6 +195,7 @@ class QueryEngine:
         self.embedding_model = embedding_model_id(settings)
         self.events: deque[dict[str, Any]] = deque(maxlen=500)
         self.faults = FaultInjector()
+        self.faults.in_synthetic = is_synthetic
         #: One breaker, timeout and worker pool per dependency (M11).
         self.deps = build_dependencies(
             settings, mcp_servers=[TERMINOLOGY, GRAPH, TELEMETRY], on_transition=self._breaker_moved
@@ -1688,6 +1689,7 @@ class QueryEngine:
                     "rate": f.rate,
                     "remaining_s": round(f.remaining_s, 1),
                     "latency_ms": f.latency_ms,
+                    "synthetic_only": f.synthetic_only,
                 }
                 for f in self.faults.active()
             ],

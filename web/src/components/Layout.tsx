@@ -47,7 +47,8 @@ function SideNav({ current, onNavigate }: { current: ScreenId; onNavigate?: () =
 
 function DegradedBanner() {
   const { sreView } = useSession();
-  if (!sreView || sreView.state === "normal") return null;
+  // A demo drill degrades synthetic traffic only: people's answers are unaffected, so no banner.
+  if (!sreView || sreView.state === "normal" || sreView.drill) return null;
   const open = sreView.state === "open";
   return (
     <div

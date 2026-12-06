@@ -575,6 +575,8 @@ export interface SreDescribe {
   faults?: Fault[];
   spend?: { last_hour_usd: number; cap_usd_per_hour: number; admission_rejected: number };
   events?: { at: string; kind: string; detail: string }[];
+  /** A demo drill (faults injected by synthetic traffic) is running: it degrades synthetic traffic only. */
+  drill?: { remaining_s: number } | null;
 }
 
 export interface RemediationStep {

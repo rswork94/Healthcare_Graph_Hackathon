@@ -115,17 +115,22 @@ export function PersonaSwitcher() {
 
 export function SrePill() {
   const { sreView, can } = useSession();
-  const state = sreView?.state ?? "normal";
+  const drill = Boolean(sreView?.drill) && sreView?.state !== "normal";
+  const state = drill ? "normal" : (sreView?.state ?? "normal");
   const tone = breakerTone(sreView ? state : null);
   const detail = sreView
-    ? state === "normal"
-      ? "All answers at full depth"
-      : `${sreView.effectiveMaxHops ?? "?"} hop${sreView.effectiveMaxHops === 1 ? "" : "s"} · ${sreView.model || "fallback"}`
+    ? drill
+      ? "Demo drill · your answers unaffected"
+      : state === "normal"
+        ? "All answers at full depth"
+        : `${sreView.effectiveMaxHops ?? "?"} hop${sreView.effectiveMaxHops === 1 ? "" : "s"} · ${sreView.model || "fallback"}`
     : "No reading yet";
   const title = sreView
-    ? `SRE ladder: ${state}${sreView.reason ? ` (${sreView.reason})` : ""}. ${
-        sreView.source === "answer" ? "Reported by your last answer." : "Live from the SRE agent."
-      }`
+    ? drill
+      ? `A demo drill is running: injected faults degrade synthetic demo traffic only (the ladder is ${sreView.state} for it). Your questions are answered normally.`
+      : `SRE ladder: ${state}${sreView.reason ? ` (${sreView.reason})` : ""}. ${
+          sreView.source === "answer" ? "Reported by your last answer." : "Live from the SRE agent."
+        }`
     : "SRE state appears after the first answer (this role cannot read telemetry).";
   return (
     <button

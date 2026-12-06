@@ -21,7 +21,8 @@ The burst, in order:
 5. a hyperparameter change, two questions outside the corpus, the revert;
 6. a 30-second injected LLM rate-limit episode with new questions running through it: the
    breaker opens, the SRE agent opens an incident, the RCA agent writes its report and
-   remediations are proposed for approval.
+   remediations are proposed for approval. It is a drill: the faults hit synthetic requests
+   only, and people using the console meanwhile are answered normally.
 
 Switched on by ``HCGRAPH_DEMO_TRAFFIC=true`` (``make demo`` and ``make serve`` set it).
 """

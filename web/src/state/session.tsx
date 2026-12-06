@@ -22,6 +22,8 @@ export interface SreView {
   model: string;
   /** Where the state came from: the SRE endpoint, or the last answer (roles without telemetry). */
   source: "sre" | "answer";
+  /** A demo drill holds the ladder: only synthetic traffic is degraded, people's answers are not. */
+  drill?: boolean;
 }
 
 export interface Session {
@@ -48,7 +50,7 @@ const SessionContext = createContext<Session | null>(null);
 
 function savedLabel(): string | null {
   try {
-    return localStorage.getItem(PERSONA_KEY);
+    return sessionStorage.getItem(PERSONA_KEY);
   } catch {
     return null;
   }
@@ -56,7 +58,7 @@ function savedLabel(): string | null {
 
 function saveLabel(label: string): void {
   try {
-    localStorage.setItem(PERSONA_KEY, label);
+    sessionStorage.setItem(PERSONA_KEY, label);
   } catch {
     // ignore
   }
@@ -248,6 +250,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         effectiveMaxHops: sre.state.effective_max_hops,
         model: sre.state.model,
         source: "sre",
+        drill: Boolean(sre.drill),
       };
     }
     return answerSre;

@@ -32,6 +32,9 @@ _ORDER = [BreakerState.NORMAL, BreakerState.ELEVATED, BreakerState.OPEN]
 class Thresholds:
     p95_ms: float = 2500.0
     min_requests: int = 5
+    #: Latency degrades the ladder only under load: a few slow live answers in a quiet minute
+    #: are the model's speed, and fewer hops or the fallback model would only make them worse.
+    latency_min_requests: int = 30
     llm_429s: int = 3
     cosmos_throttles: int = 3
     mcp_timeouts: int = 3
@@ -61,6 +64,10 @@ class SreController:
         self.ticks = 0
         #: ``(level, monotonic deadline)`` while an approved routing change holds the ladder.
         self.pinned: tuple[BreakerState, float] | None = None
+        #: A demo drill (faults injected by synthetic traffic): until when its faults last, and
+        #: the latest moment it can still be holding the ladder up.
+        self.drill_fault_until = 0.0
+        self.drill_until = 0.0
 
     def _state_for(self, level: BreakerState, reason: str) -> SreState:
         hops = self.hyperparameters.max_hops
@@ -99,6 +106,27 @@ class SreController:
             )
         return self.state
 
+    # --- demo drills -----------------------------------------------------------------
+
+    def start_drill(self, fault_s: float, recovery_s: float = 240.0) -> None:
+        """Synthetic traffic injected a fault: whatever the ladder does until it has recovered
+        is the drill's, and real requests are answered as if it were normal."""
+        now = time.monotonic()
+        self.drill_fault_until = max(self.drill_fault_until, now + fault_s)
+        self.drill_until = max(self.drill_until, self.drill_fault_until + recovery_s)
+
+    def drill_active(self) -> bool:
+        now = time.monotonic()
+        if now >= self.drill_until:
+            return False
+        return now < self.drill_fault_until or self.state.state is not BreakerState.NORMAL
+
+    def state_for_request(self, synthetic: bool) -> SreState:
+        """The ladder as one request sees it: a drill degrades synthetic traffic only."""
+        if synthetic or self.state.state is BreakerState.NORMAL or not self.drill_active():
+            return self.state
+        return self._state_for(BreakerState.NORMAL, "a demo drill is degrading synthetic traffic only")
+
     def update_hyperparameters(self, hyperparameters: Hyperparameters) -> None:
         self.hyperparameters = hyperparameters
         if self.state.state is BreakerState.NORMAL:
@@ -122,7 +150,7 @@ class SreController:
                 )
             )
 
-        if sample.requests >= t.min_requests and sample.p95_ms > t.p95_ms:
+        if sample.requests >= t.latency_min_requests and sample.p95_ms > t.p95_ms:
             severe = sample.p95_ms > 2 * t.p95_ms
             critical |= severe
             raise_alert(
@@ -236,6 +264,11 @@ class SreController:
             "last_sample": self.last_sample.model_dump(mode="json") if self.last_sample else None,
             "last_alerts": [a.model_dump(mode="json", exclude={"sample"}) for a in self.last_alerts],
             "transitions": list(self.transitions)[-20:],
+            "drill": (
+                {"remaining_s": round(max(0.0, self.drill_fault_until - time.monotonic()), 1)}
+                if self.drill_active()
+                else None
+            ),
             "pinned": (
                 {"level": self.pinned[0].value, "remaining_s": round(self.pinned[1] - time.monotonic(), 1)}
                 if self._pinned_level() is not None and self.pinned is not None

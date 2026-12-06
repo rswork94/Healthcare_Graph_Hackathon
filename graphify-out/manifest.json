@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "docs/codebase_map.json": {
-    "mtime": 1796535617.0036304,
-    "seen": 1796535623.009857,
-    "ast_hash": "1af8d3a927b4efed20b9fc1bf7a182b0",
+    "mtime": 1796538434.2051609,
+    "seen": 1796538475.3299751,
+    "ast_hash": "41ed424ee5bf6dc3d1ddc92c3234fc54",
     "semantic_hash": ""
   },
   "openapi.json": {
@@ -420,9 +420,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796534994.1173744,
-    "seen": 1796535623.010134,
-    "ast_hash": "63aeb5d4b1253ac7f08b7bf0f96a7bb0",
+    "mtime": 1796538199.1087823,
+    "seen": 1796538475.330274,
+    "ast_hash": "1ce6d946b0a921687aeec254860874c4",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -438,15 +438,15 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796535007.0203094,
-    "seen": 1796535623.0101361,
-    "ast_hash": "ffc5a14f75e1fd19b8e5b32f4e79312e",
+    "mtime": 1796538199.1078596,
+    "seen": 1796538475.3302772,
+    "ast_hash": "5e459810a07b9141d0fb580e82c66b45",
     "semantic_hash": ""
   },
   "docs/CODEBASE_MAP.md": {
-    "mtime": 1796535617.0041761,
-    "seen": 1796535623.010137,
-    "ast_hash": "b1cfb6c81e1e33e36bae5e3c3a571324",
+    "mtime": 1796538434.2057278,
+    "seen": 1796538475.330278,
+    "ast_hash": "7f8078d19f71fee262ebc00efa46a91f",
     "semantic_hash": ""
   },
   "docs/DECISIONS.md": {
@@ -966,9 +966,9 @@
     "semantic_hash": ""
   },
   "src/hcgraph/agents/sre.py": {
-    "mtime": 1796533797.8761742,
-    "seen": 1796535623.0098891,
-    "ast_hash": "0e698fd17131cb4f8792600007b1af65",
+    "mtime": 1796537950.239738,
+    "seen": 1796538475.330008,
+    "ast_hash": "e55a54e29c6a3e71ff2dace79633a1d3",
     "semantic_hash": ""
   },
   "src/hcgraph/api/routes_admin.py": {
@@ -984,9 +984,9 @@
     "semantic_hash": ""
   },
   "src/hcgraph/api/routes_ops.py": {
-    "mtime": 1796501619.6446927,
-    "seen": 1796502022.986005,
-    "ast_hash": "ba7622d3f596b683a3fcd7a87a58be7e",
+    "mtime": 1796537994.9105194,
+    "seen": 1796538475.330017,
+    "ast_hash": "e47d6ebfea5ae5414b0dd239b5dfaa21",
     "semantic_hash": ""
   },
   "src/hcgraph/api/routes_query.py": {
@@ -1014,9 +1014,9 @@
     "semantic_hash": ""
   },
   "src/hcgraph/graph/engine.py": {
-    "mtime": 1796533787.1199057,
-    "seen": 1796535623.009911,
-    "ast_hash": "7bcb70f3e01b354ade685e0b008b0dac",
+    "mtime": 1796537994.9107745,
+    "seen": 1796538475.3300312,
+    "ast_hash": "0002c80a6cda46a0401fbf3e76004574",
     "semantic_hash": ""
   },
   "src/hcgraph/graph/ops_graph.py": {
@@ -1026,9 +1026,9 @@
     "semantic_hash": ""
   },
   "src/hcgraph/graph/query_graph.py": {
-    "mtime": 1796533615.1754022,
-    "seen": 1796535623.0099132,
-    "ast_hash": "15a0ee07c93a9fd26109ffd809e0c395",
+    "mtime": 1796537980.1538095,
+    "seen": 1796538475.3300328,
+    "ast_hash": "7aa7ea1f069ce945754abfd30b4ca0a4",
     "semantic_hash": ""
   },
   "src/hcgraph/llm/mock.py": {
@@ -1098,9 +1098,9 @@
     "semantic_hash": ""
   },
   "src/hcgraph/storage/faults.py": {
-    "mtime": 1796495510.106239,
-    "seen": 1796502022.986078,
-    "ast_hash": "44f5fb52916d1202452a018118850fb4",
+    "mtime": 1796537941.082696,
+    "seen": 1796538475.330098,
+    "ast_hash": "ad59c0fc01e029ac194ce70ab07596c4",
     "semantic_hash": ""
   },
   "src/hcgraph/storage/registry.py": {
@@ -1854,9 +1854,9 @@
     "semantic_hash": ""
   },
   "web/src/api/types.ts": {
-    "mtime": 1796533863.8749218,
-    "seen": 1796535623.0100968,
-    "ast_hash": "8cdda7058dbd9d45ed0f1676d06facf6",
+    "mtime": 1796538016.4357991,
+    "seen": 1796538475.330234,
+    "ast_hash": "63b907d785f50b52f73a7233bb9f89be",
     "semantic_hash": ""
   },
   "web/src/components/AboutPanel.tsx": {
@@ -1878,9 +1878,9 @@
     "semantic_hash": ""
   },
   "web/src/components/Header.tsx": {
-    "mtime": 1796491342.8179812,
-    "seen": 1796502022.9861498,
-    "ast_hash": "d68c37ce23e061b28efe450e3d4b6e12",
+    "mtime": 1796538016.4371593,
+    "seen": 1796538475.330237,
+    "ast_hash": "a718b567a1ad664b7639e395b6a057c7",
     "semantic_hash": ""
   },
   "web/src/components/Icon.tsx": {
@@ -1890,9 +1890,9 @@
     "semantic_hash": ""
   },
   "web/src/components/Layout.tsx": {
-    "mtime": 1796534900.0619793,
-    "seen": 1796535623.010101,
-    "ast_hash": "1f21da4d8d0c717a51d48f39b049ffa7",
+    "mtime": 1796538016.436788,
+    "seen": 1796538475.3302379,
+    "ast_hash": "bff0e8bfc6be94a376f520e84d42e668",
     "semantic_hash": ""
   },
   "web/src/components/Markdown.tsx": {
@@ -2124,9 +2124,9 @@
     "semantic_hash": ""
   },
   "web/src/state/session.tsx": {
-    "mtime": 1796491140.2835689,
-    "seen": 1796502022.986177,
-    "ast_hash": "f7db75e972d58e533c5549e0d6773284",
+    "mtime": 1796538016.4366097,
+    "seen": 1796538475.33027,
+    "ast_hash": "642e3efcedb3c3bcbf275f8645b5c00c",
     "semantic_hash": ""
   },
   "web/src/state/store.ts": {
@@ -2154,9 +2154,9 @@
     "semantic_hash": ""
   },
   "docs/ARCHITECTURE.md": {
-    "mtime": 1796534968.0843778,
-    "seen": 1796535623.0101361,
-    "ast_hash": "ca3e950265adbf73012a3ff62731a09b",
+    "mtime": 1796538199.1080918,
+    "seen": 1796538475.3302772,
+    "ast_hash": "a8b0b892de40b578389f06b88c62173c",
     "semantic_hash": ""
   },
   "docs/DEPLOY_AZURE.md": {
@@ -2400,15 +2400,15 @@
     "semantic_hash": ""
   },
   "config/demo_traffic.yaml": {
-    "mtime": 1796532041.9074059,
-    "seen": 1796532639.439481,
-    "ast_hash": "e7a031133174134ad1440ecfc4986822",
+    "mtime": 1796538199.1084366,
+    "seen": 1796538475.329959,
+    "ast_hash": "f011f234172ab56e624d2929b3b92c53",
     "semantic_hash": ""
   },
   "src/hcgraph/api/demo_traffic.py": {
-    "mtime": 1796532041.907577,
-    "seen": 1796532639.43953,
-    "ast_hash": "fcbaafd18bf7f5f08c2b80070fc80806",
+    "mtime": 1796538199.1082578,
+    "seen": 1796538475.3300102,
+    "ast_hash": "f9884c02698cf94d437b288c86b7aa21",
     "semantic_hash": ""
   },
   "tests/integration/test_demo_traffic.py": {
@@ -2919,6 +2919,18 @@
     "mtime": 1796534994.1169276,
     "seen": 1796535623.010155,
     "ast_hash": "6509e29d9bca2b7b10f2f607dc3551a9",
+    "semantic_hash": ""
+  },
+  "src/hcgraph/graph/smalltalk.py": {
+    "mtime": 1796538211.40594,
+    "seen": 1796538475.330035,
+    "ast_hash": "7db6723434ee0a731f8a78a366692cd9",
+    "semantic_hash": ""
+  },
+  "tests/integration/test_drills_and_small_talk.py": {
+    "mtime": 1796538203.073325,
+    "seen": 1796538475.330123,
+    "ast_hash": "a8aba4bca32ebf0eb8791f362c3420cb",
     "semantic_hash": ""
   },
   "web/package-lock.json": {

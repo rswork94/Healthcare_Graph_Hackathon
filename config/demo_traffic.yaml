@@ -66,7 +66,8 @@ config_change:
 
 # A short injected LLM rate-limit episode, with these questions (not asked before, so they
 # miss the cache) running through it: the breaker opens, the SRE agent opens an incident,
-# the RCA agent writes its report and remediations are proposed for approval.
+# the RCA agent writes its report and remediations are proposed for approval. A drill: the
+# faults hit these synthetic requests only, so people using the console are answered normally.
 chaos:
   kind: llm_429
   rate: 1.0

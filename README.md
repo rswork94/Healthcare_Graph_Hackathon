@@ -22,7 +22,7 @@ make web         # build the React console into web/dist
 make demo        # API and console in mock mode: no API key, no cost
 ```
 
-Open **http://127.0.0.1:8100**. Pick a persona (viewer, curator, operator, admin, auditor; Alpha or Beta hospital) in the header and ask, for example, *"Is there an interaction between warfarin and amiodarone, and how should it be managed?"*. The first start downloads the embedding model (about 210 MB).
+Open **http://127.0.0.1:8100**. The console starts as the **admin** of Alpha General Hospital, with access to every screen; switch persona (viewer, curator, operator, admin, auditor; Alpha or Beta hospital) in the header. Say *hi* to get a short description of what the tool does, or ask, for example, *"Is there an interaction between warfarin and amiodarone, and how should it be managed?"*. The first start downloads the embedding model (about 210 MB).
 
 **Live answers from Claude**, either way:
 
@@ -33,7 +33,7 @@ The answer then streams in as Claude writes it, and is replaced by the verified,
 
 The knowledge graph ships prebuilt in `data/snapshot/`, so no ingest is needed to start.
 
-**Synthetic demo traffic.** On start-up, `make demo` and `make serve` send a short scripted burst through the API, then one question every 20 seconds, so every screen has data from the first minute: golden questions for both hospitals and their cached repeats, a question carrying a made-up patient identifier, blocked attacks from a separate key (which gets flagged), ratings and a curator triage, a hyperparameter change and its revert, and a 30-second injected model rate-limit episode that opens an incident with its RCA report, lifecycle and remediation proposals. It is always answered by the mock model, even with a live key, so it costs nothing and is never served to a real question. Answers in the first minute may be degraded while the injected episode runs. The script is [config/demo_traffic.yaml](config/demo_traffic.yaml); `HCGRAPH_DEMO_TRAFFIC=false` switches it off.
+**Synthetic demo traffic.** On start-up, `make demo` and `make serve` send a short scripted burst through the API, then one question every 20 seconds, so every screen has data from the first minute: golden questions for both hospitals and their cached repeats, a question carrying a made-up patient identifier, blocked attacks from a separate key (which gets flagged), ratings and a curator triage, a hyperparameter change and its revert, and a 30-second injected model rate-limit episode that opens an incident with its RCA report, lifecycle and remediation proposals. It is always answered by the mock model, even with a live key, so it costs nothing and is never served to a real question. The injected episode is a *drill*: its faults hit only the synthetic requests, so questions you ask meanwhile are answered normally and no degraded-answers banner is shown (the header reads "Demo drill"). The script is [config/demo_traffic.yaml](config/demo_traffic.yaml); `HCGRAPH_DEMO_TRAFFIC=false` switches it off.
 
 ## What the case study asked for, and where it is
 

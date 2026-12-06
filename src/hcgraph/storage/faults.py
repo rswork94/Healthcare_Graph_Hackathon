@@ -15,12 +15,16 @@ Faults are off unless an operator switches one on through the chaos endpoint
 optionally a target and, for latency, a delay. Code that can fail asks
 ``hit(kind)`` at the point where the real failure would surface, so the
 handling path that runs is the real one.
+
+A fault injected by synthetic demo traffic (a *drill*) is ``synthetic_only``: it hits only
+synthetic requests, so a person using the console during the drill is not affected.
 """
 
 from __future__ import annotations
 
 import random
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -46,6 +50,8 @@ class Fault:
     latency_ms: int = 0
     #: Only this target (an MCP server name) fails; ``None`` means every target.
     target: str | None = None
+    #: A demo drill: only synthetic requests are hit.
+    synthetic_only: bool = False
 
     @property
     def remaining_s(self) -> float:
@@ -65,6 +71,8 @@ class FaultInjector:
         self._faults: dict[FaultKind, Fault] = {}
         self._random = random.Random(seed)  # noqa: S311 - not security: a repeatable failure pattern
         self.counts: dict[str, int] = {}
+        #: Whether the current request is synthetic demo traffic (the engine wires this up).
+        self.in_synthetic: Callable[[], bool] = lambda: False
 
     def inject(
         self,
@@ -74,6 +82,7 @@ class FaultInjector:
         duration_s: float = 60.0,
         latency_ms: int = 0,
         target: str | None = None,
+        synthetic_only: bool = False,
     ) -> Fault:
         fault = Fault(
             kind=kind,
@@ -81,6 +90,7 @@ class FaultInjector:
             until=time.monotonic() + max(1.0, min(duration_s, 900.0)),
             latency_ms=max(0, min(latency_ms, 30_000)),
             target=target or None,
+            synthetic_only=synthetic_only,
         )
         self._faults[kind] = fault
         return fault
@@ -103,6 +113,8 @@ class FaultInjector:
         if fault is None:
             return None
         if fault.target is not None and target is not None and fault.target != target:
+            return None
+        if fault.synthetic_only and not self.in_synthetic():
             return None
         if fault.until <= time.monotonic():
             self._faults.pop(kind, None)

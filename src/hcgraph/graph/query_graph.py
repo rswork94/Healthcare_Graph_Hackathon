@@ -43,7 +43,9 @@ from langgraph.graph.state import CompiledStateGraph
 from hcgraph.agents.guard import Category, refusal_text
 from hcgraph.cache.layers import normalize_query
 from hcgraph.graph.costar import build_system_message, leaks_prompt
+from hcgraph.graph.smalltalk import intro_for, is_small_talk
 from hcgraph.graph.state import QueryState
+from hcgraph.llm.router import is_synthetic
 from hcgraph.mcp_servers.hub import TERMINOLOGY, payload
 from hcgraph.reliability import tracing
 from hcgraph.reliability.dependency import LLM, Dependency, DependencyUnavailableError
@@ -278,7 +280,8 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
 
     # --- sre_gate -----------------------------------------------------------------
     async def sre_gate(state: QueryState) -> dict[str, Any]:
-        sre = rt.sre.state
+        # A demo drill degrades only synthetic traffic: a person's question sees a normal ladder.
+        sre = rt.sre.state_for_request(is_synthetic())
         requested = int(state["hyperparameters"]["max_hops"])
         hops = requested if sre.state is BreakerState.NORMAL else min(requested, sre.effective_max_hops)
         role: Literal["primary", "fallback"] = "fallback" if sre.state is BreakerState.ELEVATED else "primary"
@@ -374,6 +377,15 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
 
     # --- entity_resolve -----------------------------------------------------------
     async def entity_resolve(state: QueryState) -> dict[str, Any]:
+        if is_small_talk(state["query_scrubbed"]):
+            intro, examples = intro_for(state["hospital_tenant_id"])
+            return {
+                "entity_ids": [],
+                "answer": intro,
+                "answer_mode": AnswerMode.CLARIFICATION,
+                "clarification_options": examples,
+                "_detail": {"intent": "small_talk"},
+            }
         text = state["standalone_query"]
         mentions = rt.gazetteer.find_mentions(text)
         ids = list(dict.fromkeys(m.entity_id for m in mentions if m.known))
@@ -685,7 +697,9 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                 "_detail": {"path": "extractive", "why": "budget"},
             }
         llm = rt.deps[LLM]
-        if not llm.allow():
+        # A breaker the drill's injected failures opened does not stop a person's question.
+        drill_bypass = not is_synthetic() and rt.sre.drill_active()
+        if not drill_bypass and not llm.allow():
             llm.fell_back()
             return {
                 **extractive(state, "the language model is failing, so its circuit breaker is open"),

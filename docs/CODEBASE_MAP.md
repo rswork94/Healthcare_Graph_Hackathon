@@ -67,12 +67,12 @@ Risky remediation as a dry run that needs human approval.
 - `proposals_for(alert_type)`: Risky actions the SRE agent proposes (as dry runs) for an alert type.
 - `to_json(item)`
 
-## `hcgraph.agents.sre` (src/hcgraph/agents/sre.py, 253 lines)
+## `hcgraph.agents.sre` (src/hcgraph/agents/sre.py, 286 lines)
 The SRE agent: health checks over the rollups, the degrade ladder, and incidents.
 Imports: `hcgraph.config`, `hcgraph.schemas`
 - class `Thresholds`
 - class `SreController`
-  - methods: `refresh_model(self)`, `set_level(self, level, reason)`, `update_hyperparameters(self, hyperparameters)`, `alerts_for(self, sample)`, `pin(self, level, duration_s, reason)`, `tick(self, sample, extra_alerts)`, `describe(self)`
+  - methods: `refresh_model(self)`, `set_level(self, level, reason)`, `start_drill(self, fault_s, recovery_s)`, `drill_active(self)`, `state_for_request(self, synthetic)`, `update_hyperparameters(self, hyperparameters)`, `alerts_for(self, sample)`, `pin(self, level, duration_s, reason)`, `tick(self, sample, extra_alerts)`, `describe(self)`
 - `new_incident(alert)`
 
 ## `hcgraph.api.app` (src/hcgraph/api/app.py, 459 lines)
@@ -87,7 +87,7 @@ Imports: `hcgraph`, `hcgraph.api`, `hcgraph.api.demo_traffic`, `hcgraph.api.deps
 - `issue_demo_keys(state)`: Demo mode: fresh local keys for the UI (older demo keys are revoked).
 - `create_app(settings)`
 
-## `hcgraph.api.demo_traffic` (src/hcgraph/api/demo_traffic.py, 210 lines)
+## `hcgraph.api.demo_traffic` (src/hcgraph/api/demo_traffic.py, 211 lines)
 Synthetic demo traffic: every console panel has data on a fresh clone (demo mode only).
 Imports: `hcgraph.api.deps`, `hcgraph.llm.router`, `hcgraph.logsetup`, `hcgraph.security`
 - class `DemoTraffic`: Sends the scripted burst and the trickle through the API, with synthetic keys.
@@ -170,9 +170,9 @@ Imports: `hcgraph.api.deps`, `hcgraph.schemas`, `hcgraph.security`
 - `async get_llm(state, _)`
 - `async put_llm(body, state, principal)`
 
-## `hcgraph.api.routes_ops` (src/hcgraph/api/routes_ops.py, 273 lines)
+## `hcgraph.api.routes_ops` (src/hcgraph/api/routes_ops.py, 290 lines)
 Operations endpoints: telemetry, KPIs, the SRE ladder, incidents, chaos and the MCP inventory.
-Imports: `hcgraph.api.deps`, `hcgraph.api.routes_reliability`, `hcgraph.config`, `hcgraph.mcp_servers.hub`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.storage.faults`, `hcgraph.storage.telemetry`
+Imports: `hcgraph.api.deps`, `hcgraph.api.routes_reliability`, `hcgraph.config`, `hcgraph.llm.router`, `hcgraph.mcp_servers.hub`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.storage.faults`, `hcgraph.storage.telemetry`
 - class `SreOverride(Record)`
 - class `ChaosRequest(Record)`
 - `async telemetry_summary(state, _, window_s)`
@@ -342,7 +342,7 @@ Imports: `hcgraph.graph.costar`
   - methods: `feed(self, chunk)`, `flush(self)`
 - `chunk_text(chunk)`: The visible text of a chunk: text blocks only (thinking and tool-call blocks are skipped).
 
-## `hcgraph.graph.engine` (src/hcgraph/graph/engine.py, 1711 lines)
+## `hcgraph.graph.engine` (src/hcgraph/graph/engine.py, 1713 lines)
 The query engine: everything the query and ops graphs need, built once per process.
 Imports: `hcgraph`, `hcgraph.agents`, `hcgraph.agents.guard`, `hcgraph.agents.lifecycle`, `hcgraph.agents.memory`, `hcgraph.agents.observability`, `hcgraph.agents.remediation`, `hcgraph.agents.sre`, `hcgraph.audit`, `hcgraph.cache.backend`, `hcgraph.cache.layers`, `hcgraph.config`, `hcgraph.graph.costar`, `hcgraph.graph.drafts`, `hcgraph.graph.ops_graph`, `hcgraph.graph.query_graph`, `hcgraph.graph.state`, `hcgraph.llm.capabilities`, `hcgraph.llm.embeddings`, `hcgraph.llm.mock`, `hcgraph.llm.router`, `hcgraph.llm.spend`, `hcgraph.logsetup`, `hcgraph.mcp_servers.azure_cosmos_graph`, `hcgraph.mcp_servers.context`, `hcgraph.mcp_servers.hub`, `hcgraph.mcp_servers.telemetry_store`, `hcgraph.prompts`, `hcgraph.reliability`, `hcgraph.reliability.breaker`, `hcgraph.reliability.dependency`, `hcgraph.reliability.notify`, `hcgraph.reliability.shedding`, `hcgraph.reliability.singleflight`, `hcgraph.reliability.slo`, `hcgraph.retrieval.retriever`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.security.limits`, `hcgraph.security.metering`, `hcgraph.security.tenants`, `hcgraph.storage.factory`, `hcgraph.storage.faults`, `hcgraph.storage.lifecycle`, `hcgraph.storage.overrides`, `hcgraph.storage.registry`, `hcgraph.storage.snapshot`, `hcgraph.storage.telemetry`, `hcgraph.terminology.gazetteer`, `hcgraph.tools.citation_verifier`, `hcgraph.tools.typed_tools`, `hcgraph.versioning`, `hcgraph.versioning.lifecycle`
 - class `GuardClassification(BaseModel)`: Structured output of the grey-zone guard classifier.
@@ -355,9 +355,9 @@ Imports: `hcgraph.agents`, `hcgraph.agents.lifecycle`, `hcgraph.agents.remediati
 - `build_ops_graph(engine)`
 - `incident_for(alert)`
 
-## `hcgraph.graph.query_graph` (src/hcgraph/graph/query_graph.py, 1162 lines)
+## `hcgraph.graph.query_graph` (src/hcgraph/graph/query_graph.py, 1176 lines)
 The query graph: a cyclic LangGraph ``StateGraph`` from question to cited answer.
-Imports: `hcgraph.agents.guard`, `hcgraph.cache.layers`, `hcgraph.graph.costar`, `hcgraph.graph.engine`, `hcgraph.graph.state`, `hcgraph.mcp_servers.hub`, `hcgraph.reliability`, `hcgraph.reliability.dependency`, `hcgraph.retrieval.retriever`, `hcgraph.schemas`, `hcgraph.schemas.ontology`, `hcgraph.security.phi`, `hcgraph.storage.faults`, `hcgraph.tools.citation_verifier`, `hcgraph.tools.typed_tools`
+Imports: `hcgraph.agents.guard`, `hcgraph.cache.layers`, `hcgraph.graph.costar`, `hcgraph.graph.engine`, `hcgraph.graph.smalltalk`, `hcgraph.graph.state`, `hcgraph.llm.router`, `hcgraph.mcp_servers.hub`, `hcgraph.reliability`, `hcgraph.reliability.dependency`, `hcgraph.retrieval.retriever`, `hcgraph.schemas`, `hcgraph.schemas.ontology`, `hcgraph.security.phi`, `hcgraph.storage.faults`, `hcgraph.tools.citation_verifier`, `hcgraph.tools.typed_tools`
 - `fuzzy_decision(suggestions)`: Accept the best fuzzy match, ask which one was meant, or leave the word unresolved.
 - `message_text(message)`
 - `usage_of(message)`
@@ -368,6 +368,11 @@ Imports: `hcgraph.agents.guard`, `hcgraph.cache.layers`, `hcgraph.graph.costar`,
 - `connected(edges, entity_ids)`: Whether all ``entity_ids`` lie in one connected component of ``edges`` (undirected).
 - `build_query_graph(engine)`
 - `citations_from(entries)`
+
+## `hcgraph.graph.smalltalk` (src/hcgraph/graph/smalltalk.py, 93 lines)
+Greetings and "what is this?" messages: answered with what the tool is for, without retrieval.
+- `is_small_talk(text)`: True for a greeting or a question about the tool, alone or joined by a courtesy.
+- `intro_for(tenant)`: The reply and the example questions offered with it.
 
 ## `hcgraph.graph.state` (src/hcgraph/graph/state.py, 235 lines)
 State of the three LangGraph graphs.
@@ -1124,14 +1129,14 @@ Imports: `hcgraph.config`, `hcgraph.storage.azure_blob`, `hcgraph.storage.cosmos
 - `build_blob_store(settings)`
 - `build_graph_store(settings)`
 
-## `hcgraph.storage.faults` (src/hcgraph/storage/faults.py, 114 lines)
+## `hcgraph.storage.faults` (src/hcgraph/storage/faults.py, 126 lines)
 Fault injection for chaos tests: one fault per dependency the service leans on.
 - class `FaultKind(StrEnum)`
 - class `Fault`
   - methods: `remaining_s(self)`
 - class `InjectedFaultError(RuntimeError)`: Raised where the real dependency would have failed.
 - class `FaultInjector`
-  - methods: `inject(self, kind, rate, duration_s, latency_ms, target)`, `clear(self, kind)`, `active(self)`, `hit(self, kind, target)`
+  - methods: `inject(self, kind, rate, duration_s, latency_ms, target, synthetic_only)`, `clear(self, kind)`, `active(self)`, `hit(self, kind, target)`
 
 ## `hcgraph.storage.lifecycle` (src/hcgraph/storage/lifecycle.py, 238 lines)
 Graph versions on storage: finding them, loading any one of them, and serving the active one.
