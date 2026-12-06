@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "docs/codebase_map.json": {
-    "mtime": 1796531946.4563465,
-    "seen": 1796531950.737793,
-    "ast_hash": "946a7032385a1fa52c7b18f7bdc2a8e9",
+    "mtime": 1796532634.629285,
+    "seen": 1796532639.439497,
+    "ast_hash": "6f4a8affb5a8e67b3e88c622f1bbe68d",
     "semantic_hash": ""
   },
   "openapi.json": {
@@ -420,9 +420,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796531946.1449528,
-    "seen": 1796531950.7380638,
-    "ast_hash": "cc8e126dd54238846a69e8a29d815c47",
+    "mtime": 1796532412.541916,
+    "seen": 1796532639.439771,
+    "ast_hash": "b02039c17d1603f954ef2cc022b65b25",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "docs/CODEBASE_MAP.md": {
-    "mtime": 1796531946.4569175,
-    "seen": 1796531950.7380679,
-    "ast_hash": "94106e09c88445124597b91bbedda73d",
+    "mtime": 1796532634.629835,
+    "seen": 1796532639.439775,
+    "ast_hash": "dce75dfe4a16169d78852b44c37ac293",
     "semantic_hash": ""
   },
   "docs/DECISIONS.md": {
@@ -1014,15 +1014,15 @@
     "semantic_hash": ""
   },
   "src/hcgraph/graph/engine.py": {
-    "mtime": 1796530332.87037,
-    "seen": 1796531544.744342,
-    "ast_hash": "08efc5b37a910677ac2cbb588faee3c5",
+    "mtime": 1796532417.9770224,
+    "seen": 1796532639.4395468,
+    "ast_hash": "90cfaa982acc64c57a41d5bd0a57759d",
     "semantic_hash": ""
   },
   "src/hcgraph/graph/ops_graph.py": {
-    "mtime": 1796495665.3579292,
-    "seen": 1796502022.9860191,
-    "ast_hash": "74a074cab26e52a67223224169f69169",
+    "mtime": 1796532407.916408,
+    "seen": 1796532639.439549,
+    "ast_hash": "2cad28736b9901affda35df21308aac7",
     "semantic_hash": ""
   },
   "src/hcgraph/graph/query_graph.py": {
@@ -1650,9 +1650,9 @@
     "semantic_hash": ""
   },
   "tests/integration/test_engine_operations.py": {
-    "mtime": 1796495649.2144582,
-    "seen": 1796502022.986099,
-    "ast_hash": "459e43629910d0fe1ffd28d6385b5b5b",
+    "mtime": 1796532379.4658048,
+    "seen": 1796532639.439633,
+    "ast_hash": "03f5dec3e0192caae3ae2f058ea1d80c",
     "semantic_hash": ""
   },
   "tests/integration/test_improvement_api.py": {
@@ -2154,9 +2154,9 @@
     "semantic_hash": ""
   },
   "docs/ARCHITECTURE.md": {
-    "mtime": 1796497608.4725776,
-    "seen": 1796502022.986183,
-    "ast_hash": "0bc2476fb9d1478b930e83f37ce05503",
+    "mtime": 1796532417.9419668,
+    "seen": 1796532639.439775,
+    "ast_hash": "ddeb1f9ab4b62a07e5b1bb4c7edba02a",
     "semantic_hash": ""
   },
   "docs/DEPLOY_AZURE.md": {
@@ -2400,15 +2400,15 @@
     "semantic_hash": ""
   },
   "config/demo_traffic.yaml": {
-    "mtime": 1796530646.911376,
-    "seen": 1796531544.7442749,
-    "ast_hash": "0e04faf13fba17ec240f532e917bc089",
+    "mtime": 1796532041.9074059,
+    "seen": 1796532639.439481,
+    "ast_hash": "e7a031133174134ad1440ecfc4986822",
     "semantic_hash": ""
   },
   "src/hcgraph/api/demo_traffic.py": {
-    "mtime": 1796530794.3753965,
-    "seen": 1796531544.7443252,
-    "ast_hash": "693c226427818f62246f5f905b2f8603",
+    "mtime": 1796532041.907577,
+    "seen": 1796532639.43953,
+    "ast_hash": "fcbaafd18bf7f5f08c2b80070fc80806",
     "semantic_hash": ""
   },
   "tests/integration/test_demo_traffic.py": {

@@ -1570,7 +1570,7 @@
     {
       "module": "hcgraph.graph.engine",
       "path": "src/hcgraph/graph/engine.py",
-      "lines": 1641,
+      "lines": 1681,
       "doc": "The query engine: everything the query and ops graphs need, built once per process.",
       "imports": [
         "hcgraph",
@@ -1652,6 +1652,7 @@
             "budget_exhausted(self, tenant, spent, budget)",
             "budgets_exhausted_today(self)",
             "verify_recovery(self, incident, now)",
+            "async adopt_inherited_incidents(self)",
             "async transition_incident(self, incident, to, actor, note, now)",
             "async ops_tick(self)",
             "async snapshot(self, tenant, as_of)",
@@ -1699,7 +1700,7 @@
     {
       "module": "hcgraph.graph.ops_graph",
       "path": "src/hcgraph/graph/ops_graph.py",
-      "lines": 294,
+      "lines": 308,
       "doc": "The ops graph: the SRE health check and, on an alert, the RCA subgraph.",
       "imports": [
         "hcgraph.agents",

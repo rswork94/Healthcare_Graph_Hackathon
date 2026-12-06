@@ -31,6 +31,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - `JMETER_ARGS` passes extra `-J` overrides to `make load-jmeter`. The JMeter results are committed from a shortened run on 4 replicas (1,000-thread peak, then 5 minutes at 200 threads): 115,043 requests, 240 a second, 0 errors, P95 1,912 ms; the endurance group's cache hits P95 21 ms. `docs/RCA_load_test.md` and `docs/KPI_REPORT.md` include it.
 
 ### Fixed (synthetic demo traffic)
+- Incidents a server left open when it stopped stayed open for good: only the process that opened an incident moved it. At start-up the server now marks them mitigated and its SRE agent resolves each at the next check once recovery is verified on the new process's own window. They never stand in for a new alert, so a fresh episode opens its own incident with its own RCA.
 - The gap report listed every cache hit as a question "the graph could not ground": a cache hit runs no retrieval, so its plan has no seed entities. Cache hits are no longer counted as gaps, nor are flat-RAG baseline answers from the evaluation ablations, which retrieve passages without graph seeds by design.
 
 ### Added (final integration)

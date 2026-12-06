@@ -42,6 +42,7 @@ from hcgraph.agents.guard import Category, Guard, SemanticLayer
 from hcgraph.agents.lifecycle import IncidentLifecycle, verify_recovery
 from hcgraph.agents.memory import IncidentMemory
 from hcgraph.agents.observability import ObservabilityAgent
+from hcgraph.agents.remediation import AGENT as INCIDENT_AGENT
 from hcgraph.agents.remediation import RemediationBook
 from hcgraph.agents.sre import SreController
 from hcgraph.audit import AuditLog
@@ -257,6 +258,8 @@ class QueryEngine:
         #: was scrubbed before it was stored; it is checked again on every hit, but scanned once.
         self.scrubbed_answers: OrderedDict[str, tuple[str, tuple[str, ...]]] = OrderedDict()
         self.open_incidents: dict[str, Incident] = {}
+        #: Incidents an earlier process left open (see ``adopt_inherited_incidents``).
+        self.inherited_incidents: set[str] = set()
         self.quiet_ticks: dict[str, int] = {}
         self.alert_types_seen: set[Any] = set()
         self.background: set[asyncio.Task[Any]] = set()
@@ -362,6 +365,7 @@ class QueryEngine:
         for tenant in self.warm_tenants:
             await self.snapshots.get(tenant)
         if self.run_background:
+            await self.adopt_inherited_incidents()
             self._ops_task = asyncio.create_task(self._ops_loop(), name="ops-loop")
             if self.settings.cache_warmup:
                 self.spawn(self.warm_up())
@@ -520,6 +524,41 @@ class QueryEngine:
         self.recovery_checks[incident.incident_id] = checks
         return verified, checks
 
+    async def adopt_inherited_incidents(self) -> int:
+        """Track again the incidents an earlier process left open or mitigated (server start-up).
+
+        Without this they stayed open for good: only the process that opened an incident moved it.
+        Their alert history went with that process, so each is marked mitigated now and resolved by
+        the SRE agent at its next check once recovery is verified on this process's own window
+        (``update_incidents``). An inherited incident never stands in for a new alert: a fresh
+        episode of the same kind opens its own incident with its own RCA.
+        """
+        try:
+            stored = [
+                incident
+                for status in (IncidentStatus.OPEN, IncidentStatus.MITIGATED)
+                for incident in await self.telemetry.list_incidents(status=status.value, limit=500)
+            ]
+        except Exception as exc:  # start-up must not fail on a telemetry read
+            log(logger, logging.WARNING, "could not read stored incidents", error=type(exc).__name__)
+            return 0
+        inherited = [i for i in stored if i.incident_id not in self.open_incidents]
+        for incident in inherited:
+            self.open_incidents[incident.incident_id] = incident
+            self.inherited_incidents.add(incident.incident_id)
+            if incident.status is IncidentStatus.OPEN:
+                await self.transition_incident(
+                    incident,
+                    IncidentStatus.MITIGATED,
+                    actor=INCIDENT_AGENT,
+                    note="left open when the server stopped; tracked again after the restart",
+                )
+        if inherited:
+            self.add_event(
+                "incident", f"{len(inherited)} incident(s) left open by an earlier run tracked again"
+            )
+        return len(inherited)
+
     async def transition_incident(
         self, incident: Incident, to: IncidentStatus, *, actor: str, note: str = "", now: float | None = None
     ) -> dict[str, Any]:
@@ -531,6 +570,7 @@ class QueryEngine:
         if to in {IncidentStatus.RESOLVED, IncidentStatus.REVIEWED}:
             self.open_incidents.pop(incident.incident_id, None)
             self.quiet_ticks.pop(incident.incident_id, None)
+            self.inherited_incidents.discard(incident.incident_id)
         elif to is IncidentStatus.OPEN:
             self.open_incidents[incident.incident_id] = incident
         await self.telemetry.write_incident(incident)

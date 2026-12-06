@@ -121,7 +121,9 @@ def build_ops_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, An
         if transition:
             rt.add_event("ladder", transition)
             rt.notify("ladder.transition", {"transition": transition, "state": rt.sre.state.state.value})
-        open_types = {i.alert.type for i in rt.open_incidents.values()}
+        open_types = {
+            i.alert.type for i in rt.open_incidents.values() if i.incident_id not in rt.inherited_incidents
+        }
         fresh = sorted(
             (a for a in alerts if a.type not in open_types),
             key=lambda a: (-(a.severity == "critical"), -_SEVERITY_ORDER[a.type]),
@@ -137,6 +139,18 @@ def build_ops_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, An
     async def update_incidents(state: OpsState) -> dict[str, Any]:
         active = rt.alert_types_seen
         for incident in list(rt.open_incidents.values()):
+            if incident.incident_id in rt.inherited_incidents:
+                # Left open by an earlier process: its alert history is gone with it, so it is
+                # resolved once recovery is verified on this process's window (it stays otherwise).
+                if rt.sre.state.state is BreakerState.NORMAL:
+                    with contextlib.suppress(TransitionError):
+                        await rt.transition_incident(
+                            incident,
+                            IncidentStatus.RESOLVED,
+                            actor=AGENT,
+                            note="left open by an earlier run; recovery verified after the restart",
+                        )
+                continue
             quiet = rt.quiet_ticks.get(incident.incident_id, 0)
             quiet = 0 if incident.alert.type in active else quiet + 1
             rt.quiet_ticks[incident.incident_id] = quiet

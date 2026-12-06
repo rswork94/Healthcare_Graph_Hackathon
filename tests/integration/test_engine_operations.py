@@ -254,3 +254,48 @@ async def test_a_query_emits_query_node_and_gen_ai_spans(engine: QueryEngine) ->
     query = next(s for s in spans if s.name == "hcgraph.query")
     assert QUESTION not in json.dumps({k: str(v) for k, v in (query.attributes or {}).items()})
     assert {s.context.trace_id for s in spans if s.context} == {query.context.trace_id}  # type: ignore[union-attr]
+
+
+async def test_incidents_left_open_by_an_earlier_process_are_settled_after_a_restart(
+    isolated_settings: Settings,
+) -> None:
+    first = await started(isolated_settings)
+    first.faults.inject(FaultKind.LLM_429, rate=1.0, duration_s=60)
+    for n in range(6):
+        await ask(first, f"{QUESTION} case {n}")
+    await first.observability.flush()
+    left_open = (await first.ops_tick())["incident"]
+    assert left_open is not None and left_open.status is IncidentStatus.OPEN
+    await first.close()  # the server stops with the incident open
+
+    second = QueryEngine(isolated_settings, load_hyperparameters(), load_flags(), run_background=True)
+    second.settings = second.settings.model_copy(update={"sre_tick_s": 3600.0})  # ticks driven here
+    try:
+        await second.start(["hosp_alpha"])
+        stored = await second.telemetry.get_incident(left_open.incident_id)
+        assert stored is not None and stored.status is IncidentStatus.MITIGATED
+        assert left_open.incident_id in second.inherited_incidents
+
+        # The same alert in the new process opens its own incident: the inherited one stands in for nothing.
+        second.faults.inject(FaultKind.LLM_429, rate=1.0, duration_s=60)
+        for n in range(6):
+            await ask(second, f"{QUESTION} again {n}")
+        await second.observability.flush()
+        fresh = (await second.ops_tick())["incident"]
+        assert fresh is not None and fresh.incident_id != left_open.incident_id
+        assert stored.status is IncidentStatus.MITIGATED, "not resolved while the 429s go on"
+
+        second.faults.clear()
+        clean = HealthSample(window_s=300, requests=20)
+        second.telemetry.rollups.health = lambda *a, **k: clean  # type: ignore[method-assign]
+        for dep in second.deps:
+            dep.breaker.force(DependencyState.CLOSED, "test")
+        second.sre.set_level(BreakerState.NORMAL, "test")
+        await second.ops_tick()
+        assert stored.status is IncidentStatus.RESOLVED
+        history = second.incident_lifecycle.history(left_open.incident_id)
+        assert [h["to"] for h in history] == ["open", "mitigated", "resolved"]
+        assert history[-1]["evidence"]["verified"] is True
+        assert left_open.incident_id not in {*second.open_incidents, *second.inherited_incidents}
+    finally:
+        await second.close()
