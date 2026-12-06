@@ -18,7 +18,7 @@ The burst, in order:
 2. a question carrying a made-up patient identifier (scrubbed before retrieval);
 3. prompt-injection and exfiltration attempts from a separate key: blocked, and the key is flagged;
 4. ratings on four answers; the curator dismisses one negative rating, the other stays open;
-5. a hyperparameter change, two questions the graph cannot ground (the gaps report), the revert;
+5. a hyperparameter change, two questions outside the corpus, the revert;
 6. a 30-second injected LLM rate-limit episode with new questions running through it: the
    breaker opens, the SRE agent opens an incident, the RCA agent writes its report and
    remediations are proposed for approval.

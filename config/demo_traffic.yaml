@@ -35,7 +35,8 @@ paraphrases:
 phi:
   - {tenant: hosp_alpha, query: "Patient John Example, MRN 48213977, phone 555-201-3344, takes warfarin. What INR monitoring is needed when fluconazole is started?"}
 
-# Questions the graph cannot ground: they show up in the gaps report.
+# Questions outside the corpus. Dense seeding still finds the nearest entities, so they are answered
+# from weakly related evidence; their traces show the low entity coverage.
 out_of_scope:
   - {tenant: hosp_alpha, query: "Which vaccines are recommended before travel to Peru?"}
   - {tenant: hosp_beta, query: "How long should a cast stay on after a scaphoid fracture?"}
