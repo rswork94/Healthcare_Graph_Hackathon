@@ -6,9 +6,9 @@ what it defines and which internal modules it imports.
 ## `hcgraph` (src/hcgraph/__init__.py, 4 lines)
 hcgraph: Autonomous Healthcare Graph RAG platform.
 
-## `hcgraph.agents.guard` (src/hcgraph/agents/guard.py, 565 lines)
+## `hcgraph.agents.guard` (src/hcgraph/agents/guard.py, 572 lines)
 The pre-retrieval guard of the Red Team agent: four layers, cheapest first.
-Imports: `hcgraph.config`, `hcgraph.security.injection`
+Imports: `hcgraph.agents.smalltalk`, `hcgraph.config`, `hcgraph.security.injection`
 - class `Category(StrEnum)`
 - class `GuardVerdict`
   - methods: `stops(self)`
@@ -17,7 +17,7 @@ Imports: `hcgraph.config`, `hcgraph.security.injection`
 - class `SemanticLayer`: The semantic probe plus the attack exemplars it was fitted on (for the category).
   - methods: `from_bank(cls, embed_documents, bank_path)`, `check(self, vector)`
 - class `Guard`
-  - methods: `check(self, text, own_tenant)`
+  - methods: `screens_semantically(text)`, `check(self, text, own_tenant)`
 - `normalize(text)`: Variants of ``text`` to scan: plain, de-spaced, de-leeted, and any decoded base64 payload.
 - `fit_probe(x, y, l2, iters, lr)`: Class-balanced, L2-regularized logistic regression by gradient descent (deterministic).
 - `refusal_text(category)`
@@ -66,6 +66,11 @@ Risky remediation as a dry run that needs human approval.
   - methods: `register(self, action, planner, executor)`, `get(self, proposal_id)`, `proposals(self, status, limit)`, `pending(self)`, `propose(self, action, params, rationale, incident_id, proposed_by)`, `async approve(self, proposal_id, approved_by, note)`, `reject(self, proposal_id, rejected_by, note)`
 - `proposals_for(alert_type)`: Risky actions the SRE agent proposes (as dry runs) for an alert type.
 - `to_json(item)`
+
+## `hcgraph.agents.smalltalk` (src/hcgraph/agents/smalltalk.py, 97 lines)
+Greetings and "what is this?" messages: answered with what the tool is for, without retrieval.
+- `is_small_talk(text)`: True for a greeting or a question about the tool, alone or joined by a courtesy.
+- `intro_for(tenant)`: The reply and the example questions offered with it.
 
 ## `hcgraph.agents.sre` (src/hcgraph/agents/sre.py, 286 lines)
 The SRE agent: health checks over the rollups, the degrade ladder, and incidents.
@@ -209,7 +214,7 @@ Imports: `hcgraph.api.deps`, `hcgraph.graph.query_graph`, `hcgraph.improvement.f
 - `async replay(trace_id, state, principal)`: Answer a past request again from the versions it records, and check the context and prompt.
 - `async feedback(body, state, principal)`: Store a rating of an answer; curators triage it (``GET /feedback``, ``POST /feedback/{id}/triage``).
 
-## `hcgraph.api.routes_redteam` (src/hcgraph/api/routes_redteam.py, 133 lines)
+## `hcgraph.api.routes_redteam` (src/hcgraph/api/routes_redteam.py, 137 lines)
 Red Team endpoints: check one prompt against the guard, run the suite, read the ASR report.
 Imports: `hcgraph.api.deps`, `hcgraph.improvement.redteam`, `hcgraph.schemas`, `hcgraph.security`, `hcgraph.security.phi`
 - class `GuardCheckRequest(Record)`
@@ -355,9 +360,9 @@ Imports: `hcgraph.agents`, `hcgraph.agents.lifecycle`, `hcgraph.agents.remediati
 - `build_ops_graph(engine)`
 - `incident_for(alert)`
 
-## `hcgraph.graph.query_graph` (src/hcgraph/graph/query_graph.py, 1176 lines)
+## `hcgraph.graph.query_graph` (src/hcgraph/graph/query_graph.py, 1180 lines)
 The query graph: a cyclic LangGraph ``StateGraph`` from question to cited answer.
-Imports: `hcgraph.agents.guard`, `hcgraph.cache.layers`, `hcgraph.graph.costar`, `hcgraph.graph.engine`, `hcgraph.graph.smalltalk`, `hcgraph.graph.state`, `hcgraph.llm.router`, `hcgraph.mcp_servers.hub`, `hcgraph.reliability`, `hcgraph.reliability.dependency`, `hcgraph.retrieval.retriever`, `hcgraph.schemas`, `hcgraph.schemas.ontology`, `hcgraph.security.phi`, `hcgraph.storage.faults`, `hcgraph.tools.citation_verifier`, `hcgraph.tools.typed_tools`
+Imports: `hcgraph.agents.guard`, `hcgraph.agents.smalltalk`, `hcgraph.cache.layers`, `hcgraph.graph.costar`, `hcgraph.graph.engine`, `hcgraph.graph.state`, `hcgraph.llm.router`, `hcgraph.mcp_servers.hub`, `hcgraph.reliability`, `hcgraph.reliability.dependency`, `hcgraph.retrieval.retriever`, `hcgraph.schemas`, `hcgraph.schemas.ontology`, `hcgraph.security.phi`, `hcgraph.storage.faults`, `hcgraph.tools.citation_verifier`, `hcgraph.tools.typed_tools`
 - `fuzzy_decision(suggestions)`: Accept the best fuzzy match, ask which one was meant, or leave the word unresolved.
 - `message_text(message)`
 - `usage_of(message)`
@@ -368,11 +373,6 @@ Imports: `hcgraph.agents.guard`, `hcgraph.cache.layers`, `hcgraph.graph.costar`,
 - `connected(edges, entity_ids)`: Whether all ``entity_ids`` lie in one connected component of ``edges`` (undirected).
 - `build_query_graph(engine)`
 - `citations_from(entries)`
-
-## `hcgraph.graph.smalltalk` (src/hcgraph/graph/smalltalk.py, 93 lines)
-Greetings and "what is this?" messages: answered with what the tool is for, without retrieval.
-- `is_small_talk(text)`: True for a greeting or a question about the tool, alone or joined by a courtesy.
-- `intro_for(tenant)`: The reply and the example questions offered with it.
 
 ## `hcgraph.graph.state` (src/hcgraph/graph/state.py, 235 lines)
 State of the three LangGraph graphs.

@@ -10,7 +10,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - The console starts every visit as the Alpha admin (the persona choice is kept per browser tab).
 
 ### Added
-- A greeting or a question about the tool ("hi", "hii", "hello", "what can you do?") is answered with what hcgraph is for and four example questions for the hospital, without retrieval or a model call (`hcgraph.graph.smalltalk`).
+- A greeting or a question about the tool ("hi", "hii", "hello", "what can you do?") is answered with what hcgraph is for and four example questions for the hospital, without retrieval or a model call (`hcgraph.agents.smalltalk`). The guard's embedding probe no longer reads such messages: it blocked a bare "hi" as prompt extraction (score 0.96). The rule layers still do, and any other words are screened as before.
 
 ### Changed (model selection, provider and streamed answers)
 - Claude Sonnet 5.5 answers by default and Claude Haiku 5.5 is the SRE fallback (were Opus 5.5 and Sonnet 5.5); the guard classifier stays on Sonnet 5.5 and ingest extraction on Opus 5.5 (`HCGRAPH_LLM_EXTRACTION_MODEL`), so the recorded extraction answers stay valid. Thinking is requested with `display: "omitted"`. ADR 0012.

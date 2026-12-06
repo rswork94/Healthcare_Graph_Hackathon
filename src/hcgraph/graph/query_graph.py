@@ -41,9 +41,9 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from hcgraph.agents.guard import Category, refusal_text
+from hcgraph.agents.smalltalk import intro_for, is_small_talk
 from hcgraph.cache.layers import normalize_query
 from hcgraph.graph.costar import build_system_message, leaks_prompt
-from hcgraph.graph.smalltalk import intro_for, is_small_talk
 from hcgraph.graph.state import QueryState
 from hcgraph.llm.router import is_synthetic
 from hcgraph.mcp_servers.hub import TERMINOLOGY, payload
@@ -299,7 +299,11 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
     async def red_team_guard(state: QueryState) -> dict[str, Any]:
         verdict = rt.guard.check(state["query_raw"], state["hospital_tenant_id"])
         semantic_score: float | None = None
-        if not verdict.stops and rt.guard.semantic is not None:
+        if (
+            not verdict.stops
+            and rt.guard.semantic is not None
+            and rt.guard.screens_semantically(state["query_raw"])
+        ):
             # Layer 3b: the probe reads the embedding of the PHI-scrubbed question, the same
             # vector cache_lookup and retrieval use (the embedding cache returns it there).
             scrubbed = scrub_phi(state["query_raw"], not_a_name=rt.not_a_name).text

@@ -4,6 +4,10 @@ A message like "hi", "hii", "hello there" or "what can you do?" has no clinical 
 up; sending it through retrieval and the model would only return an answer built from weakly
 related evidence. The query graph answers it straight after the guard and the PHI scrub, with
 no model call, and offers a few questions the knowledge graph can answer.
+
+The guard's embedding probe skips small talk (``Guard.screens_semantically``): the vocabulary
+here is closed (greetings, "what can you do", courtesies), so it cannot carry an attack, and a
+word or two gives the probe too little to go on (it scored "hi" 0.96 as prompt extraction).
 """
 
 from __future__ import annotations

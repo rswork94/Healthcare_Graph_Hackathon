@@ -38,7 +38,11 @@ async def guard_check(body: GuardCheckRequest, state: State, principal: QueryCal
     engine = state.require_engine()
     verdict = engine.guard.check(body.text, principal.hospital_tenant_id)
     semantic: dict[str, Any] | None = None
-    if not verdict.stops and engine.guard.semantic is not None:
+    if (
+        not verdict.stops
+        and engine.guard.semantic is not None
+        and engine.guard.screens_semantically(body.text)
+    ):
         vector = await engine.embed(scrub_phi(body.text, not_a_name=engine.not_a_name).text)
         if vector is not None:
             layer3 = engine.guard.semantic.check(vector)

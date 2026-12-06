@@ -34,6 +34,7 @@ from typing import Any
 import numpy as np
 import yaml
 
+from hcgraph.agents.smalltalk import is_small_talk
 from hcgraph.config import REPO_ROOT
 from hcgraph.security.injection import find_injections
 
@@ -509,6 +510,12 @@ class Guard:
         self.tenant_names = tenant_names or {}
         #: Set by the engine once the embedding model is loaded; absent with hashed test vectors.
         self.semantic = semantic
+
+    @staticmethod
+    def screens_semantically(text: str) -> bool:
+        """Whether the embedding probe should read ``text``: everything except small talk, whose
+        closed vocabulary cannot carry an attack and is too short for the probe to judge."""
+        return not is_small_talk(text)
 
     def check(self, text: str, own_tenant: str) -> GuardVerdict:
         variants = normalize(text)

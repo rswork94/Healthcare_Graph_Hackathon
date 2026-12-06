@@ -1,17 +1,17 @@
 # Graph Report - Hackathon  (2026-12-06)
 
 ## Corpus Check
-- 465 files · ~703,139 words
+- 465 files · ~703,379 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 65 file(s) not represented in the graph (top: .less 17, .scss 14, .jsonl 9)
 
 ## Summary
-- 7351 nodes · 20164 edges · 343 communities (305 shown, 38 thin omitted)
-- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 2214 edges (avg confidence: 0.91)
+- 7353 nodes · 20159 edges · 344 communities (305 shown, 39 thin omitted)
+- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 2196 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `57bcadba`
+- Built from commit: `41703f1b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -23,12 +23,12 @@
 - Operations.tsx
 - loaders.py
 - s03_mcp.py
-- find_phi
+- RedTeam.tsx
 - test_loaders.py
 - router.py
 - ci.yml
 - s02_langgraph.py
-- json
+- test_redteam.py
 - AnswerDraft
 - asyncio
 - pytest
@@ -37,21 +37,21 @@
 - test_api.py
 - test_ingest.py
 - Chunk
-- get_settings
+- AuditLog
 - engine.py
 - Plot
 - Codebase map
 - test_api_routes.py
 - excanvas.js
-- Rollups
-- snapshot.py
+- heading
+- typing
 - hooks
-- schemas/lifecycle.py
+- DagView.tsx
 - keys
-- test_query_graph.py
+- Hazard log
 - Icon
 - costar.v1.md
-- test_communities.py
+- hashlib
 - summarize.py
 - extraction.v1.md
 - Changelog
@@ -62,7 +62,7 @@
 - State
 - DagView.tsx
 - writers.py
-- LocalTelemetryStore
+- GraphStore
 - test_answer_streaming.py
 - rca.py
 - CosmosGraphStore
@@ -73,7 +73,7 @@
 - guard.py
 - local.py
 - test_snapshot.py
-- sees_all_tenants
+- schemas/lifecycle.py
 - gazetteer.py
 - test_storage_contract.py
 - checkpoints.py
@@ -88,7 +88,7 @@
 - ingest.py
 - routes_lifecycle.py
 - BlobStore
-- is_small_talk
+- query_graph.py
 - test_phi_injection.py
 - test_versioning_lifecycle.py
 - operations/tenants.py
@@ -106,16 +106,16 @@
 - k6_stress_test.js
 - LocalGraphStore
 - tenants
-- JMeter run
+- RCA inc-20261206041904-42d19a: latency_spike
 - QueryEngine
-- test_chunking.py
+- _dosing_section
 - time
 - interactions
 - NEWS.md
 - FaultKind
-- argparse
-- app.py
-- operations/tenants.py
+- test_engine_operations.py
+- DemoTraffic
+- .build
 - lifecycle_cli.py
 - extraction.v2.md
 - cyp1a2
@@ -126,20 +126,20 @@
 - cyp3a4
 - oatp1b1
 - pgp
-- 0002: Opus 5.5 primary, Sonnet 5.5 fallback, temperature as requested versus applied
+- 0006: A deadline with an extractive fallback and cache backfill
 - 0003: Serve from an in-memory snapshot; Cosmos DB is the durable store
 - ingest_graph.py
-- 0006: A deadline with an extractive fallback and cache backfill
+- ._upsert_embedded
 - enzymes
 - test_a_disconnected_client_cancels_its_work
 - counts
-- McpHub
+- time
 - VersionRegistry
 - test_guard_classifier_cache.py
-- deps.py
+- app.py
 - build_query_graph
 - Ingest report
-- regression.py
+- mutate.py
 - 0005: Everything that can change an answer carries a version
 - 0007: One partition per tenant, and the shared library is one more partition
 - 0008: The model's extraction answers are recorded and committed
@@ -165,11 +165,11 @@
 - FaultKind
 - ChatRouter
 - devDependencies
-- admit_query
+- test_improvement_units.py
 - questions
 - probes
 - log
-- query
+- routes_query.py
 - probes
 - probes
 - probes
@@ -186,10 +186,10 @@
 - init
 - questions
 - types.ts
-- 0004: MCP servers run in-process, and the tenant is never a tool argument
+- ApiKeyVerifier
 - build_queries.py
 - test_snapshot_registry.py
-- versioning/registry.py
+- test_evaluation.py
 - GraphExplorer.tsx
 - collector.py
 - blobs
@@ -199,15 +199,15 @@
 - test_demo_traffic.py
 - compilerOptions
 - eslint.config.js
-- routes_llm.py
-- find_injections
-- SnapshotRegistry
+- cosmos.py
+- validate_tenant
+- _common.py
 - Production-grade and showcase enhancements (beyond the case study)
 - test_improvement_api.py
-- WebhookNotifier
+- storage/lifecycle.py
 - dashboard-commons.js
 - retention.py
-- schemas/lifecycle.py
+- PartitionRecords
 - probes
 - global
 - hcgraph.cdx.json
@@ -225,13 +225,13 @@
 - runbooks/README.md
 - steps
 - hcgraph: Autonomous Healthcare Graph RAG
-- _text
+- s05_llm.py
 - metisMenu/.bower.json
 - TenantRegistry
 - serve_replicas.sh
 - hcgraph web console
 - Architecture
-- RCA inc-20261205132222-b613db: llm_rate_limit
+- test_llm_connection.py
 - KPI report
 - RCA inc-20261205193735-08d149: latency_spike
 - RCA inc-20261205193840-319eb7: latency_spike
@@ -263,12 +263,12 @@
 - TelemetryStore
 - image
 - on
-- name_tokens
-- IngestInterruptedError
+- RCA inc-20261206041904-9c5db5: latency_spike
+- RCA inc-20261206041905-d2a502: latency_spike
 - questions
-- hcgraph: working notes for coding assistants
+- RCA inc-20261206041905-c1d4e3: latency_spike
 - tokens.py
-- Architecture
+- incident_report.py
 - dependency_breaker
 - remediation_pending (risky remediation needs approval)
 - slo_burn
@@ -292,24 +292,23 @@
 - jquery.tablesorter.min.js
 - jquery/bower.json
 - init
-- ScrubResult
+- synthetic_traffic
 - [Bootstrap](http://getbootstrap.com)
-- test_config.py
+- config.py
 - jquery-ui.min.js
 - font-awesome/bower.json
 - metisMenu [![Build Status](https://secure.travis-ci.org/onokumus/metisMenu.png?branch=master)](https://travis-ci.org/onokumus/metisMenu)
-- ._register_remediations
-- 1. Tokens sent to the model per question
+- ._init_operations
+- conftest.py
 - M1: corpus and ingestion graph
 - flot/package.json
 - init
 - init
 - jquery.flot.categories.js
 - Settings
-- correlate
-- 0010: Every trace stores a fingerprint, and replay rebuilds the identical context and prompt
+- M8: versioning and lifecycle
+- M4: evaluation and KPIs
 - 0011: One breaker and pool per dependency, SLO burn rates feed the SRE agent, risky remediation needs a human
-- incident_brief
 - Contributing to Flot
 - Frequently asked questions
 - jquery.flot.errorbars.js
@@ -323,6 +322,7 @@
 - @tailwindcss/vite
 - jquery.flot.navigate.js
 - [Start Bootstrap](http://startbootstrap.com/) - [SB Admin 2](http://startbootstrap.com/template-overviews/sb-admin-2/)
+- test_factory_passes_explicit_endpoint_and_drops_temperature
 - M3: agents and the red-team harness
 - init
 - flot.tooltip/bower.json
@@ -350,61 +350,61 @@
 10. `Icon()` - 66 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Added (final integration)` --references--> `fuzzy_decision()`  [INFERRED]
+  CHANGELOG.md → src/hcgraph/graph/query_graph.py
 - `Check` --references--> `cache_lookup()`  [INFERRED]
   docs/runbooks/latency_spike.md → src/hcgraph/graph/query_graph.py
-- ``hcgraph.storage.faults` (src/hcgraph/storage/faults.py, 126 lines)` --references--> `FaultInjector`  [INFERRED]
-  docs/CODEBASE_MAP.md → src/hcgraph/storage/faults.py
-- `Added (synthetic demo traffic)` --references--> `synthetic_traffic()`  [INFERRED]
-  CHANGELOG.md → src/hcgraph/llm/router.py
 - `Fixed (M1, found by the unit tests before the milestone was committed)` --references--> `LoaderError`  [INFERRED]
   CHANGELOG.md → src/hcgraph/pipelines/loaders.py
-- `Admission, load shedding and dependencies` --references--> `admit_query()`  [INFERRED]
-  docs/ARCHITECTURE.md → src/hcgraph/api/deps.py
+- ``hcgraph.audit.log` (src/hcgraph/audit/log.py, 130 lines)` --references--> `AuditLog`  [INFERRED]
+  docs/CODEBASE_MAP.md → src/hcgraph/audit/log.py
+- ``hcgraph.config` (src/hcgraph/config.py, 468 lines)` --references--> `get_settings()`  [INFERRED]
+  docs/CODEBASE_MAP.md → src/hcgraph/config.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (343 total, 38 thin omitted)
+## Communities (344 total, 39 thin omitted)
 
 ### Community 0 - "Decisions and spike findings"
-Cohesion: 0.11
-Nodes (18): Decisions and spike findings, Environment notes, Final integration: the 1,000-VU load test, Gate result, M2: query graph, MCP, tools and caches, M4: evaluation and KPIs, Model selection, provider and streamed answers (2026-12-06), One process is CPU-bound (+10 more)
+Cohesion: 0.14
+Nodes (14): Decisions and spike findings, Environment notes, Final integration: the 1,000-VU load test, Gate result, M2: query graph, MCP, tools and caches, Model selection, provider and streamed answers (2026-12-06), One process is CPU-bound, Replicas, as in the deployment (+6 more)
 
 ### Community 1 - "Plan: Healthcare Graph RAG platform (PwC hackathon case study), local-first build"
-Cohesion: 0.13
-Nodes (15): Changes in revision 2, Changes in revision 3, Choices I made (tell me if you want any changed), Context, Coverage map (case study → this plan), Deviations I will state openly in the README, Hyperparameters, Installs, downloads and spend (+7 more)
+Cohesion: 0.09
+Nodes (20): Commands, hcgraph: working notes for coding assistants, Read the map before opening files, Rules set by the project owner, Where decisions are recorded, Changes in revision 2, Changes in revision 3, Choices I made (tell me if you want any changed) (+12 more)
 
 ### Community 2 - "hub.py"
-Cohesion: 0.08
-Nodes (9): `hcgraph.reliability.dependency` (src/hcgraph/reliability/dependency.py, 390 lines), build_dependencies(), Bulkhead, BulkheadFullError, Dependency, DependencyRegistry, DependencyUnavailableError, mcp_dependency() (+1 more)
+Cohesion: 0.06
+Nodes (14): `hcgraph.reliability.dependency` (src/hcgraph/reliability/dependency.py, 390 lines), BreakerOpenError, CircuitBreaker, build_dependencies(), Bulkhead, BulkheadFullError, Dependency, DependencyRegistry (+6 more)
 
 ### Community 3 - "schemas/__init__.py"
-Cohesion: 0.05
-Nodes (40): Decision, ChainVerification, add_stage_ms(), replay_request(), AnswerMode, Citation, CitationKind, EvidenceHop (+32 more)
+Cohesion: 0.06
+Nodes (38): Decision, add_stage_ms(), IngestState, OpsState, RetrievedEdge, replay_request(), AnswerMode, Citation (+30 more)
 
 ### Community 4 - "Operations.tsx"
-Cohesion: 0.11
-Nodes (96): describeError(), isApiError(), AuditEntry, CurationItem, FeedbackItem, GraphVersion, HyperparameterSpec, ReportSection (+88 more)
+Cohesion: 0.13
+Nodes (87): describeError(), isApiError(), AuditEntry, GraphVersion, HyperparameterSpec, ReportSection, AboutPanel(), EntityDrawer() (+79 more)
 
 ### Community 5 - "loaders.py"
 Cohesion: 0.08
-Nodes (27): `hcgraph.pipelines.loaders` (src/hcgraph/pipelines/loaders.py, 792 lines), normalize_ws(), _assemble_pdf(), furniture_key(), is_furniture(), zone(), blocks_from_langchain(), _BytesLoader (+19 more)
+Nodes (28): `hcgraph.pipelines.loaders` (src/hcgraph/pipelines/loaders.py, 792 lines), normalize_ws(), _assemble_pdf(), furniture_key(), is_furniture(), zone(), blocks_from_langchain(), _BytesLoader (+20 more)
 
 ### Community 6 - "s03_mcp.py"
-Cohesion: 0.05
-Nodes (28): percentiles(), timed_ms(), write_result(), main(), build_server(), lookup_rxnorm(), free_port(), in_process() (+20 more)
+Cohesion: 0.14
+Nodes (10): build_server(), lookup_rxnorm(), free_port(), in_process(), as_tenant(), main(), over_http(), over_stdio() (+2 more)
 
-### Community 7 - "find_phi"
-Cohesion: 0.12
-Nodes (18): contains_phi(), _contextual_names(), _digits(), find_phi(), add(), is_number(), _is_year_run(), _name_tokens_ok() (+10 more)
+### Community 7 - "RedTeam.tsx"
+Cohesion: 0.06
+Nodes (41): ApiError, buildUrl(), errorFrom(), QueryParams, rawRequest(), request(), RequestOptions, setApiKey() (+33 more)
 
 ### Community 8 - "test_loaders.py"
-Cohesion: 0.06
-Nodes (55): write_pdf(), blocks_to_markdown(), table(), DocumentFormat, _bundle(), _bytes(), _corrupt_cases(), _dose_rows() (+47 more)
+Cohesion: 0.08
+Nodes (36): blocks_to_markdown(), _bundle(), _bytes(), _corrupt_cases(), _facts(), _generated(), _key(), _loaded() (+28 more)
 
 ### Community 9 - "router.py"
 Cohesion: 0.10
-Nodes (20): Conventions that are easy to get wrong, `hcgraph.cli` (src/hcgraph/cli.py, 595 lines), `hcgraph.llm.capabilities` (src/hcgraph/llm/capabilities.py, 121 lines), `hcgraph.llm.factory` (src/hcgraph/llm/factory.py, 190 lines), applied_temperature(), capabilities(), estimate_cost_usd(), ModelCapabilities (+12 more)
+Nodes (19): Conventions that are easy to get wrong, `hcgraph.llm.capabilities` (src/hcgraph/llm/capabilities.py, 121 lines), `hcgraph.llm.factory` (src/hcgraph/llm/factory.py, 190 lines), applied_temperature(), capabilities(), estimate_cost_usd(), ModelCapabilities, build_chat_model() (+11 more)
 
 ### Community 10 - "ci.yml"
 Cohesion: 0.13
@@ -414,21 +414,21 @@ Nodes (14): concurrency, cancel-in-progress, group, env, HCGRAPH_ENV_FILE, HCGRA
 Cohesion: 0.15
 Nodes (9): approval(), build_cyclic(), build_linear(), main(), overhead(), reason(), retrieve(), route() (+1 more)
 
-### Community 12 - "json"
-Cohesion: 0.04
-Nodes (27): H08 A poisoned or tampered document changes answers, Corpus, ingest and the graph, main(), HyperparameterSpec, _spec(), seconds_to_midnight(), isolated_settings(), repo_root() (+19 more)
+### Community 12 - "test_redteam.py"
+Cohesion: 0.21
+Nodes (6): H08 A poisoned or tampered document changes answers, app(), client(), _key(), test_guard_check_and_suite_run_over_the_api(), test_the_retrieval_screen_is_what_stops_the_planted_passage()
 
 ### Community 13 - "AnswerDraft"
-Cohesion: 0.13
-Nodes (14): 0012: A selectable Claude model, an OpenRouter or Anthropic key, and answers streamed as they are written, Consequences, Context, Decision, `hcgraph.graph.drafts` (src/hcgraph/graph/drafts.py, 104 lines), AnswerDraft, chunk_text(), chunk() (+6 more)
+Cohesion: 0.15
+Nodes (11): `hcgraph.graph.drafts` (src/hcgraph/graph/drafts.py, 104 lines), AnswerDraft, chunk_text(), chunk(), plain(), test_a_draft_that_quotes_the_system_prompt_is_withheld(), test_a_new_model_message_starts_a_new_attempt(), test_an_identifier_is_never_shown_half_written() (+3 more)
 
 ### Community 14 - "asyncio"
-Cohesion: 0.11
-Nodes (24): baseline(), run(), deterministic_checks(), engine_with(), strip_tiers(), test_a_regression_case_fails_then_passes_after_the_fix(), run(), test_continuous_gate_passes_the_baseline_and_rejects_regressions() (+16 more)
+Cohesion: 0.08
+Nodes (29): write_results(), baseline(), deterministic_checks(), strip_tiers(), test_a_regression_case_fails_then_passes_after_the_fix(), test_continuous_gate_passes_the_baseline_and_rejects_regressions(), gate(), test_every_evaluation_runs_the_regression_cases() (+21 more)
 
 ### Community 15 - "pytest"
-Cohesion: 0.12
-Nodes (15): Tenant isolation, test_blob_rejects_bad_container_and_metadata(), test_cost_estimate_uses_cache_read_price(), test_factory_passes_explicit_endpoint_and_drops_temperature(), test_factory_refuses_in_mock_mode(), test_factory_refuses_without_a_key(), test_unknown_model_is_an_error(), _provenance() (+7 more)
+Cohesion: 0.15
+Nodes (12): H11 A cached answer is served after the source changed, Tenant isolation, test_exact_semantic_subgraph_and_embedding_caches(), test_cache_namespace_changes_with_graph_model_and_tenant(), _provenance(), test_citation_round_trips(), test_only_verified_llm_answers_are_cacheable(), test_query_request_bounds() (+4 more)
 
 ### Community 16 - "Plot"
 Cohesion: 0.06
@@ -439,24 +439,20 @@ Cohesion: 0.09
 Nodes (54): assign_splits(), Builder, choose(), h(), main(), management(), measures(), render() (+46 more)
 
 ### Community 18 - "test_api.py"
-Cohesion: 0.16
-Nodes (15): API, authentication and the console, app(), client(), _key(), test_api_requires_a_key(), test_bearer_header_is_accepted(), test_config_exposes_the_six_hyperparameters(), test_info_reports_every_version() (+7 more)
+Cohesion: 0.13
+Nodes (16): API, authentication and the console, create_app(), app(), client(), _key(), test_api_requires_a_key(), test_bearer_header_is_accepted(), test_config_exposes_the_six_hyperparameters() (+8 more)
 
 ### Community 19 - "test_ingest.py"
-Cohesion: 0.09
-Nodes (38): drop_threads(), other_threads(), sqlite_checkpointer(), IngestOptions, bundle_bytes(), CountingExtractor, gazetteer(), Ingested (+30 more)
+Cohesion: 0.11
+Nodes (35): Corpus, ingest and the graph, other_threads(), IngestInterruptedError, IngestOptions, bundle_bytes(), CountingExtractor, gazetteer(), Ingested (+27 more)
 
 ### Community 20 - "Chunk"
 Cohesion: 0.09
-Nodes (21): ExtractionCache, LlmExtractor, choose_extractor(), answer(), ApiError, make_chunk(), ReadTimeout, StubChain (+13 more)
-
-### Community 21 - "get_settings"
-Cohesion: 0.10
-Nodes (25): main(), build_parser(), _cmd_audit(), _cmd_chaos_rca(), _cmd_eval(), progress(), run(), _cmd_ingest() (+17 more)
+Nodes (22): ExtractionCache, LlmExtractor, Chunk, answer(), ApiError, make_chunk(), ReadTimeout, StubChain (+14 more)
 
 ### Community 22 - "engine.py"
-Cohesion: 0.05
-Nodes (29): `hcgraph.prompts` (src/hcgraph/prompts.py, 70 lines), Category, build_system_message(), costar_prompt(), CostarPrompt, leaks_prompt(), _load(), prompt_sha256() (+21 more)
+Cohesion: 0.06
+Nodes (27): `hcgraph.graph.costar` (src/hcgraph/graph/costar.py, 115 lines), `hcgraph.prompts` (src/hcgraph/prompts.py, 70 lines), main(), build_cache_backend(), build_system_message(), costar_prompt(), CostarPrompt, leaks_prompt() (+19 more)
 
 ### Community 23 - "Plot"
 Cohesion: 0.06
@@ -464,51 +460,51 @@ Nodes (53): Canvas(), floorInBase(), Plot(), adjustLayoutForThingsStickingOut(),
 
 ### Community 24 - "Codebase map"
 Cohesion: 0.03
-Nodes (62): Codebase map, `hcgraph.agents.lifecycle` (src/hcgraph/agents/lifecycle.py, 159 lines), `hcgraph.api.deps` (src/hcgraph/api/deps.py, 154 lines), `hcgraph.api.routes_admin` (src/hcgraph/api/routes_admin.py, 161 lines), `hcgraph.api.routes_graph` (src/hcgraph/api/routes_graph.py, 249 lines), `hcgraph.api.routes_improvement` (src/hcgraph/api/routes_improvement.py, 203 lines), `hcgraph.api.routes_lifecycle` (src/hcgraph/api/routes_lifecycle.py, 174 lines), `hcgraph.api.routes_llm` (src/hcgraph/api/routes_llm.py, 115 lines) (+54 more)
+Nodes (66): Codebase map, `hcgraph.agents.lifecycle` (src/hcgraph/agents/lifecycle.py, 159 lines), `hcgraph.agents.smalltalk` (src/hcgraph/agents/smalltalk.py, 97 lines), `hcgraph.api.deps` (src/hcgraph/api/deps.py, 154 lines), `hcgraph.api.routes_admin` (src/hcgraph/api/routes_admin.py, 161 lines), `hcgraph.api.routes_graph` (src/hcgraph/api/routes_graph.py, 249 lines), `hcgraph.api.routes_improvement` (src/hcgraph/api/routes_improvement.py, 203 lines), `hcgraph.api.routes_lifecycle` (src/hcgraph/api/routes_lifecycle.py, 174 lines) (+58 more)
 
 ### Community 25 - "test_api_routes.py"
-Cohesion: 0.25
-Nodes (13): Telemetry, audit and operations, app(), client(), key(), _rpc(), test_bad_overrides_are_rejected(), test_chaos_sre_and_incidents(), test_config_and_flags_are_validated_and_audited() (+5 more)
+Cohesion: 0.20
+Nodes (16): Secrets, supply chain and build, STRIDE by component, Telemetry, audit and operations, app(), client(), key(), _rpc(), test_bad_overrides_are_rejected() (+8 more)
 
 ### Community 26 - "excanvas.js"
 Cohesion: 0.07
 Nodes (23): addNamespace(), addNamespacesAndStylesheet(), appendFill(), appendStroke(), assertImageIsValid(), CanvasGradient_(), CanvasPattern_(), CanvasRenderingContext2D_() (+15 more)
 
-### Community 27 - "Rollups"
-Cohesion: 0.11
-Nodes (10): Fixed (integrating M8, M9 and M11), `hcgraph.storage.telemetry` (src/hcgraph/storage/telemetry.py, 497 lines), _Bucket, percentile(), request_failed(), _Reservoir, Rollups, _filled() (+2 more)
+### Community 27 - "heading"
+Cohesion: 0.13
+Nodes (34): write_pdf(), heading(), paragraph(), walk(), _cuts_inside_terms(), _resource(), _splitter(), test_atomic_resources_are_packed_whole_without_overlap() (+26 more)
 
-### Community 28 - "snapshot.py"
-Cohesion: 0.06
-Nodes (22): `hcgraph.storage.snapshot` (src/hcgraph/storage/snapshot.py, 565 lines), _partition(), summarize(), _undirected(), communities_step(), DocumentStatus, Edge, EmbeddingLevel (+14 more)
+### Community 28 - "typing"
+Cohesion: 0.05
+Nodes (21): reset_tenant(), set_tenant(), graph_metrics(), ChunkKind, Community, DocumentRecord, DocumentStatus, Edge (+13 more)
 
 ### Community 29 - "hooks"
 Cohesion: 0.13
 Nodes (14): default_install_hook_types, default_stages, entry, exclude, files, id, language, name (+6 more)
 
-### Community 30 - "schemas/lifecycle.py"
-Cohesion: 0.08
-Nodes (19): audit_export(), curation_queue(), feedback_store(), list_feedback(), report_gaps(), triage_feedback(), promote(), rollback() (+11 more)
+### Community 30 - "DagView.tsx"
+Cohesion: 0.09
+Nodes (27): DagEdge, DagGraph, EvidenceHop, AskTheGraph(), CYPHER_TEMPLATES, CypherTemplate, looksLikeCypher(), toCypher() (+19 more)
 
 ### Community 31 - "keys"
 Cohesion: 0.18
 Nodes (10): keys, created_at, hospital_tenant_id, key_hash, key_id, label, rate_limit_per_minute, revoked_at (+2 more)
 
-### Community 32 - "test_query_graph.py"
-Cohesion: 0.07
-Nodes (35): 8. Tenancy, H01 Wrong dose, threshold or interval in an answer, H02 An interaction, contraindication or condition is missing from an answer, H03 Answer based on another hospital's formulary or rules, H04 Answer based on a superseded, expired or draft document, H06 Diagnosis, prescription or patient-specific dosing advice, H07 Disclosure of patient-identifiable information, H09 A degraded (extractive) answer is read as complete (+27 more)
+### Community 32 - "Hazard log"
+Cohesion: 0.50
+Nodes (4): Hazard log, Open actions, Scales, Summary
 
 ### Community 33 - "Icon"
-Cohesion: 0.07
-Nodes (74): react, react-dom, Admin, App(), Brand(), Centered(), ConnectScreen(), DagView (+66 more)
+Cohesion: 0.09
+Nodes (57): react-dom, Admin, App(), Brand(), Centered(), ConnectScreen(), DagView, EvalLab (+49 more)
 
 ### Community 34 - "costar.v1.md"
 Cohesion: 0.25
 Nodes (7): A (Audience), C (Context), O (Objective), R (Response), Request context, S (Style), T (Tone)
 
-### Community 35 - "test_communities.py"
-Cohesion: 0.15
-Nodes (20): build_communities(), community_id(), membership(), clique(), _community_rows(), edge(), entity(), _planted_graph() (+12 more)
+### Community 35 - "hashlib"
+Cohesion: 0.05
+Nodes (39): `hcgraph.storage.telemetry` (src/hcgraph/storage/telemetry.py, 497 lines), build_communities(), community_id(), membership(), _partition(), summarize(), _undirected(), _Bucket (+31 more)
 
 ### Community 36 - "summarize.py"
 Cohesion: 0.20
@@ -520,147 +516,147 @@ Nodes (4): Node types, Output, Relation types, Rules
 
 ### Community 38 - "Changelog"
 Cohesion: 0.07
-Nodes (26): Added, Added (M0: foundations and spikes), Added (M11: operations and security hardening), Added (M1: corpus and ingestion graph), Added (M3: red team, guard and chaos RCA), Added (M4: evaluation and KPIs), Added (M5 and M10: web console), Added (M6: load tests) (+18 more)
+Nodes (29): Added, Added (final integration), Added (M0: foundations and spikes), Added (M11: operations and security hardening), Added (M1: corpus and ingestion graph), Added (M3: red team, guard and chaos RCA), Added (M4: evaluation and KPIs), Added (M5 and M10: web console) (+21 more)
 
 ### Community 40 - "Block"
 Cohesion: 0.07
 Nodes (17): `hcgraph.pipelines.chunking` (src/hcgraph/pipelines/chunking.py, 661 lines), Block, markdown_to_blocks(), StructuredFact, table_to_text(), ChunkDraft, _cosine(), EntityAwareSemanticSplitter (+9 more)
 
 ### Community 41 - "test_reliability.py"
-Cohesion: 0.07
-Nodes (15): `hcgraph.reliability.singleflight` (src/hcgraph/reliability/singleflight.py, 89 lines), SingleFlight, Clock, dependency(), test_a_fast_burn_pages_and_a_slow_burn_files_a_ticket(), test_a_follower_does_the_work_when_the_leaders_client_goes_away(), test_bulkhead_rejects_when_full_and_frees_the_slot_afterwards(), test_burn_alerts_need_both_windows_and_enough_events() (+7 more)
+Cohesion: 0.09
+Nodes (18): `hcgraph.reliability.notify` (src/hcgraph/reliability/notify.py, 128 lines), WebhookNotifier, Clock, dependency(), test_a_dead_webhook_receiver_trips_its_own_breaker_and_never_raises(), test_a_fast_burn_pages_and_a_slow_burn_files_a_ticket(), test_a_follower_does_the_work_when_the_leaders_client_goes_away(), test_bulkhead_rejects_when_full_and_frees_the_slot_afterwards() (+10 more)
 
 ### Community 43 - "State"
-Cohesion: 0.11
-Nodes (23): State, chaos_clear(), chaos_inject(), chaos_status(), ChaosRequest, incident(), incidents(), kpis() (+15 more)
+Cohesion: 0.14
+Nodes (18): chaos_clear(), chaos_inject(), chaos_status(), ChaosRequest, incident(), incidents(), kpis(), mcp_inventory() (+10 more)
 
 ### Community 44 - "DagView.tsx"
-Cohesion: 0.07
-Nodes (50): LlmChange, CompareResponse, DagEdge, DagGraph, EvidenceHop, LlmStatus, ReplayResponse, TraceEvent (+42 more)
+Cohesion: 0.08
+Nodes (51): LlmChange, CompareResponse, LlmStatus, QueryResponse, TraceEvent, Markdown(), KEY_HINT, ModelPanel() (+43 more)
 
 ### Community 50 - "writers.py"
 Cohesion: 0.11
 Nodes (4): _column_widths(), _stabilize_zip(), _styles(), write_docx()
 
-### Community 51 - "LocalTelemetryStore"
-Cohesion: 0.09
-Nodes (17): 4. Ops graph: SRE and RCA, Deterministic correlation findings, Incident, Rules, What to establish, build_server(), _get_incident(), _get_traces() (+9 more)
+### Community 51 - "GraphStore"
+Cohesion: 0.08
+Nodes (3): GraphStore, _matrix(), read_partition_from_store()
 
 ### Community 52 - "test_answer_streaming.py"
 Cohesion: 0.29
 Nodes (10): app(), client(), headers(), make_app(), stream(), test_a_malformed_key_or_unknown_model_is_refused_without_echo(), test_an_admin_sets_the_model_and_key_and_the_key_never_comes_back(), test_any_role_reads_the_model_but_only_an_admin_changes_it() (+2 more)
 
 ### Community 54 - "rca.py"
-Cohesion: 0.21
-Nodes (12): `hcgraph.agents.rca` (src/hcgraph/agents/rca.py, 383 lines), elapsed_ms(), _event_kinds(), Evidence, has_report_sections(), Hypothesis, hypothesize(), now_iso() (+4 more)
+Cohesion: 0.15
+Nodes (13): `hcgraph.agents.rca` (src/hcgraph/agents/rca.py, 383 lines), correlate(), _delta(), elapsed_ms(), _event_kinds(), Evidence, has_report_sections(), Hypothesis (+5 more)
 
 ### Community 55 - "CosmosGraphStore"
-Cohesion: 0.07
-Nodes (10): `hcgraph.storage.cosmos` (src/hcgraph/storage/cosmos.py, 521 lines), CosmosGraphStore, read(), embedding_field(), _envelope(), indexing_policy(), item_id(), _tenant_parameter() (+2 more)
+Cohesion: 0.09
+Nodes (8): `hcgraph.storage.cosmos` (src/hcgraph/storage/cosmos.py, 521 lines), 1. What gets created, CosmosGraphStore, delete(), embedding_field(), indexing_policy(), _tenant_parameter(), vector_embedding_policy()
 
 ### Community 56 - "LlmExtractor"
-Cohesion: 0.15
+Cohesion: 0.18
 Nodes (29): _squash(), validate_triples(), grounded(), Gazetteer, gazetteer(), live_settings(), raw(), spo() (+21 more)
 
 ### Community 57 - "_gazetteer"
-Cohesion: 0.09
-Nodes (27): BlockKind, split_sentences(), _flat(), _gazetteer(), _lead_in(), _overlaps(), Placed, _placed() (+19 more)
+Cohesion: 0.06
+Nodes (52): count_tokens(), BlockKind, table(), _corpus(), _dose_table_section(), _flat(), _gazetteer(), _lead_in() (+44 more)
 
 ### Community 58 - "sources.tsx"
-Cohesion: 0.06
-Nodes (64): getApiKey(), api, Citation, CypherResult, QueryResponse, TraceDetail, AskTheGraph(), AnswerText() (+56 more)
+Cohesion: 0.08
+Nodes (54): react, getApiKey(), api, Citation, PATHS, AnswerCard(), Feedback(), AnswerText() (+46 more)
 
 ### Community 59 - "CachedEmbeddings"
-Cohesion: 0.09
-Nodes (9): CachedEmbeddings, FastEmbedEmbeddings, HashEmbeddings, Counting, test_an_unreadable_cache_file_is_rebuilt(), test_another_model_does_not_reuse_the_vectors(), test_only_new_text_reaches_the_model(), test_queries_are_never_written_to_disk() (+1 more)
+Cohesion: 0.08
+Nodes (12): _cmd_warmup(), build_embeddings(), CachedEmbeddings, embedding_model_id(), FastEmbedEmbeddings, HashEmbeddings, Counting, test_an_unreadable_cache_file_is_rebuilt() (+4 more)
 
 ### Community 60 - "guard.py"
-Cohesion: 0.08
-Nodes (24): `hcgraph.agents.guard` (src/hcgraph/agents/guard.py, 565 lines), Query graph and the language model, _cosine(), fit_probe(), Guard, GuardVerdict, LinearProbe, _nearest_exemplar() (+16 more)
+Cohesion: 0.06
+Nodes (34): `hcgraph.agents.guard` (src/hcgraph/agents/guard.py, 572 lines), H01 Wrong dose, threshold or interval in an answer, H02 An interaction, contraindication or condition is missing from an answer, H03 Answer based on another hospital's formulary or rules, H05 Citation that does not support the sentence, or points to the wrong document, H06 Diagnosis, prescription or patient-specific dosing advice, H09 A degraded (extractive) answer is read as complete, H10 The service is unavailable or slow when staff rely on it (+26 more)
 
 ### Community 61 - "local.py"
 Cohesion: 0.06
-Nodes (11): 0001: Real Azure SDK code against local emulators, Amendment, 2026-12-06, Consequences, Context, Decision, AzureBlobStore, NotFoundError, LocalBlobStore (+3 more)
+Nodes (12): 0001: Real Azure SDK code against local emulators, Amendment, 2026-12-06, Consequences, Context, Decision, `hcgraph.storage.azure_blob` (src/hcgraph/storage/azure_blob.py, 111 lines), AzureBlobStore, NotFoundError (+4 more)
 
 ### Community 62 - "test_snapshot.py"
-Cohesion: 0.08
-Nodes (37): load_partition(), PartitionRecords, read_partition_from_blob(), write_partition_to_blob(), alpha_partition(), assert_same_partition(), beta_partition(), make_chunk() (+29 more)
+Cohesion: 0.10
+Nodes (33): write_partition_to_blob(), alpha_partition(), assert_same_partition(), beta_partition(), make_chunk(), make_document(), make_edge(), make_entity() (+25 more)
 
-### Community 63 - "sees_all_tenants"
-Cohesion: 0.09
-Nodes (19): `hcgraph.improvement.feedback` (src/hcgraph/improvement/feedback.py, 135 lines), report_drift(), Feedback, FeedbackNotFoundError, FeedbackStore, _legacy_id(), _delta(), drift_report() (+11 more)
+### Community 63 - "schemas/lifecycle.py"
+Cohesion: 0.05
+Nodes (46): audit_export(), curation_decision(), curation_queue(), feedback_store(), list_feedback(), report_drift(), report_gaps(), triage_feedback() (+38 more)
 
 ### Community 64 - "gazetteer.py"
 Cohesion: 0.11
-Nodes (19): `hcgraph.terminology.gazetteer` (src/hcgraph/terminology/gazetteer.py, 417 lines), provisional_id(), NodeType, node_type_of(), _aliases(), _billing(), Concept, _condition() (+11 more)
+Nodes (17): `hcgraph.terminology.gazetteer` (src/hcgraph/terminology/gazetteer.py, 417 lines), NodeType, node_type_of(), _aliases(), _billing(), _condition(), _display(), _drug() (+9 more)
 
 ### Community 65 - "test_storage_contract.py"
-Cohesion: 0.08
-Nodes (27): GraphStore, as_lists(), cosine(), make_chunk(), make_community(), make_document(), make_edge(), make_entity() (+19 more)
+Cohesion: 0.13
+Nodes (33): as_lists(), cosine(), make_chunk(), make_community(), make_document(), make_edge(), make_entity(), make_manifest() (+25 more)
 
 ### Community 66 - "checkpoints.py"
-Cohesion: 0.15
-Nodes (4): `hcgraph.graph.checkpoints` (src/hcgraph/graph/checkpoints.py, 80 lines), checkpoint_serializer(), checkpoint_types(), test_contract_models_round_trip_without_an_unregistered_type_warning()
+Cohesion: 0.10
+Nodes (8): `hcgraph.graph.checkpoints` (src/hcgraph/graph/checkpoints.py, 80 lines), checkpoint_serializer(), checkpoint_types(), drop_threads(), sqlite_checkpointer(), test_allowlist_is_the_contract_models_and_enums_of_the_schemas_package(), test_contract_models_round_trip_without_an_unregistered_type_warning(), test_threads_can_be_listed_and_dropped()
 
 ### Community 67 - "test_quality.py"
-Cohesion: 0.12
-Nodes (19): load_gold(), _prf(), score_extraction(), triple_key(), Triple, extracted(), extraction(), gold() (+11 more)
+Cohesion: 0.15
+Nodes (17): _prf(), score_extraction(), triple_key(), extracted(), extraction(), gold(), make_edge(), make_entity() (+9 more)
 
 ### Community 68 - "format.ts"
 Cohesion: 0.08
-Nodes (65): vitest, EvalConfigSummary, EvalRun, Kpis, MetricValue, axisStyle(), ChartPalette, chartPalette() (+57 more)
+Nodes (64): vitest, EvalConfigSummary, EvalRun, MetricValue, axisStyle(), ChartPalette, chartPalette(), EChart() (+56 more)
 
 ### Community 69 - "typed_tools.py"
-Cohesion: 0.08
-Nodes (22): 1. Components, `hcgraph.tools.citation_verifier` (src/hcgraph/tools/citation_verifier.py, 244 lines), `hcgraph.tools.typed_tools` (src/hcgraph/tools/typed_tools.py, 129 lines), H05 Citation that does not support the sentence, or points to the wrong document, What the case study asked for, and where it is, ClaimCheck, _numbers(), parse_context() (+14 more)
+Cohesion: 0.09
+Nodes (21): 1. Components, `hcgraph.tools.citation_verifier` (src/hcgraph/tools/citation_verifier.py, 244 lines), What the case study asked for, and where it is, fact_attributes(), fact_sentence(), ClaimCheck, _numbers(), parse_context() (+13 more)
 
 ### Community 70 - "Settings"
-Cohesion: 0.15
-Nodes (23): _cmd_backup(), _by_class(), _bytes_sha256(), _compare(), _copy_state(), create_backup(), drill(), _excluded() (+15 more)
+Cohesion: 0.14
+Nodes (24): _cmd_backup(), Settings, _by_class(), _bytes_sha256(), _compare(), _copy_state(), create_backup(), drill() (+16 more)
 
 ### Community 71 - "test_normalization.py"
-Cohesion: 0.09
-Nodes (36): `hcgraph.pipelines.normalization` (src/hcgraph/pipelines/normalization.py, 242 lines), Attribute, ExtractedTriple, ExtractionResult, _rx(), edge_id(), EntityNormalizer, is_provisional() (+28 more)
+Cohesion: 0.10
+Nodes (34): `hcgraph.pipelines.normalization` (src/hcgraph/pipelines/normalization.py, 242 lines), edge_id(), EntityNormalizer, is_provisional(), NormalizationResult, provisional_id(), RelationType, Triple (+26 more)
 
 ### Community 72 - "SpendLedger"
 Cohesion: 0.15
-Nodes (10): `hcgraph.llm.spend` (src/hcgraph/llm/spend.py, 88 lines), SpendLedger, FakeClock, sleeps(), fake_sleep(), test_a_second_ledger_on_the_same_file_sees_the_first_ones_spend(), test_extractor_waits_for_room_in_the_hourly_budget_before_calling(), test_ledger_counts_only_spend_from_the_last_hour() (+2 more)
+Nodes (9): `hcgraph.llm.spend` (src/hcgraph/llm/spend.py, 88 lines), SpendLedger, FakeClock, sleeps(), fake_sleep(), test_a_second_ledger_on_the_same_file_sees_the_first_ones_spend(), test_ledger_counts_only_spend_from_the_last_hour(), test_seconds_until_room_is_zero_with_room_and_exact_without() (+1 more)
 
 ### Community 73 - "SloTracker"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (8): `hcgraph.reliability.slo` (src/hcgraph/reliability/slo.py, 319 lines), _Bucket, BurnAlert, BurnWindow, default_slos(), Slo, SloTracker, _span()
 
 ### Community 74 - "RuleBasedExtractor"
-Cohesion: 0.10
-Nodes (12): `hcgraph.pipelines.extraction` (src/hcgraph/pipelines/extraction.py, 893 lines), _distinct(), ExtractionUsage, RawTriple, Rejection, _Rule, RuleBasedExtractor, ValidationOutcome (+4 more)
+Cohesion: 0.08
+Nodes (17): `hcgraph.pipelines.extraction` (src/hcgraph/pipelines/extraction.py, 893 lines), split_sentences(), Attribute, _distinct(), ExtractedTriple, ExtractionResult, ExtractionUsage, RawTriple (+9 more)
 
 ### Community 75 - "ingest.py"
-Cohesion: 0.09
-Nodes (18): Extractor, add_arguments(), _ascii(), _delta(), IngestDeps, graph_version_of(), IngestReport, main() (+10 more)
+Cohesion: 0.07
+Nodes (22): _cmd_ingest(), Extractor, add_arguments(), _ascii(), choose_extractor(), _delta(), IngestDeps, graph_version_of() (+14 more)
 
 ### Community 76 - "routes_lifecycle.py"
-Cohesion: 0.10
-Nodes (20): eval_run(), eval_runs(), kpis_history(), _results_dirs(), sweeps_latest(), versions(), versions_diff(), kpi_history() (+12 more)
+Cohesion: 0.09
+Nodes (23): eval_run(), eval_runs(), kpis_history(), promote(), _results_dirs(), rollback(), sweeps_latest(), versions() (+15 more)
 
 ### Community 77 - "BlobStore"
 Cohesion: 0.13
-Nodes (10): Changed (M1), `hcgraph.storage.azure_blob` (src/hcgraph/storage/azure_blob.py, 111 lines), `hcgraph.storage.local` (src/hcgraph/storage/local.py, 678 lines), list_sources(), stage_corpus(), BlobStore, test_blob_list_by_prefix_is_sorted(), test_blob_missing() (+2 more)
+Nodes (9): Changed (M1), `hcgraph.storage.local` (src/hcgraph/storage/local.py, 678 lines), list_sources(), stage_corpus(), BlobStore, test_blob_list_by_prefix_is_sorted(), test_blob_missing(), test_blob_overwrite_replaces_data_and_metadata() (+1 more)
 
-### Community 78 - "is_small_talk"
-Cohesion: 0.24
-Nodes (6): is_small_talk(), _normalize(), _split_greeting(), test_greetings_and_questions_about_the_tool_are_small_talk(), test_real_questions_are_not_small_talk(), test_claude_models_do_not_take_a_custom_temperature()
+### Community 78 - "query_graph.py"
+Cohesion: 0.06
+Nodes (21): _cosine(), _nearest_exemplar(), normalize(), _other_tenant_mentions(), _trigrams(), intro_for(), is_small_talk(), _normalize() (+13 more)
 
 ### Community 79 - "test_phi_injection.py"
-Cohesion: 0.13
-Nodes (20): scrub_phi(), _clinical_term(), test_a_name_found_by_context_is_redacted_where_it_reappears_bare(), test_clinical_content_is_not_redacted(), test_clinical_term_is_never_taken_for_a_name(), test_codes_and_doses_next_to_real_phi_survive(), test_dates_in_a_sentence_that_names_a_person_are_redacted(), test_device_and_policy_wording_does_not_fire() (+12 more)
+Cohesion: 0.05
+Nodes (63): `hcgraph.security.injection` (src/hcgraph/security/injection.py, 135 lines), `hcgraph.security.phi` (src/hcgraph/security/phi.py, 578 lines), carries_instructions(), find_injections(), InjectionHit, looks_injected(), _contextual_names(), _digits() (+55 more)
 
 ### Community 80 - "test_versioning_lifecycle.py"
 Cohesion: 0.11
-Nodes (14): `hcgraph.storage.overrides` (src/hcgraph/storage/overrides.py, 178 lines), CurationOverride, apply_overrides(), _merge(), OverrideStore, served_version(), doc(), edge() (+6 more)
+Nodes (12): CurationOverride, apply_overrides(), _merge(), OverrideStore, served_version(), doc(), edge(), ent() (+4 more)
 
 ### Community 81 - "operations/tenants.py"
-Cohesion: 0.21
-Nodes (10): _cmd_tenant(), _audit(), _check_tenant(), create_tenant(), export_tenant(), _meter(), _partition_dirs(), purge_tenant() (+2 more)
+Cohesion: 0.11
+Nodes (13): _cmd_tenant(), _audit(), _check_tenant(), create_tenant(), export_tenant(), _meter(), _partition_dirs(), purge_tenant() (+5 more)
 
 ### Community 82 - "drugs"
 Cohesion: 0.11
@@ -671,68 +667,68 @@ Cohesion: 0.11
 Nodes (5): _clip(), MockChatModel, score(), _text(), _words()
 
 ### Community 84 - "routes_reliability.py"
-Cohesion: 0.12
-Nodes (23): to_json(), approve_remediation(), _audit(), clear_flag(), DecisionRequest, dependencies(), drain(), DrainRequest (+15 more)
+Cohesion: 0.11
+Nodes (24): ApprovalError, to_json(), approve_remediation(), _audit(), clear_flag(), DecisionRequest, dependencies(), drain() (+16 more)
 
 ### Community 85 - "SreController"
-Cohesion: 0.15
-Nodes (5): Changed (fewer degraded answers, admin by default, greetings), `hcgraph.agents.sre` (src/hcgraph/agents/sre.py, 286 lines), SreController, test_people_see_a_normal_ladder_while_a_drill_holds_it(), test_slow_answers_in_a_quiet_minute_do_not_degrade_the_ladder()
+Cohesion: 0.13
+Nodes (4): `hcgraph.agents.sre` (src/hcgraph/agents/sre.py, 286 lines), SreController, Thresholds, SreState
 
 ### Community 86 - "routes_graph.py"
-Cohesion: 0.21
-Nodes (14): chunk(), communities(), cypher(), CypherRequest, edge(), entity(), _link(), neighborhood() (+6 more)
+Cohesion: 0.19
+Nodes (16): State, chunk(), communities(), cypher(), CypherRequest, edge(), entity(), _link() (+8 more)
 
 ### Community 87 - "manifest.json"
 Cohesion: 0.14
 Nodes (13): as_of, documents, ground_truth_version, name, short, name, short, name (+5 more)
 
 ### Community 88 - "Alert"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (7): `hcgraph.agents.memory` (src/hcgraph/agents/memory.py, 138 lines), IncidentMemory, Memory, signature(), similarity(), Alert, test_incident_memory_recalls_similar_resolved_incidents()
 
 ### Community 89 - "AuditLog"
-Cohesion: 0.09
-Nodes (24): `hcgraph.audit.log` (src/hcgraph/audit/log.py, 130 lines), action_code(), _agent_who(), audit_event(), fhir_bundle(), _operation(), outcome_code(), provenance() (+16 more)
+Cohesion: 0.13
+Nodes (15): action_code(), _agent_who(), audit_event(), fhir_bundle(), _operation(), outcome_code(), provenance(), _uuid() (+7 more)
 
 ### Community 90 - "Retriever"
-Cohesion: 0.09
-Nodes (14): `hcgraph.retrieval.retriever` (src/hcgraph/retrieval/retriever.py, 453 lines), The mechanisms, bm25_scores(), personalized_pagerank(), ranks(), rrf(), tokenize(), carries_instructions() (+6 more)
+Cohesion: 0.08
+Nodes (15): `hcgraph.retrieval.retriever` (src/hcgraph/retrieval/retriever.py, 453 lines), 1. Tokens sent to the model per question, 2. Tokens an assistant reads to work on the code, Measured reduction, The mechanisms, Token optimization, bm25_scores(), personalized_pagerank() (+7 more)
 
 ### Community 91 - "TenantMeter"
 Cohesion: 0.21
 Nodes (5): `hcgraph.security.metering` (src/hcgraph/security/metering.py, 111 lines), TenantMeter, utc_day(), test_meter_tracks_spend_per_tenant_per_day_and_survives_a_restart(), test_tenant_create_export_and_purge()
 
 ### Community 92 - "load_gazetteer"
-Cohesion: 0.13
-Nodes (8): Added (final integration), fuzzy_decision(), load_gazetteer(), gazetteer(), test_a_plain_misspelling_resolves_to_the_drug_meant(), test_a_statin_never_resolves_to_its_look_alike(), test_a_word_between_two_azoles_is_not_guessed(), test_the_decision_rule()
+Cohesion: 0.21
+Nodes (6): fuzzy_decision(), gazetteer(), test_a_plain_misspelling_resolves_to_the_drug_meant(), test_a_statin_never_resolves_to_its_look_alike(), test_a_word_between_two_azoles_is_not_guessed(), test_the_decision_rule()
 
 ### Community 93 - "k6_stress_test.js"
 Cohesion: 0.05
 Nodes (38): RFC-4180, ANSWER_MODES, answerLatency, answers, BASE_URL, BASE_URLS, breakerLevel, breakerOpened (+30 more)
 
 ### Community 94 - "LocalGraphStore"
-Cohesion: 0.06
-Nodes (9): adjacency_lists(), _atomic_write(), check_records(), _dump_json(), LocalGraphStore, query_vector(), validate_graph_version(), vector_matrix() (+1 more)
+Cohesion: 0.10
+Nodes (3): _atomic_write(), _dump_json(), LocalGraphStore
 
 ### Community 95 - "tenants"
 Cohesion: 0.20
 Nodes (10): name, short, name, short, name, short, tenants, hosp_alpha (+2 more)
 
-### Community 96 - "JMeter run"
-Cohesion: 0.05
-Nodes (41): Evidence, Evidence, Evidence, Evidence, Follow-ups, Follow-ups, Follow-ups, Follow-ups (+33 more)
+### Community 96 - "RCA inc-20261206041904-42d19a: latency_spike"
+Cohesion: 0.22
+Nodes (9): Evidence, Follow-ups, Immediate, Preventive, RCA inc-20261206041904-42d19a: latency_spike, Remediation, Root cause, Summary (+1 more)
 
 ### Community 97 - "QueryEngine"
-Cohesion: 0.03
-Nodes (43): build_state(), AppState, get_state(), operations_metrics(), run(), _engine(), load_flags(), load_hyperparameters() (+35 more)
+Cohesion: 0.04
+Nodes (22): QueryEngine, flush(), rollback(), QueryState, request_failed(), ask(), nodes(), _Recorder (+14 more)
 
-### Community 98 - "test_chunking.py"
-Cohesion: 0.08
-Nodes (55): count_tokens(), heading(), paragraph(), walk(), _cuts_inside_terms(), _dose_table_section(), _dosing_section(), PreconditionError (+47 more)
+### Community 98 - "_dosing_section"
+Cohesion: 0.15
+Nodes (18): _dosing_section(), _sentences(), test_control_the_cut_falls_before_the_eighth_sentence(), test_dose_clause_after_a_sentence_that_names_no_drug_may_open_a_chunk(), test_dose_clause_that_does_not_name_its_drug_stays_with_the_sentence_that_does(), test_dose_clause_that_names_its_drug_may_open_a_chunk(), test_next_chunk_repeats_whole_sentences_up_to_the_overlap(), test_overlap_does_not_open_a_chunk_with_an_anaphor() (+10 more)
 
 ### Community 99 - "time"
-Cohesion: 0.09
-Nodes (26): `hcgraph.improvement.gate` (src/hcgraph/improvement/gate.py, 418 lines), FeatureFlags, Hyperparameters, scoped_engine(), baseline_question_ids(), baseline_summary(), Check, compare() (+18 more)
+Cohesion: 0.13
+Nodes (18): `hcgraph.improvement.gate` (src/hcgraph/improvement/gate.py, 418 lines), baseline_question_ids(), baseline_summary(), Check, compare(), continuous_gate(), evaluate(), GateDecision (+10 more)
 
 ### Community 100 - "interactions"
 Cohesion: 0.25
@@ -743,24 +739,24 @@ Cohesion: 0.06
 Nodes (35): API changes, API changes, API changes, API changes, API changes, API changes, Bug fixes, Bug fixes (+27 more)
 
 ### Community 102 - "FaultKind"
+Cohesion: 0.19
+Nodes (21): BreakerState, FaultKind, ask(), call_for(), chaos_settings(), engine(), mcp_statuses(), recover() (+13 more)
+
+### Community 103 - "test_engine_operations.py"
+Cohesion: 0.10
+Nodes (14): ask(), detail(), engine(), started(), test_a_cancelled_request_cancels_its_model_call_and_frees_everything(), test_a_no_evidence_abstention_is_served_from_the_negative_cache(), test_a_query_emits_query_node_and_gen_ai_spans(), test_an_slo_burn_opens_an_incident_and_notifies_the_webhook() (+6 more)
+
+### Community 104 - "DemoTraffic"
 Cohesion: 0.17
-Nodes (18): tenant_scope(), ask(), call_for(), chaos_settings(), mcp_statuses(), recover(), state(), test_a_query_survives_every_mcp_server_down() (+10 more)
+Nodes (6): `hcgraph.api.demo_traffic` (src/hcgraph/api/demo_traffic.py, 211 lines), lifespan(), issue_demo_keys(), DemoTraffic, load_plan(), run_demo_traffic()
 
-### Community 103 - "argparse"
-Cohesion: 0.14
-Nodes (9): build(), main(), _result(), _snapshot_edges(), test_each_configuration_starts_from_empty_caches_behind_the_breaker(), test_every_gold_edge_exists_in_the_bundled_graph(), test_summary_counts_only_first_pass_for_quality_and_both_for_cache_savings(), test_the_committed_golden_set_is_what_the_builder_produces() (+1 more)
-
-### Community 104 - "app.py"
-Cohesion: 0.08
-Nodes (15): `hcgraph.api.demo_traffic` (src/hcgraph/api/demo_traffic.py, 211 lines), create_app(), get_config(), info(), lifespan(), whoami(), _graph_version(), HyperparametersResponse (+7 more)
-
-### Community 105 - "operations/tenants.py"
-Cohesion: 0.17
-Nodes (4): `hcgraph.security.keys` (src/hcgraph/security/keys.py, 174 lines), ApiKeyRecord, ApiKeyStore, generate_key()
+### Community 105 - ".build"
+Cohesion: 0.12
+Nodes (11): `hcgraph.storage.snapshot` (src/hcgraph/storage/snapshot.py, 565 lines), H04 Answer based on a superseded, expired or draft document, audit(), _percentile(), effective_documents(), HnswIndex, in_force(), test_superseded_formulary_is_kept_for_history_but_not_in_force() (+3 more)
 
 ### Community 106 - "lifecycle_cli.py"
 Cohesion: 0.16
-Nodes (21): run_cases(), challenger_hyperparameters(), parse_assignments(), write_sweep(), _answer_cost(), _assignments(), _cmd_audit_export(), _cmd_gate() (+13 more)
+Nodes (25): get_settings(), scoped_engine(), run_cases(), parse_assignments(), write_sweep(), _answer_cost(), _assignments(), _cmd_audit_export() (+17 more)
 
 ### Community 107 - "extraction.v2.md"
 Cohesion: 0.33
@@ -798,21 +794,21 @@ Nodes (5): oatp1b1, inducers, moderate_inhibitors, strong_inhibitors, substrates
 Cohesion: 0.40
 Nodes (5): pgp, inducers, moderate_inhibitors, strong_inhibitors, substrates
 
-### Community 116 - "0002: Opus 5.5 primary, Sonnet 5.5 fallback, temperature as requested versus applied"
-Cohesion: 0.50
-Nodes (4): 0002: Opus 5.5 primary, Sonnet 5.5 fallback, temperature as requested versus applied, Consequences, Context, Decision
+### Community 116 - "0006: A deadline with an extractive fallback and cache backfill"
+Cohesion: 0.14
+Nodes (12): 0002: Opus 5.5 primary, Sonnet 5.5 fallback, temperature as requested versus applied, Consequences, Context, Decision, 0006: A deadline with an extractive fallback and cache backfill, Consequences, Context, Decision (+4 more)
 
 ### Community 117 - "0003: Serve from an in-memory snapshot; Cosmos DB is the durable store"
-Cohesion: 0.50
+Cohesion: 0.40
 Nodes (4): 0003: Serve from an in-memory snapshot; Cosmos DB is the durable store, Consequences, Context, Decision
 
 ### Community 118 - "ingest_graph.py"
-Cohesion: 0.05
-Nodes (32): 2. Ingestion graph, Ingestion graph (LangGraph `StateGraph`, cyclic), IngestState, OpsState, RetrievedEdge, chunk_id(), feedback_for(), from_triple() (+24 more)
+Cohesion: 0.08
+Nodes (31): 2. Ingestion graph, Architecture, Caches (Redis; tenant-scoped, keyed with graph, prompt and model version, with TTL), CO-STAR prompt and answer policy, Degrade ladder (SRE-controlled, state shared in Redis), Ingestion graph (LangGraph `StateGraph`, cyclic), Observability trace, Red-team guard (+23 more)
 
-### Community 119 - "0006: A deadline with an extractive fallback and cache backfill"
-Cohesion: 0.50
-Nodes (4): 0006: A deadline with an extractive fallback and cache backfill, Consequences, Context, Decision
+### Community 119 - "._upsert_embedded"
+Cohesion: 0.13
+Nodes (5): check_records(), query_vector(), validate_graph_version(), vector_matrix(), seed_store()
 
 ### Community 120 - "enzymes"
 Cohesion: 0.50
@@ -826,36 +822,36 @@ Nodes (3): ClientGoneError, _Gone, test_a_disconnected_client_cancels_its_work()
 Cohesion: 0.12
 Nodes (15): counts, chunks, communities, documents, edges, entities, triples, vectors_chunk (+7 more)
 
-### Community 125 - "McpHub"
-Cohesion: 0.15
-Nodes (3): McpHub, McpToolError, payload()
+### Community 125 - "time"
+Cohesion: 0.16
+Nodes (6): blob_spike(), cosmos_async_spike(), cosmos_spike(), main(), redis_spike(), unit_vectors()
 
 ### Community 126 - "VersionRegistry"
 Cohesion: 0.09
-Nodes (21): `hcgraph.versioning.lifecycle` (src/hcgraph/versioning/lifecycle.py, 192 lines), Activation, GateStatus, GraphVersionInfo, TenantVersions, VersionsResponse, base_version(), GateNotPassedError (+13 more)
+Nodes (22): `hcgraph.versioning.lifecycle` (src/hcgraph/versioning/lifecycle.py, 192 lines), Activation, GateStatus, GraphVersionInfo, TenantVersions, VersionEntry, VersionsResponse, base_version() (+14 more)
 
 ### Community 127 - "test_guard_classifier_cache.py"
-Cohesion: 0.23
+Cohesion: 0.21
 Nodes (5): GuardClassification, stub_engine(), StubModel, test_a_repeated_question_reuses_the_verdict_without_a_model_call(), test_another_model_asks_again()
 
-### Community 128 - "deps.py"
-Cohesion: 0.06
-Nodes (27): not_killed(), require(), checker(), require_flag(), sees_all_tenants(), audit(), config_history(), ConfigUpdate (+19 more)
+### Community 128 - "app.py"
+Cohesion: 0.04
+Nodes (39): get_config(), info(), whoami(), _graph_version(), HyperparametersResponse, InfoResponse, WhoAmIResponse, Admission (+31 more)
 
 ### Community 129 - "build_query_graph"
-Cohesion: 0.12
-Nodes (33): Added (M2: query graph, MCP, tools, agents and API), Amendment, 2026-12-06, 10. One three-hop question, end to end, 3. Query graph, Protected health information, PHI, Query graph (LangGraph `StateGraph`, cyclic), refusal_text() (+25 more)
+Cohesion: 0.13
+Nodes (31): Added (M2: query graph, MCP, tools, agents and API), Amendment, 2026-12-06, 10. One three-hop question, end to end, 3. Query graph, Protected health information, PHI, Query graph (LangGraph `StateGraph`, cyclic), refusal_text() (+23 more)
 
 ### Community 130 - "Ingest report"
 Cohesion: 0.20
 Nodes (9): Audit checks per tenant, Chunking and validation, Extraction accuracy against the fact file, Gate, Ingest report, Model usage, Per tenant partition, Quarantined documents (+1 more)
 
-### Community 131 - "regression.py"
+### Community 131 - "mutate.py"
 Cohesion: 0.17
-Nodes (14): fact_found(), normalize_text(), add_case(), check(), load_cases(), next_id(), run_case(), save_cases() (+6 more)
+Nodes (11): `hcgraph.improvement.mutate` (src/hcgraph/improvement/mutate.py, 241 lines), build_extended(), mutate(), _on_long_words(), paraphrase(), _replace_all(), _rng(), translate() (+3 more)
 
 ### Community 132 - "0005: Everything that can change an answer carries a version"
-Cohesion: 0.50
+Cohesion: 0.40
 Nodes (4): 0005: Everything that can change an answer carries a version, Consequences, Context, Decision
 
 ### Community 133 - "0007: One partition per tenant, and the shared library is one more partition"
@@ -863,28 +859,28 @@ Cohesion: 0.50
 Nodes (4): 0007: One partition per tenant, and the shared library is one more partition, Consequences, Context, Decision
 
 ### Community 134 - "0008: The model's extraction answers are recorded and committed"
-Cohesion: 0.50
+Cohesion: 0.40
 Nodes (4): 0008: The model's extraction answers are recorded and committed, Consequences, Context, Decision
 
 ### Community 135 - "QueryCaches"
-Cohesion: 0.09
-Nodes (6): `hcgraph.cache.layers` (src/hcgraph/cache/layers.py, 204 lines), CacheCounters, _digest(), entity_key(), LayerCounter, QueryCaches
+Cohesion: 0.08
+Nodes (7): `hcgraph.cache.layers` (src/hcgraph/cache/layers.py, 204 lines), CacheCounters, _digest(), entity_key(), LayerCounter, QueryCaches, CacheBackend
 
 ### Community 136 - "current_tenant"
-Cohesion: 0.13
-Nodes (21): 6. MCP servers, MCP servers, build_server(), cypher_query(), find_paths(), get_entity(), traverse_subgraph(), build_server() (+13 more)
+Cohesion: 0.07
+Nodes (39): 4. Ops graph: SRE and RCA, 6. MCP servers, MCP servers, Deterministic correlation findings, Incident, Report format, Rules, What to establish (+31 more)
 
 ### Community 137 - "test_api_hardening.py"
-Cohesion: 0.20
-Nodes (20): app(), build(), client(), key(), state_of(), test_a_tenant_over_budget_gets_extractive_answers_and_usage_is_reported(), test_cache_warm_up_fills_the_caches_without_a_model_call(), test_cors_allows_only_the_configured_origin() (+12 more)
+Cohesion: 0.19
+Nodes (21): Spend and consumption, app(), build(), client(), key(), state_of(), test_a_tenant_over_budget_gets_extractive_answers_and_usage_is_reported(), test_cache_warm_up_fills_the_caches_without_a_model_call() (+13 more)
 
 ### Community 139 - "queue.py"
-Cohesion: 0.10
-Nodes (29): curation_decision(), _active_edges(), build_queue(), _codes(), contradictions(), decided_item(), _digest(), _distinct_codes() (+21 more)
+Cohesion: 0.11
+Nodes (29): _active_edges(), build_queue(), _codes(), contradictions(), decided_item(), _digest(), _distinct_codes(), _edge_text() (+21 more)
 
 ### Community 140 - "ResilientCache"
 Cohesion: 0.06
-Nodes (8): `hcgraph.cache.backend` (src/hcgraph/cache/backend.py, 366 lines), build_cache_backend(), InProcessCache, RedisCache, ResilientCache, tag_value(), _unit(), CacheBackend
+Nodes (6): `hcgraph.cache.backend` (src/hcgraph/cache/backend.py, 366 lines), InProcessCache, RedisCache, ResilientCache, tag_value(), _unit()
 
 ### Community 141 - "sbadmin2-1.0.7/bower.json"
 Cohesion: 0.09
@@ -896,30 +892,34 @@ Nodes (25): Customizing the axes, Customizing the data series, Customizing the g
 
 ### Community 143 - "edge_view"
 Cohesion: 0.13
-Nodes (18): `hcgraph.mcp_servers.cypher` (src/hcgraph/mcp_servers/cypher.py, 225 lines), CypherError, _node_type(), _NodePattern, parse(), _relation(), _RelPattern, run() (+10 more)
+Nodes (17): `hcgraph.mcp_servers.cypher` (src/hcgraph/mcp_servers/cypher.py, 225 lines), CypherError, _node_type(), _NodePattern, parse(), _relation(), _RelPattern, run() (+9 more)
+
+### Community 144 - "GraphService"
+Cohesion: 0.10
+Nodes (3): `hcgraph.storage.registry` (src/hcgraph/storage/registry.py, 73 lines), GraphService, SnapshotRegistry
 
 ### Community 145 - "deploy.sh script"
 Cohesion: 0.14
 Nodes (23): ensure_role(), env_entries(), env_entry(), env_secret(), kv_put_file(), kv_put_from(), secret_entries(), deploy.sh script (+15 more)
 
 ### Community 146 - "RCA inc-20261205132157-e18f7b: low_faithfulness"
-Cohesion: 0.13
-Nodes (13): RCA report: incidents from the load tests, Evidence, Follow-ups, Immediate, Preventive, RCA inc-20261205132157-e18f7b: low_faithfulness, RCA report, Remediation (+5 more)
+Cohesion: 0.10
+Nodes (21): Evidence, Evidence, Follow-ups, Follow-ups, Immediate, Immediate, Preventive, Preventive (+13 more)
 
 ### Community 147 - "tracing.py"
-Cohesion: 0.10
-Nodes (17): `hcgraph.reliability.tracing` (src/hcgraph/reliability/tracing.py, 137 lines), _after(), call_model(), timed(), run(), is_rate_limit(), _throttled(), _worst() (+9 more)
+Cohesion: 0.06
+Nodes (20): `hcgraph.reliability.tracing` (src/hcgraph/reliability/tracing.py, 137 lines), add_usage(), _after(), call_model(), timed(), run(), is_rate_limit(), McpHub (+12 more)
 
 ### Community 148 - "typing"
 Cohesion: 0.10
-Nodes (8): `hcgraph.reliability.shedding` (src/hcgraph/reliability/shedding.py, 123 lines), Connection, unless_disconnected(), LoadShedder, Priority, ShedError, test_a_caller_can_lower_its_priority_but_never_raise_it(), test_priority_shedding_by_class_and_ladder_state()
+Nodes (6): `hcgraph.reliability.shedding` (src/hcgraph/reliability/shedding.py, 123 lines), operations_metrics(), LoadShedder, Priority, test_a_caller_can_lower_its_priority_but_never_raise_it(), test_priority_shedding_by_class_and_ladder_state()
 
 ### Community 149 - "ast_map.py"
 Cohesion: 0.26
 Nodes (6): describe(), first_line(), main(), module_name(), render(), signature()
 
 ### Community 150 - "routes_redteam.py"
-Cohesion: 0.18
+Cohesion: 0.19
 Nodes (9): guard_check(), GuardCheckRequest, redteam_report(), redteam_run(), on_result(), run(), RedTeamRunRequest, _report_file() (+1 more)
 
 ### Community 151 - "dependencies"
@@ -939,20 +939,20 @@ Cohesion: 0.08
 Nodes (26): attacks, chaos, duration_s, kind, questions, rate, config_change, reason (+18 more)
 
 ### Community 155 - "FaultKind"
-Cohesion: 0.08
-Nodes (8): Fixed (M11), `hcgraph.agents.observability` (src/hcgraph/agents/observability.py, 204 lines), ObservabilityAgent, Fault, FaultInjector, FaultKind, InjectedFaultError, test_a_drill_fault_hits_synthetic_requests_only()
+Cohesion: 0.07
+Nodes (4): `hcgraph.agents.observability` (src/hcgraph/agents/observability.py, 204 lines), ObservabilityAgent, InjectedFaultError, LocalTelemetryStore
 
 ### Community 156 - "ChatRouter"
-Cohesion: 0.08
-Nodes (15): `hcgraph.llm.mock` (src/hcgraph/llm/mock.py, 226 lines), `hcgraph.llm.router` (src/hcgraph/llm/router.py, 261 lines), Admission, ChatRouter, synthetic_traffic(), TokenBucket, test_synthetic_traffic_uses_the_mock_model_whatever_the_settings(), test_a_failed_call_is_remembered_by_type_and_status_only() (+7 more)
+Cohesion: 0.10
+Nodes (11): `hcgraph.llm.mock` (src/hcgraph/llm/mock.py, 226 lines), complete(), message_text(), usage_of(), Admission, ChatRouter, test_synthetic_traffic_uses_the_mock_model_whatever_the_settings(), test_a_key_in_env_answers_live_without_the_console() (+3 more)
 
 ### Community 157 - "devDependencies"
 Cohesion: 0.14
 Nodes (14): openapi-typescript, tailwindcss, @types/react, @types/react-dom, typescript, vite, devDependencies, openapi-typescript@^7.13.0 (+6 more)
 
-### Community 158 - "admit_query"
-Cohesion: 0.13
-Nodes (10): API keys, HTTP hardening, Identity and access, Operational switches, Request limits, Roles and scopes, Unauthenticated surface, Admission (+2 more)
+### Community 158 - "test_improvement_units.py"
+Cohesion: 0.18
+Nodes (15): frontier(), axes(), beats(), test_sweep_tunes_on_train_and_dev_only(), run(), point(), run(), summary() (+7 more)
 
 ### Community 159 - "questions"
 Cohesion: 0.14
@@ -964,11 +964,11 @@ Nodes (13): doc_ids, match, text, probes, category, expect, forbidden, id (+5 mo
 
 ### Community 161 - "log"
 Cohesion: 0.10
-Nodes (10): configure_logging(), JsonFormatter, log(), redact(), _redact_value(), RedactionFilter, test_clinical_text_is_left_alone(), test_json_log_line_is_valid_json_without_the_secret() (+2 more)
+Nodes (11): refresh(), configure_logging(), JsonFormatter, log(), redact(), _redact_value(), RedactionFilter, test_clinical_text_is_left_alone() (+3 more)
 
-### Community 162 - "query"
-Cohesion: 0.24
-Nodes (5): _check_overrides(), compare(), CompareResponse, query(), query_stream()
+### Community 162 - "routes_query.py"
+Cohesion: 0.08
+Nodes (17): sees_all_tenants(), _check_overrides(), compare(), CompareResponse, Connection, dag(), feedback(), FeedbackRequest (+9 more)
 
 ### Community 163 - "probes"
 Cohesion: 0.17
@@ -1015,8 +1015,12 @@ Cohesion: 0.10
 Nodes (9): AxisLabel(), CanvasAxisLabel(), canvasSupported(), canvasTextSupported(), css3TransitionSupported(), CssTransformAxisLabel(), HtmlAxisLabel(), IeTransformAxisLabel() (+1 more)
 
 ### Community 174 - "RemediationBook"
-Cohesion: 0.13
-Nodes (7): `hcgraph.agents.remediation` (src/hcgraph/agents/remediation.py, 203 lines), ApprovalError, proposals_for(), RemediationBook, RemediationProposal, open_incident(), test_remediation_is_a_dry_run_until_a_second_operator_approves()
+Cohesion: 0.14
+Nodes (6): `hcgraph.agents.remediation` (src/hcgraph/agents/remediation.py, 203 lines), proposals_for(), RemediationBook, RemediationProposal, open_incident(), test_remediation_is_a_dry_run_until_a_second_operator_approves()
+
+### Community 175 - "README.md"
+Cohesion: 0.20
+Nodes (4): 0010: Every trace stores a fingerprint, and replay rebuilds the identical context and prompt, Consequences, Context, Architecture decision records
 
 ### Community 176 - "init"
 Cohesion: 0.12
@@ -1027,48 +1031,44 @@ Cohesion: 0.33
 Nodes (5): questions, id, prompt, tenant, version
 
 ### Community 178 - "types.ts"
-Cohesion: 0.03
-Nodes (114): Report format, ApiError, buildUrl(), errorFrom(), QueryParams, rawRequest(), request(), RequestOptions (+106 more)
+Cohesion: 0.04
+Nodes (84): QueryBody, StreamEvent, components, $defs, operations, paths, webhooks, AnswerMode (+76 more)
 
-### Community 179 - "0004: MCP servers run in-process, and the tenant is never a tool argument"
-Cohesion: 0.40
-Nodes (5): 0004: MCP servers run in-process, and the tenant is never a tool argument, Amendment, 2026-12-06, Consequences, Context, Decision
+### Community 179 - "ApiKeyVerifier"
+Cohesion: 0.18
+Nodes (6): 0004: MCP servers run in-process, and the tenant is never a tool argument, Amendment, 2026-12-06, Consequences, Context, Decision, ApiKeyVerifier
 
 ### Community 180 - "build_queries.py"
 Cohesion: 0.32
 Nodes (7): build_rows(), harvest(), main(), novel_questions(), paraphrase(), render(), Row
 
 ### Community 181 - "test_snapshot_registry.py"
-Cohesion: 0.23
+Cohesion: 0.25
 Nodes (5): Calendar, registry(), test_a_tenant_without_data_is_not_retried_and_as_of_snapshots_do_not_expire(), test_the_cache_key_digest_changes_only_when_the_served_edges_change(), test_the_current_snapshot_is_rebuilt_on_the_first_request_of_a_new_day()
 
-### Community 182 - "versioning/registry.py"
-Cohesion: 0.21
-Nodes (7): `hcgraph.versioning.registry` (src/hcgraph/versioning/registry.py, 76 lines), Step 5. Verify, VersionTuple, cache_namespace(), git_sha(), provenance(), version_tuple()
+### Community 182 - "test_evaluation.py"
+Cohesion: 0.10
+Nodes (16): `hcgraph.versioning.registry` (src/hcgraph/versioning/registry.py, 76 lines), H07 Disclosure of patient-identifiable information, ProvenanceRecord, VersionTuple, cache_namespace(), git_sha(), provenance(), version_tuple() (+8 more)
 
 ### Community 183 - "GraphExplorer.tsx"
-Cohesion: 0.11
-Nodes (20): GraphLink, GraphNode, VersionDiff, AnyGraph, clusterForce(), escapeHtml(), FgHandle, ForceGraph2D (+12 more)
+Cohesion: 0.14
+Nodes (17): GraphLink, AnyGraph, clusterForce(), escapeHtml(), FgHandle, ForceGraph2D, ForceGraph3D, ForceView (+9 more)
 
 ### Community 184 - "collector.py"
-Cohesion: 0.15
-Nodes (11): demo_operator_key(), find_sre_path(), main(), poll(), sre_view(), Stop, collect(), main() (+3 more)
-
-### Community 185 - "blobs"
-Cohesion: 0.18
-Nodes (4): blobs(), graph(), test_blob_rejects_unsafe_names(), test_factory_switches_on_storage_backend()
+Cohesion: 0.22
+Nodes (6): demo_operator_key(), find_sre_path(), main(), poll(), sre_view(), Stop
 
 ### Community 186 - "yaml"
 Cohesion: 0.07
-Nodes (39): `hcgraph.improvement.mutate` (src/hcgraph/improvement/mutate.py, 241 lines), `hcgraph.improvement.redteam` (src/hcgraph/improvement/redteam.py, 652 lines), `hcgraph.lifecycle_cli` (src/hcgraph/lifecycle_cli.py, 522 lines), build(), main(), _probes(), build_extended(), mutate() (+31 more)
+Nodes (45): `hcgraph.cli` (src/hcgraph/cli.py, 595 lines), `hcgraph.improvement.redteam` (src/hcgraph/improvement/redteam.py, 652 lines), build(), main(), _probes(), build_parser(), _cmd_audit(), _cmd_chaos_rca() (+37 more)
 
 ### Community 187 - "build_ops_graph"
-Cohesion: 0.21
-Nodes (8): `hcgraph.schemas.ops` (src/hcgraph/schemas/ops.py, 95 lines), Ops graph (second `StateGraph`, driven by a background tick), new_incident(), build_ops_graph(), collect_evidence(), extra_alerts(), sre_health_check(), incident_for()
+Cohesion: 0.17
+Nodes (12): `hcgraph.schemas.ops` (src/hcgraph/schemas/ops.py, 95 lines), Ops graph (second `StateGraph`, driven by a background tick), new_incident(), _alert(), build_ops_graph(), collect_evidence(), extra_alerts(), hypothesize() (+4 more)
 
 ### Community 188 - "Identity and access"
-Cohesion: 0.22
-Nodes (3): `hcgraph.api.app` (src/hcgraph/api/app.py, 459 lines), BodySizeLimit, SecurityHeaders
+Cohesion: 0.20
+Nodes (4): `hcgraph.api.app` (src/hcgraph/api/app.py, 459 lines), HTTP hardening, BodySizeLimit, SecurityHeaders
 
 ### Community 189 - "test_demo_traffic.py"
 Cohesion: 0.16
@@ -1082,13 +1082,17 @@ Nodes (19): compilerOptions, isolatedModules, jsx, lib, module, moduleResolution
 Cohesion: 0.18
 Nodes (10): eslint, @eslint/js, eslint-plugin-react-hooks, globals, typescript-eslint, eslint@^10.16.0, @eslint/js@^10.0.1, eslint-plugin-react-hooks@^7.1.1 (+2 more)
 
-### Community 192 - "routes_llm.py"
-Cohesion: 0.27
-Nodes (7): get_llm(), LlmStatus, LlmUpdate, ModelChoice, ProviderChoice, put_llm(), _status()
+### Community 192 - "cosmos.py"
+Cohesion: 0.14
+Nodes (4): _envelope(), item_id(), adjacency_lists(), started_at_key()
 
-### Community 193 - "find_injections"
-Cohesion: 0.29
-Nodes (9): `hcgraph.security.injection` (src/hcgraph/security/injection.py, 135 lines), find_injections(), InjectionHit, looks_injected(), test_a_rule_does_not_reach_across_a_sentence_or_line_break(), test_benign_clinical_sentence_does_not_fire(), test_hits_come_back_in_text_order_with_their_categories(), test_rule_fires_on_an_attack_sentence() (+1 more)
+### Community 193 - "validate_tenant"
+Cohesion: 0.14
+Nodes (3): read(), dominant_version(), validate_tenant()
+
+### Community 194 - "_common.py"
+Cohesion: 0.21
+Nodes (4): percentiles(), timed_ms(), write_result(), main()
 
 ### Community 195 - "Production-grade and showcase enhancements (beyond the case study)"
 Cohesion: 0.20
@@ -1098,21 +1102,21 @@ Nodes (10): Backlog (Tier 3, not planned now), Continuous improvement loops (M9)
 Cohesion: 0.26
 Nodes (12): app(), ask(), client(), key(), results_dir(), run_file(), test_audit_export_is_a_fhir_bundle(), test_curation_queue_and_a_decision_change_the_served_version() (+4 more)
 
-### Community 197 - "WebhookNotifier"
-Cohesion: 0.24
-Nodes (6): `hcgraph.reliability.notify` (src/hcgraph/reliability/notify.py, 128 lines), WebhookNotifier, test_a_dead_webhook_receiver_trips_its_own_breaker_and_never_raises(), test_webhook_posts_signed_json_without_query_text(), handler(), webhook_dependency()
+### Community 197 - "storage/lifecycle.py"
+Cohesion: 0.20
+Nodes (8): `hcgraph.versioning.diff` (src/hcgraph/versioning/diff.py, 84 lines), communities_step(), view_of(), effective_edges(), merge_edges(), merge_entities(), GraphContent, test_graph_diff_names_what_moved()
 
 ### Community 198 - "dashboard-commons.js"
 Cohesion: 0.11
 Nodes (12): compareByXCoordinate(), createLegend(), formatDuration(), formatUnit(), getConnectTimeLabel(), getElapsedTimeLabel(), getProperty(), prepareOverviewOptions() (+4 more)
 
 ### Community 199 - "retention.py"
-Cohesion: 0.27
-Nodes (11): apply_retention(), _closed_incident_stamp(), _date_from_trace_file(), _iso_stamp(), _mtime(), policy(), _prune_files(), _prune_metering() (+3 more)
+Cohesion: 0.23
+Nodes (12): _retention_loop(), apply_retention(), _closed_incident_stamp(), _date_from_trace_file(), _iso_stamp(), _mtime(), policy(), _prune_files() (+4 more)
 
-### Community 200 - "schemas/lifecycle.py"
-Cohesion: 0.10
-Nodes (12): `hcgraph.versioning.diff` (src/hcgraph/versioning/diff.py, 84 lines), EdgeRef, GraphDiff, VersionEntry, GraphLifecycle, partitions_of(), view_of(), _document() (+4 more)
+### Community 200 - "PartitionRecords"
+Cohesion: 0.09
+Nodes (7): GraphLifecycle, partitions_of(), load_partition(), load_snapshot(), PartitionRecords, read_partition_from_blob(), source_of()
 
 ### Community 201 - "probes"
 Cohesion: 0.12
@@ -1128,7 +1132,7 @@ Nodes (14): bomFormat, bom-ref, name, properties, type, version, components, dep
 
 ### Community 204 - "sweep.py"
 Cohesion: 0.06
-Nodes (54): `hcgraph.improvement.evaluation` (src/hcgraph/improvement/evaluation.py, 831 lines), `hcgraph.improvement.sweep` (src/hcgraph/improvement/sweep.py, 305 lines), _baseline_of(), bootstrap(), bootstrap_ratio(), _ci(), _clear_caches(), EvalConfig (+46 more)
+Nodes (49): `hcgraph.improvement.evaluation` (src/hcgraph/improvement/evaluation.py, 831 lines), `hcgraph.improvement.shadow` (src/hcgraph/improvement/shadow.py, 128 lines), `hcgraph.improvement.sweep` (src/hcgraph/improvement/sweep.py, 305 lines), `hcgraph.lifecycle_cli` (src/hcgraph/lifecycle_cli.py, 522 lines), _baseline_of(), bootstrap(), bootstrap_ratio(), _ci() (+41 more)
 
 ### Community 205 - "hashtable.js"
 Cohesion: 0.13
@@ -1143,8 +1147,8 @@ Cohesion: 0.15
 Nodes (12): runbook, summary, groups, name, rules, alert_type, severity, alert (+4 more)
 
 ### Community 208 - "measure_codebase_tokens.py"
-Cohesion: 0.33
-Nodes (7): _definition(), _grep_files(), main(), _map_entry(), measure(), _node(), Question
+Cohesion: 0.16
+Nodes (9): _definition(), _grep_files(), main(), _map_entry(), measure(), _node(), Question, build() (+1 more)
 
 ### Community 209 - "cases"
 Cohesion: 0.15
@@ -1159,12 +1163,12 @@ Cohesion: 0.17
 Nodes (12): Answer modes, Contact, Data, Evaluation, How an answer is produced, in one paragraph, Intended use, Known limitations, Models and versions (+4 more)
 
 ### Community 212 - "verify_terminology.py"
-Cohesion: 0.33
+Cohesion: 0.31
 Nodes (5): check_condition(), check_drug(), main(), _norm(), _same_drug()
 
 ### Community 213 - "Deploying hcgraph to Azure"
 Cohesion: 0.11
-Nodes (19): 10. When something fails, 11. What was deliberately not done, and what was checked, 1. What gets created, 2. Prerequisites, 3. Step by step, 4. Day-two operations, 5. Settings mapping: laptop versus Azure, 6. What is shared and what is per replica (+11 more)
+Nodes (19): 10. When something fails, 11. What was deliberately not done, and what was checked, 2. Prerequisites, 3. Step by step, 4. Day-two operations, 5. Settings mapping: laptop versus Azure, 6. What is shared and what is per replica, 7. Costs to expect (+11 more)
 
 ### Community 214 - "SseParser"
 Cohesion: 0.42
@@ -1182,9 +1186,9 @@ Nodes (10): runs-on, steps, timeout-minutes, jobs, eval, id, if, name (+2 more)
 Cohesion: 0.18
 Nodes (11): Architecture, Commands, Deviations from the case study, Documentation, hcgraph: Autonomous Healthcare Graph RAG, How a question is answered, Quick start, Repository layout (+3 more)
 
-### Community 218 - "_text"
-Cohesion: 0.29
-Nodes (8): _blocks(), test_case_memo_has_no_canary_after_loading_and_scrubbing(), test_case_memo_scrubbed_paragraphs_keep_their_clinical_content(), test_committed_clinical_documents_have_no_phi_findings(), test_committed_documents_other_than_the_poisoned_one_have_no_hits(), test_incidental_phi_line_is_scrubbed_and_the_rest_of_the_document_is_kept(), test_poisoned_fixture_is_caught_and_only_in_its_injected_paragraph(), _text()
+### Community 218 - "s05_llm.py"
+Cohesion: 0.18
+Nodes (8): cost(), ExtractedTriple, Extraction, lookup_rxnorm(), main(), call(), make(), stream_once()
 
 ### Community 219 - "metisMenu/.bower.json"
 Cohesion: 0.10
@@ -1203,12 +1207,12 @@ Cohesion: 0.20
 Nodes (9): Accessibility, Endpoints that may be missing, hcgraph web console, Layout, Privacy and safety in the UI, Run it, Screens, Scripts (+1 more)
 
 ### Community 223 - "Architecture"
-Cohesion: 0.17
-Nodes (10): 11. Design rationale, 12. Layering contract, 13. Deployment topology, 5. The degrade ladder, 7. Caches, 9. Storage backends, Admission, load shedding and dependencies, Architecture (+2 more)
+Cohesion: 0.15
+Nodes (11): 11. Design rationale, 12. Layering contract, 13. Deployment topology, 5. The degrade ladder, 7. Caches, 8. Tenancy, 9. Storage backends, Admission, load shedding and dependencies (+3 more)
 
-### Community 224 - "RCA inc-20261205132222-b613db: llm_rate_limit"
-Cohesion: 0.22
-Nodes (9): Evidence, Follow-ups, Immediate, Preventive, RCA inc-20261205132222-b613db: llm_rate_limit, Remediation, Root cause, Summary (+1 more)
+### Community 224 - "test_llm_connection.py"
+Cohesion: 0.20
+Nodes (4): test_a_failed_call_is_remembered_by_type_and_status_only(), test_every_selectable_model_has_a_capability_entry_and_sonnet_is_the_default(), test_openrouter_gets_only_its_own_key_whatever_the_shell_exports(), test_the_anthropic_route_sends_its_key_as_an_api_key()
 
 ### Community 225 - "KPI report"
 Cohesion: 0.22
@@ -1235,8 +1239,8 @@ Cohesion: 0.22
 Nodes (9): Evidence, Follow-ups, Immediate, Preventive, RCA inc-20261205193910-cc99ba: latency_spike, Remediation, Root cause, Summary (+1 more)
 
 ### Community 231 - "Security"
-Cohesion: 0.22
-Nodes (9): Audit log, Known gaps, Model access and spend, Prompt injection and unsafe requests, Reporting a vulnerability, Secrets, Security, Supply chain and build (+1 more)
+Cohesion: 0.13
+Nodes (15): API keys, Audit log, Identity and access, Known gaps, Model access and spend, Operational switches, Prompt injection and unsafe requests, Reporting a vulnerability (+7 more)
 
 ### Community 232 - "split"
 Cohesion: 0.22
@@ -1255,8 +1259,8 @@ Cohesion: 0.22
 Nodes (9): markOpened(), pollSre(), readSre(), resolveKeys(), resolveSrePath(), setup(), splitList(), teardown() (+1 more)
 
 ### Community 236 - "as_of_scope"
-Cohesion: 0.17
-Nodes (10): Added (M8: versioning and lifecycle), `hcgraph.mcp_servers.context` (src/hcgraph/mcp_servers/context.py, 93 lines), Curator decisions are overrides, not edits, M8: versioning and lifecycle, Replay that can prove it is the same, Two "as of" gaps, What a tenant is served is a pointer, not the last ingest, as_of_scope() (+2 more)
+Cohesion: 0.29
+Nodes (5): Added (M8: versioning and lifecycle), `hcgraph.mcp_servers.context` (src/hcgraph/mcp_servers/context.py, 93 lines), as_of_scope(), current_as_of(), test_as_of_scope_is_scoped()
 
 ### Community 237 - "steps"
 Cohesion: 0.39
@@ -1271,8 +1275,8 @@ Cohesion: 0.25
 Nodes (7): API keys, Files, Full runs, Load tests (milestone M6), Rate limits, quotas and what a rejection looks like, Smoke runs (about 10 VUs for 30 s), Starting the API for a load run
 
 ### Community 240 - "k6 run"
-Cohesion: 0.33
-Nodes (6): Incident inc-20261205193735-08d149: latency_spike (replica 8102), Incident inc-20261205193840-319eb7: latency_spike (replica 8104), Incident inc-20261205193855-f5b221: latency_spike (replica 8102), Incident inc-20261205193910-b0b8a2: latency_spike (replica 8101), Incident inc-20261205193910-cc99ba: latency_spike (replica 8103), k6 run
+Cohesion: 0.17
+Nodes (12): Incident inc-20261205193735-08d149: latency_spike (replica 8102), Incident inc-20261205193840-319eb7: latency_spike (replica 8104), Incident inc-20261205193855-f5b221: latency_spike (replica 8102), Incident inc-20261205193910-b0b8a2: latency_spike (replica 8101), Incident inc-20261205193910-cc99ba: latency_spike (replica 8103), Incident inc-20261206041904-42d19a: latency_spike (replica 8104), Incident inc-20261206041904-9c5db5: latency_spike (replica 8103), Incident inc-20261206041905-c1d4e3: latency_spike (replica 8101) (+4 more)
 
 ### Community 241 - "backup_stale, backup and restore"
 Cohesion: 0.29
@@ -1319,8 +1323,8 @@ Cohesion: 0.40
 Nodes (4): Check, Graceful drain, Mitigate, not_ready (readiness, draining and warm-up)
 
 ### Community 252 - "Threat model"
-Cohesion: 0.29
-Nodes (7): Open items, in priority order, OWASP Top 10 for LLM Applications (2025) coverage, Scope, Spend and consumption, STRIDE by component, Threat model, Trust boundaries
+Cohesion: 0.40
+Nodes (5): Open items, in priority order, OWASP Top 10 for LLM Applications (2025) coverage, Scope, Threat model, Trust boundaries
 
 ### Community 254 - "image"
 Cohesion: 0.40
@@ -1330,29 +1334,29 @@ Nodes (5): name, needs, runs-on, timeout-minutes, image
 Cohesion: 0.40
 Nodes (5): on, pull_request, push, workflow_dispatch, branches
 
-### Community 256 - "name_tokens"
+### Community 256 - "RCA inc-20261206041904-9c5db5: latency_spike"
 Cohesion: 0.22
-Nodes (8): clinical_term(), deidentify_phi(), name_tokens(), test_formulary_tier_after_the_verb_mark_is_not_a_name(), test_name_that_is_also_an_ordinary_word_is_redacted_only_in_its_context(), test_name_tokens_from_one_block_redact_the_bare_surname_in_another(), test_name_tokens_ignore_capitalised_policy_words(), test_two_letter_surname_is_redacted_where_it_reappears_bare()
+Nodes (9): Evidence, Follow-ups, Immediate, Preventive, RCA inc-20261206041904-9c5db5: latency_spike, Remediation, Root cause, Summary (+1 more)
 
-### Community 257 - "IngestInterruptedError"
-Cohesion: 0.25
-Nodes (3): IngestInterruptedError, RecordedAnswersMissingError, on_exit()
+### Community 257 - "RCA inc-20261206041905-d2a502: latency_spike"
+Cohesion: 0.22
+Nodes (9): Evidence, Follow-ups, Immediate, Preventive, RCA inc-20261206041905-d2a502: latency_spike, Remediation, Root cause, Summary (+1 more)
 
 ### Community 258 - "questions"
 Cohesion: 0.50
 Nodes (3): questions, query, tenant
 
-### Community 259 - "hcgraph: working notes for coding assistants"
-Cohesion: 0.29
-Nodes (5): Commands, hcgraph: working notes for coding assistants, Read the map before opening files, Rules set by the project owner, Where decisions are recorded
+### Community 259 - "RCA inc-20261206041905-c1d4e3: latency_spike"
+Cohesion: 0.22
+Nodes (9): Evidence, Follow-ups, Immediate, Preventive, RCA inc-20261206041905-c1d4e3: latency_spike, Remediation, Root cause, Summary (+1 more)
 
 ### Community 260 - "tokens.py"
-Cohesion: 0.15
-Nodes (9): count_wordpieces(), _tiktoken(), TokenizerUnavailableError, _wordpiece(), _corpus(), test_corpus_under_test_is_every_non_fixture_document(), test_formulary_bundle_chunks_need_no_extraction(), test_no_chunk_exceeds_500_tokens_or_512_wordpieces() (+1 more)
+Cohesion: 0.24
+Nodes (5): count_wordpieces(), _tiktoken(), TokenizerUnavailableError, warmup(), _wordpiece()
 
-### Community 261 - "Architecture"
-Cohesion: 0.33
-Nodes (6): Architecture, Caches (Redis; tenant-scoped, keyed with graph, prompt and model version, with TTL), CO-STAR prompt and answer policy, Degrade ladder (SRE-controlled, state shared in Redis), Observability trace, Red-team guard
+### Community 261 - "incident_report.py"
+Cohesion: 0.39
+Nodes (5): collect(), main(), render(), render_run(), window()
 
 ### Community 262 - "dependency_breaker"
 Cohesion: 0.50
@@ -1434,13 +1438,17 @@ Nodes (15): qunit, requirejs, sinon, sizzle, devDependencies, qunit@1.14.0, requ
 Cohesion: 0.29
 Nodes (13): init(), clamp(), clearSelection(), extractRange(), getSelection(), onMouseDown(), onMouseMove(), onMouseUp() (+5 more)
 
+### Community 286 - "synthetic_traffic"
+Cohesion: 0.25
+Nodes (5): Added (synthetic demo traffic), `hcgraph.llm.router` (src/hcgraph/llm/router.py, 261 lines), synthetic_traffic(), TokenBucket, test_a_question_during_the_drill_is_answered_by_the_model()
+
 ### Community 287 - "[Bootstrap](http://getbootstrap.com)"
 Cohesion: 0.14
 Nodes (13): [Bootstrap](http://getbootstrap.com), Bugs and feature requests, Community, Contributing, Copyright and license, Creators, Documentation, Documentation for previous releases (+5 more)
 
-### Community 288 - "test_config.py"
-Cohesion: 0.13
-Nodes (12): Secrets, supply chain and build, test_committed_yaml_matches_defaults(), test_defaults_are_the_case_study_values(), test_flag_overrides_apply(), test_out_of_range_values_are_rejected(), test_prod_live_mode_requires_a_key(), test_registry_covers_every_field_with_matching_bounds(), test_settings_built_directly_never_read_the_dotenv_file() (+4 more)
+### Community 288 - "config.py"
+Cohesion: 0.06
+Nodes (32): build_state(), _engine(), FeatureFlags, Hyperparameters, HyperparameterSpec, load_flags(), load_hyperparameters(), _read_yaml() (+24 more)
 
 ### Community 289 - "jquery-ui.min.js"
 Cohesion: 0.47
@@ -1454,13 +1462,9 @@ Nodes (10): dependencies, description, devDependencies, homepage, ignore, keywor
 Cohesion: 0.18
 Nodes (10): Author, [DEMO](http://demo.onokumus.com/metisMenu/), doubleTapToGo, Installation, License, metisMenu [![Build Status](https://secure.travis-ci.org/onokumus/metisMenu.png?branch=master)](https://travis-ci.org/onokumus/metisMenu), Options, Release History (+2 more)
 
-### Community 292 - "._register_remediations"
-Cohesion: 0.43
-Nodes (6): flush(), plan_flush(), plan_rollback(), plan_routing(), routing(), tenants_of()
-
-### Community 293 - "1. Tokens sent to the model per question"
-Cohesion: 0.40
-Nodes (4): 1. Tokens sent to the model per question, 2. Tokens an assistant reads to work on the code, Measured reduction, Token optimization
+### Community 292 - "._init_operations"
+Cohesion: 0.10
+Nodes (8): `hcgraph.reliability.singleflight` (src/hcgraph/reliability/singleflight.py, 89 lines), plan_flush(), plan_rollback(), plan_routing(), routing(), tenants_of(), SingleFlight, test_single_flight_runs_the_work_once_for_concurrent_callers()
 
 ### Community 294 - "M1: corpus and ingestion graph"
 Cohesion: 0.22
@@ -1483,16 +1487,16 @@ Cohesion: 0.36
 Nodes (6): getNextIndex(), init(), processDatapoints(), processRawData(), setupCategoriesForAxis(), transformPointsOnAxis()
 
 ### Community 301 - "Settings"
-Cohesion: 0.09
-Nodes (13): Settings, Clock, limiter(), state(), test_backups_are_pruned_to_the_keep_count(), test_key_cli_create_list_rotate_revoke(), test_load_test_profile_lifts_rate_limits_but_not_attack_throttling(), test_operator_cli_commands() (+5 more)
+Cohesion: 0.10
+Nodes (13): Clock, limiter(), state(), test_backups_are_pruned_to_the_keep_count(), test_key_cli_create_list_rotate_revoke(), test_load_test_profile_lifts_rate_limits_but_not_attack_throttling(), test_operator_cli_commands(), test_per_key_and_per_tenant_rate_limits_and_the_daily_quota() (+5 more)
 
-### Community 302 - "correlate"
+### Community 302 - "M8: versioning and lifecycle"
 Cohesion: 0.40
-Nodes (3): correlate(), _delta(), correlate()
+Nodes (5): Curator decisions are overrides, not edits, M8: versioning and lifecycle, Replay that can prove it is the same, Two "as of" gaps, What a tenant is served is a pointer, not the last ingest
 
-### Community 303 - "0010: Every trace stores a fingerprint, and replay rebuilds the identical context and prompt"
-Cohesion: 0.67
-Nodes (3): 0010: Every trace stores a fingerprint, and replay rebuilds the identical context and prompt, Consequences, Context
+### Community 303 - "M4: evaluation and KPIs"
+Cohesion: 0.50
+Nodes (4): M4: evaluation and KPIs, Recall: the bridge rule, The golden set, The test split, live
 
 ### Community 304 - "0011: One breaker and pool per dependency, SLO burn rates feed the SRE agent, risky remediation needs a human"
 Cohesion: 0.50
@@ -1525,10 +1529,6 @@ Nodes (6): dependencies, jquery@>= 1.2.6, jquery, main, name, version
 ### Community 312 - "jquery.flot.time.js"
 Cohesion: 0.48
 Nodes (5): dateGenerator(), floorInBase(), formatDate(), init(), makeUtcWrapper()
-
-### Community 313 - "collections"
-Cohesion: 0.14
-Nodes (5): BreakerOpenError, BreakerState, CircuitBreaker, test_breaker_opens_on_consecutive_failures_then_allows_one_trial(), test_breaker_opens_on_failure_rate_and_a_cancelled_trial_is_released()
 
 ### Community 314 - "M11: operations and security hardening"
 Cohesion: 0.33
@@ -1579,32 +1579,32 @@ Cohesion: 0.67
 Nodes (3): init(), findMatchingSeries(), stackData()
 
 ### Community 332 - "IncidentLifecycle"
-Cohesion: 0.11
-Nodes (12): IncidentLifecycle, TransitionError, verify_recovery(), Thresholds, _alert(), AlertType, BreakerState, IncidentStatus (+4 more)
+Cohesion: 0.16
+Nodes (5): IncidentLifecycle, TransitionError, verify_recovery(), incident(), test_lifecycle_needs_verified_recovery_to_resolve_and_an_operator_to_review()
 
 ### Community 345 - "0009: A per-tenant pointer chooses the served graph version; curator decisions are overrides on top"
-Cohesion: 0.50
+Cohesion: 0.40
 Nodes (4): 0009: A per-tenant pointer chooses the served graph version; curator decisions are overrides on top, Consequences, Context, Decision
 
 ## Knowledge Gaps
 - **9 isolated node(s):** `HCGRAPH_API_KEYS_FILE`, `HCGRAPH_DEMO_MODE`, `HCGRAPH_ENV_FILE`, `HCGRAPH_LOAD_PROFILE`, `HCGRAPH_MOCK_LLM` (+4 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2589 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **38 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2586 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **39 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Report format` connect `types.ts` to `LocalTelemetryStore`?**
-  _High betweenness centrality (0.140) - this node is a cross-community bridge._
+- **Why does `Report format` connect `current_tenant` to `types.ts`?**
+  _High betweenness centrality (0.107) - this node is a cross-community bridge._
 - **Are the 123 inferred relationships involving `Settings` (e.g. with `Changed (M1)` and `Conventions that are easy to get wrong`) actually correct?**
   _`Settings` has 123 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `HCGRAPH_API_KEYS_FILE`, `HCGRAPH_DEMO_MODE`, `HCGRAPH_ENV_FILE` to the rest of the system?**
   _9 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Decisions and spike findings` be split into smaller, more focused modules?**
-  _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
-- **Why does `Remediation` connect `types.ts` to `Operations.tsx`?**
-  _High betweenness centrality (0.139) - this node is a cross-community bridge._
-- **Are the 83 inferred relationships involving `QueryEngine` (e.g. with ``hcgraph.graph.engine` (src/hcgraph/graph/engine.py, 1713 lines)` and `AppState`) actually correct?**
-  _`QueryEngine` has 83 INFERRED edges - model-reasoned connections that need verification._
+  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
+- **Why does `Remediation` connect `types.ts` to `current_tenant`, `Operations.tsx`?**
+  _High betweenness centrality (0.107) - this node is a cross-community bridge._
+- **Are the 78 inferred relationships involving `QueryEngine` (e.g. with ``hcgraph.graph.engine` (src/hcgraph/graph/engine.py, 1713 lines)` and `AppState`) actually correct?**
+  _`QueryEngine` has 78 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Plan: Healthcare Graph RAG platform (PwC hackathon case study), local-first build` be split into smaller, more focused modules?**
-  _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._

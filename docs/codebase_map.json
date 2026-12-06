@@ -21,9 +21,10 @@
     {
       "module": "hcgraph.agents.guard",
       "path": "src/hcgraph/agents/guard.py",
-      "lines": 565,
+      "lines": 572,
       "doc": "The pre-retrieval guard of the Red Team agent: four layers, cheapest first.",
       "imports": [
+        "hcgraph.agents.smalltalk",
         "hcgraph.config",
         "hcgraph.security.injection"
       ],
@@ -66,6 +67,7 @@
           "bases": [],
           "doc": "",
           "methods": [
+            "screens_semantically(text)",
             "check(self, text, own_tenant)"
           ]
         }
@@ -293,6 +295,24 @@
         {
           "signature": "to_json(item)",
           "doc": ""
+        }
+      ]
+    },
+    {
+      "module": "hcgraph.agents.smalltalk",
+      "path": "src/hcgraph/agents/smalltalk.py",
+      "lines": 97,
+      "doc": "Greetings and \"what is this?\" messages: answered with what the tool is for, without retrieval.",
+      "imports": [],
+      "classes": [],
+      "functions": [
+        {
+          "signature": "is_small_talk(text)",
+          "doc": "True for a greeting or a question about the tool, alone or joined by a courtesy."
+        },
+        {
+          "signature": "intro_for(tenant)",
+          "doc": "The reply and the example questions offered with it."
         }
       ]
     },
@@ -995,7 +1015,7 @@
     {
       "module": "hcgraph.api.routes_redteam",
       "path": "src/hcgraph/api/routes_redteam.py",
-      "lines": 133,
+      "lines": 137,
       "doc": "Red Team endpoints: check one prompt against the guard, run the suite, read the ASR report.",
       "imports": [
         "hcgraph.api.deps",
@@ -1819,14 +1839,14 @@
     {
       "module": "hcgraph.graph.query_graph",
       "path": "src/hcgraph/graph/query_graph.py",
-      "lines": 1176,
+      "lines": 1180,
       "doc": "The query graph: a cyclic LangGraph ``StateGraph`` from question to cited answer.",
       "imports": [
         "hcgraph.agents.guard",
+        "hcgraph.agents.smalltalk",
         "hcgraph.cache.layers",
         "hcgraph.graph.costar",
         "hcgraph.graph.engine",
-        "hcgraph.graph.smalltalk",
         "hcgraph.graph.state",
         "hcgraph.llm.router",
         "hcgraph.mcp_servers.hub",
@@ -1881,24 +1901,6 @@
         {
           "signature": "citations_from(entries)",
           "doc": ""
-        }
-      ]
-    },
-    {
-      "module": "hcgraph.graph.smalltalk",
-      "path": "src/hcgraph/graph/smalltalk.py",
-      "lines": 93,
-      "doc": "Greetings and \"what is this?\" messages: answered with what the tool is for, without retrieval.",
-      "imports": [],
-      "classes": [],
-      "functions": [
-        {
-          "signature": "is_small_talk(text)",
-          "doc": "True for a greeting or a question about the tool, alone or joined by a courtesy."
-        },
-        {
-          "signature": "intro_for(tenant)",
-          "doc": "The reply and the example questions offered with it."
         }
       ]
     },
@@ -6388,6 +6390,10 @@
   "import_edges": [
     [
       "hcgraph.agents.guard",
+      "hcgraph.agents.smalltalk"
+    ],
+    [
+      "hcgraph.agents.guard",
       "hcgraph.config"
     ],
     [
@@ -7196,6 +7202,10 @@
     ],
     [
       "hcgraph.graph.query_graph",
+      "hcgraph.agents.smalltalk"
+    ],
+    [
+      "hcgraph.graph.query_graph",
       "hcgraph.cache.layers"
     ],
     [
@@ -7205,10 +7215,6 @@
     [
       "hcgraph.graph.query_graph",
       "hcgraph.graph.engine"
-    ],
-    [
-      "hcgraph.graph.query_graph",
-      "hcgraph.graph.smalltalk"
     ],
     [
       "hcgraph.graph.query_graph",
