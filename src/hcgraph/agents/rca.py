@@ -142,7 +142,7 @@ def hypothesize(alert: Alert, evidence: Evidence) -> Hypothesis:
             [
                 step(
                     "immediate",
-                    "Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.",
+                    "Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.",
                     done=True,
                 ),
                 step(
@@ -269,7 +269,7 @@ def hypothesize(alert: Alert, evidence: Evidence) -> Hypothesis:
         [
             step(
                 "immediate",
-                "Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.",
+                "Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.",
                 done=True,
             ),
             step(

@@ -1,15 +1,19 @@
-"""What each model accepts. Measured in the M0 spike (docs/DECISIONS.md, spike 5).
+"""What each selectable Claude model accepts, and what it costs.
 
-The case study fixes temperature 0.0 for synthesis and 0.1 for extraction. Claude
-Opus 5.5 and Sonnet 5.5 reject a custom temperature, so the request is recorded
-as *requested* and what was actually sent as *applied* (``None`` = provider default).
+Opus 5.5 and Sonnet 5.5 were measured in the M0 spike (docs/DECISIONS.md, spike 5); Haiku 5.5
+and Fable 5.2 follow Anthropic's published model table (2026-11). Prices are Anthropic's list
+prices, which OpenRouter charges unchanged for these models.
+
+The case study fixes temperature 0.0 for synthesis and 0.1 for extraction. These models reject
+a custom temperature, so the request is recorded as *requested* and what was actually sent as
+*applied* (``None`` = provider default).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-CAPABILITY_TABLE_VERSION = "cap-1"
+CAPABILITY_TABLE_VERSION = "cap-2"
 
 
 @dataclass(frozen=True)
@@ -53,6 +57,30 @@ _TABLE: dict[str, ModelCapabilities] = {
         usd_per_mtok_input=2.0,
         usd_per_mtok_output=10.0,
         usd_per_mtok_cache_read=0.10,
+    ),
+    "claude-haiku-5-5": ModelCapabilities(
+        model="claude-haiku-5-5",
+        provider="anthropic",
+        supports_temperature=False,
+        supports_effort=True,
+        structured_output_method="json_schema",
+        supports_forced_tool_choice=True,
+        min_cacheable_prompt_tokens=2048,
+        usd_per_mtok_input=0.10,
+        usd_per_mtok_output=0.50,
+        usd_per_mtok_cache_read=0.01,
+    ),
+    "claude-fable-5-2": ModelCapabilities(
+        model="claude-fable-5-2",
+        provider="anthropic",
+        supports_temperature=False,
+        supports_effort=True,
+        structured_output_method="json_schema",
+        supports_forced_tool_choice=False,
+        min_cacheable_prompt_tokens=512,
+        usd_per_mtok_input=8.0,
+        usd_per_mtok_output=40.0,
+        usd_per_mtok_cache_read=0.20,
     ),
 }
 

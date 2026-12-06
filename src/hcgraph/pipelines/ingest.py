@@ -47,6 +47,7 @@ from hcgraph.graph.checkpoints import (
 )
 from hcgraph.graph.state import IngestState
 from hcgraph.llm.embeddings import CachedEmbeddings, build_embeddings, embedding_model_id
+from hcgraph.llm.factory import has_live_key
 from hcgraph.llm.spend import SpendLedger
 from hcgraph.pipelines.chunking import CHUNKER_VERSION
 from hcgraph.pipelines.communities import COMMUNITY_VERSION
@@ -189,11 +190,14 @@ def choose_extractor(
             replay_only=True,
         )
         return replay, None
-    live = not settings.mock_llm and settings.anthropic_api_key is not None
+    live = not settings.mock_llm and has_live_key(settings)
     if choice == "rules" or (choice == "auto" and not live):
         return RuleBasedExtractor(gazetteer), None
     if not live:
-        raise RuntimeError("the LLM extractor needs live mode and HCGRAPH_ANTHROPIC_API_KEY")
+        raise RuntimeError(
+            "the LLM extractor needs live mode and a key "
+            "(HCGRAPH_ANTHROPIC_API_KEY or HCGRAPH_OPENROUTER_API_KEY)"
+        )
     ledger = SpendLedger(settings.var_dir / "spend_ledger.jsonl", settings.llm_budget_usd_per_hour)
     extractor = LlmExtractor(
         settings=settings,

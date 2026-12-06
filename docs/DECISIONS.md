@@ -430,6 +430,21 @@ JMeter, on freshly restarted replicas, in a shortened run (`make load-jmeter END
 
 At 200 threads the same replicas answer cache hits in a P95 of 21 ms, which supports the reading of the k6 miss above: the cache-hit latency at 1,000 users is queueing on a saturated laptop, not the cache. The dashboard is `tests/load/results/jmeter_html/` (`statistics.json` inside it); the JTL (16 MB) is not committed.
 
+## Model selection, provider and streamed answers (2026-12-06)
+
+Asked for by the project owner: lower latency, a streamed answer with visible progress, a selectable Anthropic model with Claude Sonnet 5.5 as the default, an OpenRouter key (default) or an Anthropic key from `.env` or the app, and nothing from another vendor. Recorded in [ADR 0012](adr/0012-selectable-model-openrouter-and-streamed-answers.md).
+
+| Lever | Basis | Effect |
+|---|---|---|
+| Sonnet 5.5 answers by default (was Opus 5.5) | Spike 5: synthesis 5.2 to 7.1 s on Sonnet against 9.1 to 10.7 s on Opus | about 40% less model time, half the price per token (about USD 0.014 a typical answer) |
+| Haiku 5.5 is the SRE fallback (was Sonnet 5.5) | the fastest and cheapest model; used only when the ladder is elevated or after a 429 | a faster degraded path |
+| Thinking requested with `display: "omitted"` | thinking cannot be switched off; its summary is never shown | the answer text is not held behind a summary |
+| Answer streamed as `draft` events | LangGraph `messages` stream mode on the reason node; release at sentence ends, re-scrub, prompt-leak check | the reader sees the first sentence after the time to first text, not after synthesis and verification |
+
+Not measured live: these changes were tested with the mock model (which streams word chunks with a simulated delay) and with unit tests that build the real OpenRouter and Anthropic clients without sending a request. The README's KPI numbers stay those measured on Opus 5.5.
+
+Provider details: OpenRouter's Anthropic-compatible endpoint is `https://openrouter.ai/api` (the SDK appends `/v1/messages`), its key goes in `Authorization: Bearer`, and its model names are `anthropic/claude-sonnet-5.5` and so on (`MODEL_CATALOGUE`). The Anthropic SDK raises if it gets both an API key and a bearer token, and LangChain fills an unset API key from `ANTHROPIC_API_KEY`; the OpenRouter client is therefore built with an explicit empty API key.
+
 ## Tooling choices made in M0
 
 | Purpose | Choice |

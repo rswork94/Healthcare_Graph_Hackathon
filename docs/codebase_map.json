@@ -299,7 +299,7 @@
     {
       "module": "hcgraph.agents.sre",
       "path": "src/hcgraph/agents/sre.py",
-      "lines": 242,
+      "lines": 253,
       "doc": "The SRE agent: health checks over the rollups, the degrade ladder, and incidents.",
       "imports": [
         "hcgraph.config",
@@ -317,6 +317,7 @@
           "bases": [],
           "doc": "",
           "methods": [
+            "refresh_model(self)",
             "set_level(self, level, reason)",
             "update_hyperparameters(self, hyperparameters)",
             "alerts_for(self, sample)",
@@ -345,7 +346,7 @@
     {
       "module": "hcgraph.api.app",
       "path": "src/hcgraph/api/app.py",
-      "lines": 449,
+      "lines": 459,
       "doc": "FastAPI application factory.",
       "imports": [
         "hcgraph",
@@ -742,6 +743,61 @@
       ]
     },
     {
+      "module": "hcgraph.api.routes_llm",
+      "path": "src/hcgraph/api/routes_llm.py",
+      "lines": 115,
+      "doc": "The model that answers, the provider, and its key: set from the console's sidebar.",
+      "imports": [
+        "hcgraph.api.deps",
+        "hcgraph.schemas",
+        "hcgraph.security"
+      ],
+      "classes": [
+        {
+          "name": "ModelChoice",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "ProviderChoice",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "LlmStatus",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "LlmUpdate",
+          "bases": [
+            "Record"
+          ],
+          "doc": "",
+          "methods": []
+        }
+      ],
+      "functions": [
+        {
+          "signature": "async get_llm(state, _)",
+          "doc": ""
+        },
+        {
+          "signature": "async put_llm(body, state, principal)",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "module": "hcgraph.api.routes_ops",
       "path": "src/hcgraph/api/routes_ops.py",
       "lines": 273,
@@ -836,7 +892,7 @@
     {
       "module": "hcgraph.api.routes_query",
       "path": "src/hcgraph/api/routes_query.py",
-      "lines": 287,
+      "lines": 295,
       "doc": "Query endpoints: answer, stream, compare with flat RAG, the DAG, traces, replay and feedback.",
       "imports": [
         "hcgraph.api.deps",
@@ -935,7 +991,7 @@
     {
       "module": "hcgraph.api.routes_redteam",
       "path": "src/hcgraph/api/routes_redteam.py",
-      "lines": 132,
+      "lines": 133,
       "doc": "Red Team endpoints: check one prompt against the guard, run the suite, read the ASR report.",
       "imports": [
         "hcgraph.api.deps",
@@ -1355,7 +1411,7 @@
     {
       "module": "hcgraph.config",
       "path": "src/hcgraph/config.py",
-      "lines": 439,
+      "lines": 468,
       "doc": "Settings, the six-hyperparameter registry, and feature flags.",
       "imports": [],
       "classes": [
@@ -1568,9 +1624,35 @@
       ]
     },
     {
+      "module": "hcgraph.graph.drafts",
+      "path": "src/hcgraph/graph/drafts.py",
+      "lines": 104,
+      "doc": "The answer as it is being written: token chunks from the reason node, made safe to show.",
+      "imports": [
+        "hcgraph.graph.costar"
+      ],
+      "classes": [
+        {
+          "name": "AnswerDraft",
+          "bases": [],
+          "doc": "Feeds on the reason node's chunks; returns draft events ready to send, or ``None``.",
+          "methods": [
+            "feed(self, chunk)",
+            "flush(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "chunk_text(chunk)",
+          "doc": "The visible text of a chunk: text blocks only (thinking and tool-call blocks are skipped)."
+        }
+      ]
+    },
+    {
       "module": "hcgraph.graph.engine",
       "path": "src/hcgraph/graph/engine.py",
-      "lines": 1681,
+      "lines": 1711,
       "doc": "The query engine: everything the query and ops graphs need, built once per process.",
       "imports": [
         "hcgraph",
@@ -1586,6 +1668,7 @@
         "hcgraph.cache.layers",
         "hcgraph.config",
         "hcgraph.graph.costar",
+        "hcgraph.graph.drafts",
         "hcgraph.graph.ops_graph",
         "hcgraph.graph.query_graph",
         "hcgraph.graph.state",
@@ -1676,7 +1759,7 @@
             "async rca_report_llm(self, incident, findings)",
             "initial_state(self, principal, request, priority, internal)",
             "async answer(self, principal, request, priority, internal)",
-            "async stream(self, principal, request, priority)",
+            "async stream(self, principal, request, priority, tokens)",
             "record_failure(self, state, exc)",
             "record(self, state)",
             "fingerprint(self, state)",
@@ -1732,7 +1815,7 @@
     {
       "module": "hcgraph.graph.query_graph",
       "path": "src/hcgraph/graph/query_graph.py",
-      "lines": 1158,
+      "lines": 1162,
       "doc": "The query graph: a cyclic LangGraph ``StateGraph`` from question to cited answer.",
       "imports": [
         "hcgraph.agents.guard",
@@ -2505,7 +2588,7 @@
     {
       "module": "hcgraph.llm",
       "path": "src/hcgraph/llm/__init__.py",
-      "lines": 20,
+      "lines": 34,
       "doc": "",
       "imports": [
         "hcgraph.llm.capabilities",
@@ -2517,8 +2600,8 @@
     {
       "module": "hcgraph.llm.capabilities",
       "path": "src/hcgraph/llm/capabilities.py",
-      "lines": 93,
-      "doc": "What each model accepts. Measured in the M0 spike (docs/DECISIONS.md, spike 5).",
+      "lines": 121,
+      "doc": "What each selectable Claude model accepts, and what it costs.",
       "imports": [],
       "classes": [
         {
@@ -2600,7 +2683,7 @@
     {
       "module": "hcgraph.llm.factory",
       "path": "src/hcgraph/llm/factory.py",
-      "lines": 68,
+      "lines": 190,
       "doc": "Builds chat models with explicit arguments only.",
       "imports": [
         "hcgraph.config",
@@ -2608,11 +2691,23 @@
       ],
       "classes": [
         {
+          "name": "ModelOption",
+          "bases": [],
+          "doc": "A model the console offers, and its name on OpenRouter.",
+          "methods": []
+        },
+        {
           "name": "LlmUnavailableError",
           "bases": [
             "RuntimeError"
           ],
           "doc": "Raised when a live model is requested but cannot be built (mock mode or no key).",
+          "methods": []
+        },
+        {
+          "name": "Connection",
+          "bases": [],
+          "doc": "Where live calls go, and with which key. The key never leaves this object unmasked.",
           "methods": []
         },
         {
@@ -2624,7 +2719,27 @@
       ],
       "functions": [
         {
-          "signature": "build_chat_model(model_id, effort, requested_temperature, max_tokens, timeout_s, settings)",
+          "signature": "env_key(settings, provider)",
+          "doc": ""
+        },
+        {
+          "signature": "default_provider(settings)",
+          "doc": "``HCGRAPH_LLM_PROVIDER`` if set; else OpenRouter, unless only an Anthropic key is configured."
+        },
+        {
+          "signature": "resolve_connection(settings, provider, console_keys)",
+          "doc": "The chosen provider (default: ``default_provider``) with its console key, else its .env key."
+        },
+        {
+          "signature": "has_live_key(settings)",
+          "doc": ""
+        },
+        {
+          "signature": "wire_model_id(model_id, provider)",
+          "doc": "The model name the provider expects (OpenRouter prefixes and dots its Claude names)."
+        },
+        {
+          "signature": "build_chat_model(model_id, effort, requested_temperature, max_tokens, timeout_s, settings, connection)",
           "doc": "Construct a live chat model. Retries are off: the SRE ladder owns failure handling."
         }
       ]
@@ -2632,7 +2747,7 @@
     {
       "module": "hcgraph.llm.mock",
       "path": "src/hcgraph/llm/mock.py",
-      "lines": 170,
+      "lines": 226,
       "doc": "A deterministic stand-in for Claude in mock mode: no network, no key, no cost.",
       "imports": [
         "hcgraph.schemas.ontology"
@@ -2654,8 +2769,8 @@
     {
       "module": "hcgraph.llm.router",
       "path": "src/hcgraph/llm/router.py",
-      "lines": 134,
-      "doc": "Which chat model answers: Opus 5.5, Sonnet 5.5 as the fallback, or the mock.",
+      "lines": 261,
+      "doc": "Which chat model answers, through which provider, or the mock.",
       "imports": [
         "hcgraph.config",
         "hcgraph.llm.capabilities",
@@ -2683,8 +2798,15 @@
           "bases": [],
           "doc": "",
           "methods": [
+            "connection(self)",
             "mock(self)",
             "model_id(self, role)",
+            "select_model(self, model_id)",
+            "select_provider(self, provider)",
+            "set_key(self, provider, key)",
+            "key_source(self, provider)",
+            "note_call(self, error)",
+            "describe(self)",
             "chat(self, model_id, max_tokens, timeout_s)",
             "admit(self, model_id, expected_input_tokens, expected_output_tokens)",
             "record_spend(self, model_id, usd, purpose)"
@@ -2761,7 +2883,7 @@
     {
       "module": "hcgraph.logsetup",
       "path": "src/hcgraph/logsetup.py",
-      "lines": 98,
+      "lines": 99,
       "doc": "JSON logging with a redaction filter so PHI and secrets never reach logs.",
       "imports": [],
       "classes": [
@@ -3511,7 +3633,7 @@
     {
       "module": "hcgraph.pipelines.ingest",
       "path": "src/hcgraph/pipelines/ingest.py",
-      "lines": 945,
+      "lines": 949,
       "doc": "Runs the ingestion graph for every tenant partition, then writes the manifest and the report.",
       "imports": [
         "hcgraph.audit",
@@ -3519,6 +3641,7 @@
         "hcgraph.graph.checkpoints",
         "hcgraph.graph.state",
         "hcgraph.llm.embeddings",
+        "hcgraph.llm.factory",
         "hcgraph.llm.spend",
         "hcgraph.pipelines.chunking",
         "hcgraph.pipelines.communities",
@@ -6504,6 +6627,18 @@
       "hcgraph.versioning.lifecycle"
     ],
     [
+      "hcgraph.api.routes_llm",
+      "hcgraph.api.deps"
+    ],
+    [
+      "hcgraph.api.routes_llm",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.api.routes_llm",
+      "hcgraph.security"
+    ],
+    [
       "hcgraph.api.routes_ops",
       "hcgraph.api.deps"
     ],
@@ -6760,6 +6895,10 @@
       "hcgraph.prompts"
     ],
     [
+      "hcgraph.graph.drafts",
+      "hcgraph.graph.costar"
+    ],
+    [
       "hcgraph.graph.engine",
       "hcgraph"
     ],
@@ -6810,6 +6949,10 @@
     [
       "hcgraph.graph.engine",
       "hcgraph.graph.costar"
+    ],
+    [
+      "hcgraph.graph.engine",
+      "hcgraph.graph.drafts"
     ],
     [
       "hcgraph.graph.engine",
@@ -7682,6 +7825,10 @@
     [
       "hcgraph.pipelines.ingest",
       "hcgraph.llm.embeddings"
+    ],
+    [
+      "hcgraph.pipelines.ingest",
+      "hcgraph.llm.factory"
     ],
     [
       "hcgraph.pipelines.ingest",

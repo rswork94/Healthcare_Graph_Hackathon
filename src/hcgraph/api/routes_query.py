@@ -123,13 +123,21 @@ async def query(request: QueryRequest, state: State, admission: Admitted, http: 
 async def query_stream(request: QueryRequest, state: State, admission: Admitted) -> StreamingResponse:
     """Server-sent events: one ``node`` event per finished graph node, then the ``response``.
 
+    With the ``answer_streaming`` flag on (the default), ``draft`` events carry the answer while
+    the model writes it: ``{"attempt": n, "text": ...}``, the whole PHI-scrubbed draft so far, a
+    sentence at a time. A new ``attempt`` (a tool round, the verifier's retry) replaces the draft;
+    the verified answer in ``response`` replaces it at the end.
+
     A request refused by load shedding gets a single ``error`` event (status 503, ``retry_after_s``)."""
     _check_overrides(state, request)
     engine = state.require_engine()
+    tokens = state.flags.enabled("answer_streaming")
 
     async def events() -> AsyncIterator[bytes]:
         try:
-            async for event in engine.stream(admission.principal, request, priority=admission.priority):
+            async for event in engine.stream(
+                admission.principal, request, priority=admission.priority, tokens=tokens
+            ):
                 yield f"event: {event['type']}\ndata: {json.dumps(event, default=str)}\n\n".encode()
         except ShedError as exc:
             error = {"type": "error", "status": 503, "detail": str(exc), "retry_after_s": exc.retry_after_s}

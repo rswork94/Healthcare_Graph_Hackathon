@@ -671,7 +671,7 @@ class LlmExtractor:
         self._settings = settings or get_settings()
         self.replay_only = replay_only
         self._prompt: Prompt = load_prompt("extraction", prompts_dir=self._settings.prompts_dir)
-        self._model_id = self._settings.llm_primary_model
+        self._model_id = self._settings.llm_extraction_model
         self._effort = self._settings.llm_effort_extraction
         self.name = f"llm:{self._model_id}:{self._prompt.name}.v{self._prompt.version}"
         self.usage = ExtractionUsage()

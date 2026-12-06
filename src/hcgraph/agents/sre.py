@@ -1,8 +1,8 @@
 """The SRE agent: health checks over the rollups, the degrade ladder, and incidents.
 
 Ladder:
-- **normal**: Claude Opus 5.5, the configured ``max_hops``, no deadline.
-- **elevated**: ``max_hops`` 1, Claude Sonnet 5.5, a 1.8 s deadline (a late answer still fills the cache).
+- **normal**: the selected model (Claude Sonnet 5.5 by default), the configured ``max_hops``, no deadline.
+- **elevated**: ``max_hops`` 1, Claude Haiku 5.5, a 1.8 s deadline (a late answer still fills the cache).
 - **open**: no model call; a deterministic extractive answer built from the pruned triples, with citations.
 
 Any alert moves the ladder up one step; a critical one, or an alert that
@@ -17,7 +17,7 @@ from __future__ import annotations
 import time
 import uuid
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -48,6 +48,10 @@ class SreController:
         self.hyperparameters = hyperparameters
         self.thresholds = Thresholds(p95_ms=settings.p95_target_ms, faithfulness=settings.faithfulness_target)
         self.recover_ticks = recover_ticks
+        #: The model a role uses now (the engine points this at its router; the console can switch it).
+        self.model_for: Callable[[str], str] = lambda role: (
+            settings.llm_primary_model if role == "primary" else settings.llm_fallback_model
+        )
         self.state = self._state_for(BreakerState.NORMAL, "start")
         self.healthy_ticks = 0
         self.persisting_ticks = 0
@@ -62,17 +66,24 @@ class SreController:
         hops = self.hyperparameters.max_hops
         if level is BreakerState.NORMAL:
             return SreState(
-                state=level, effective_max_hops=hops, model=self.settings.llm_primary_model, reason=reason
+                state=level, effective_max_hops=hops, model=self.model_for("primary"), reason=reason
             )
         if level is BreakerState.ELEVATED:
             return SreState(
                 state=level,
                 effective_max_hops=1,
-                model=self.settings.llm_fallback_model,
+                model=self.model_for("fallback"),
                 deadline_ms=self.settings.elevated_deadline_ms,
                 reason=reason,
             )
         return SreState(state=level, effective_max_hops=1, model="", reason=reason)
+
+    def refresh_model(self) -> None:
+        """The selected model changed: show it on the current level (the level and its age stay)."""
+        level = self.state.state
+        role = "primary" if level is BreakerState.NORMAL else "fallback"
+        model = "" if level is BreakerState.OPEN else self.model_for(role)
+        self.state = self.state.model_copy(update={"model": model})
 
     def set_level(self, level: BreakerState, reason: str) -> SreState:
         previous = self.state.state

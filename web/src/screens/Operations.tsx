@@ -356,8 +356,8 @@ function ChartBlock({ title, chart }: { title: string; chart: React.ReactNode })
 // --- SRE --------------------------------------------------------------------------------------------------
 
 const LADDER: { state: "normal" | "elevated" | "open"; title: string; detail: string }[] = [
-  { state: "normal", title: "Normal", detail: "Configured hops, Opus 5.5" },
-  { state: "elevated", title: "Elevated", detail: "1 hop, Sonnet 5.5 fallback, 1.8 s deadline" },
+  { state: "normal", title: "Normal", detail: "Configured hops, the selected model (Sonnet 5.5 by default)" },
+  { state: "elevated", title: "Elevated", detail: "1 hop, Haiku 5.5 fallback, 1.8 s deadline" },
   { state: "open", title: "Open", detail: "Cache and extractive answers only" },
 ];
 

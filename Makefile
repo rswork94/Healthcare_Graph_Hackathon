@@ -101,13 +101,13 @@ clean: ## remove caches
 redteam: ## the 25-probe red-team suite, benign and held-out sets, mock mode: writes tests/red_team/asr_report.{json,md}; no cost
 	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) hcgraph redteam
 
-redteam-live: ## the same suite with Claude Opus 5.5 and the Sonnet classifier; prints its cost estimate, then runs
+redteam-live: ## the same suite with the selected Claude model (Sonnet 5.5 by default) and the Sonnet classifier; prints its cost estimate, then runs
 	$(UV) hcgraph redteam --yes
 
 chaos-rca: ## inject LLM 429s and low faithfulness, let SRE and RCA react: writes docs/RCA_report.md; no cost
 	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) hcgraph chaos-rca
 
-chaos-rca-live: ## the same with the RCA report written by Claude Opus 5.5; prints its cost estimate, then runs
+chaos-rca-live: ## the same with the RCA report written by the selected Claude model; prints its cost estimate, then runs
 	$(UV) hcgraph chaos-rca --yes
 
 guard-bank: ## rebuild and recalibrate the guard's semantic exemplar bank (embedding model, no LLM)
@@ -123,7 +123,7 @@ eval: ## the golden test split in mock mode (retrieval KPIs are real, answers ar
 eval-ablations: ## flat RAG, pruning, hop radius and lexical-rank ablations on the test split, mock mode: no cost
 	HCGRAPH_ENV_FILE= HCGRAPH_MOCK_LLM=true $(UV) hcgraph eval --split test --ablations --no-cache-pass
 
-eval-live: ## the golden test split answered by Claude Opus 5.5, then the cached pass; prints its cost estimate, then runs
+eval-live: ## the golden test split answered by the selected Claude model, then the cached pass; prints its cost estimate, then runs
 	$(UV) hcgraph eval --split test --yes
 
 kpi-report: ## write docs/KPI_REPORT.md from the committed eval, red-team and load-test results

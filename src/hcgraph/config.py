@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, SecretStr, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -53,9 +53,22 @@ class Settings(BaseSettings):
     )
     #: Deliberately NOT aliased to ANTHROPIC_BASE_URL (see module docstring).
     anthropic_base_url: str = "https://api.anthropic.com"
-    llm_primary_model: str = "claude-opus-5-5"
-    llm_fallback_model: str = "claude-sonnet-5-5"
+    #: OpenRouter key for its Anthropic-compatible endpoint. A key typed in the console (held in
+    #: memory only) takes precedence over the one configured here.
+    openrouter_api_key: SecretStr | None = None
+    #: Which provider answers: ``openrouter`` or ``anthropic``. Unset: OpenRouter, unless only
+    #: HCGRAPH_ANTHROPIC_API_KEY is configured. The console can switch it at run time.
+    llm_provider: Literal["openrouter", "anthropic"] | None = None
+    #: OpenRouter's Anthropic Messages endpoint (the client appends /v1/messages).
+    openrouter_base_url: str = "https://openrouter.ai/api"
+    #: The model that answers questions; the console can switch it at run time.
+    llm_primary_model: str = "claude-sonnet-5-5"
+    #: The SRE ladder's elevated level and the 429 retry: the fastest model.
+    llm_fallback_model: str = "claude-haiku-5-5"
     llm_guard_model: str = "claude-sonnet-5-5"
+    #: Ingest extraction keeps the model its recorded answers were paid for
+    #: (data/cache/extraction.jsonl is keyed by model): changing it re-pays every chunk.
+    llm_extraction_model: str = "claude-opus-5-5"
     llm_effort_synthesis: Literal["low", "medium", "high"] = "low"
     llm_effort_extraction: Literal["low", "medium", "high"] = "low"
     llm_max_tokens: int = 1500
@@ -253,10 +266,26 @@ class Settings(BaseSettings):
     rpo_target_s: int = Field(default=3600, ge=1)
     rto_target_s: int = Field(default=300, ge=1)
 
+    @field_validator("llm_provider", "openrouter_api_key", "anthropic_api_key", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        """``HCGRAPH_LLM_PROVIDER=`` (as in .env.example) means unset, not an invalid choice."""
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     @model_validator(mode="after")
     def _live_mode_needs_key(self) -> Settings:
-        if not self.mock_llm and self.env == "prod" and self.anthropic_api_key is None:
-            raise ValueError("HCGRAPH_ANTHROPIC_API_KEY is required when mock_llm is false in prod")
+        if (
+            not self.mock_llm
+            and self.env == "prod"
+            and self.anthropic_api_key is None
+            and self.openrouter_api_key is None
+        ):
+            raise ValueError(
+                "HCGRAPH_OPENROUTER_API_KEY or HCGRAPH_ANTHROPIC_API_KEY is required "
+                "when mock_llm is false in prod"
+            )
         return self
 
     @model_validator(mode="after")
@@ -405,7 +434,7 @@ DEFAULT_FLAGS: dict[str, bool] = {
     # Red-team guard layer 3: the semantic probe on the query embedding (M3)
     "guard_semantic": True,
     # Tier 2 (M8-M11); off until their milestone lands
-    "answer_streaming": False,
+    "answer_streaming": True,
     "feedback": False,
     "shadow_challenger": False,
     "graph_promotion": False,

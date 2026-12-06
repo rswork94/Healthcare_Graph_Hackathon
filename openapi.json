@@ -1232,6 +1232,210 @@
         "title": "KpiPoint",
         "type": "object"
       },
+      "LlmStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "fallback_model": {
+            "title": "Fallback Model",
+            "type": "string"
+          },
+          "key_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "console",
+                  "env"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Source"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_ok_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ok At"
+          },
+          "mock_mode": {
+            "title": "Mock Mode",
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "live",
+              "mock"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelChoice"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "provider": {
+            "enum": [
+              "openrouter",
+              "anthropic"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderChoice"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "schema_version": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "provider",
+          "providers",
+          "model",
+          "fallback_model",
+          "mock_mode",
+          "models"
+        ],
+        "title": "LlmStatus",
+        "type": "object"
+      },
+      "LlmUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "clear_api_key": {
+            "default": false,
+            "title": "Clear Api Key",
+            "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "enum": [
+                  "openrouter",
+                  "anthropic"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "schema_version": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "title": "LlmUpdate",
+        "type": "object"
+      },
+      "ModelChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "schema_version": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "usd_per_mtok_input": {
+            "title": "Usd Per Mtok Input",
+            "type": "number"
+          },
+          "usd_per_mtok_output": {
+            "title": "Usd Per Mtok Output",
+            "type": "number"
+          },
+          "usd_per_question": {
+            "title": "Usd Per Question",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "note",
+          "usd_per_mtok_input",
+          "usd_per_mtok_output",
+          "usd_per_question"
+        ],
+        "title": "ModelChoice",
+        "type": "object"
+      },
       "PointerMove": {
         "additionalProperties": false,
         "properties": {
@@ -1345,6 +1549,50 @@
           "guard_rules_version"
         ],
         "title": "ProvenanceRecord",
+        "type": "object"
+      },
+      "ProviderChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "openrouter",
+              "anthropic"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "key_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "console",
+                  "env"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Source"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "schema_version": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "ProviderChoice",
         "type": "object"
       },
       "QueryOverrides": {
@@ -5268,6 +5516,144 @@
         ]
       }
     },
+    "/api/v1/llm": {
+      "get": {
+        "operationId": "get_llm_api_v1_llm_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Llm",
+        "tags": [
+          "llm"
+        ]
+      },
+      "put": {
+        "operationId": "put_llm_api_v1_llm_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LlmUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Llm",
+        "tags": [
+          "llm"
+        ]
+      }
+    },
     "/api/v1/mcp": {
       "get": {
         "operationId": "mcp_inventory_api_v1_mcp_get",
@@ -5737,7 +6123,7 @@
     },
     "/api/v1/query/stream": {
       "post": {
-        "description": "Server-sent events: one ``node`` event per finished graph node, then the ``response``.\n\nA request refused by load shedding gets a single ``error`` event (status 503, ``retry_after_s``).",
+        "description": "Server-sent events: one ``node`` event per finished graph node, then the ``response``.\n\nWith the ``answer_streaming`` flag on (the default), ``draft`` events carry the answer while\nthe model writes it: ``{\"attempt\": n, \"text\": ...}``, the whole PHI-scrubbed draft so far, a\nsentence at a time. A new ``attempt`` (a tool round, the verifier's retry) replaces the draft;\nthe verified answer in ``response`` replaces it at the end.\n\nA request refused by load shedding gets a single ``error`` event (status 503, ``retry_after_s``).",
         "operationId": "query_stream_api_v1_query_stream_post",
         "parameters": [
           {

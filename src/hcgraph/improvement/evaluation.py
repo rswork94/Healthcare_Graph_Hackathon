@@ -729,8 +729,8 @@ def render_kpi_report(
     lines += [
         "",
         "The case-study latency target applies at 1,000 virtual users and is measured by the load test "
-        "(`tests/load/`). A live Claude Opus 5.5 answer takes seconds, so under load the SRE agent's degrade "
-        "ladder (Sonnet fallback, a deadline, extractive answers, cached answers) is what keeps P95 down.",
+        "(`tests/load/`). A live Claude answer takes seconds, so under load the SRE agent's degrade "
+        "ladder (Haiku fallback, a deadline, extractive answers, cached answers) is what keeps P95 down.",
         "",
     ]
     if load:

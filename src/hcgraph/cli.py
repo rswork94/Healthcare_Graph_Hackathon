@@ -254,8 +254,8 @@ def _cmd_warmup(_: argparse.Namespace) -> int:
     return 0
 
 
-#: Rough per-question cost of a live answer on Opus 5.5: about 4,000 prompt tokens and 600
-#: completion tokens, times 1.5 for tool rounds and verifier retries. Used for estimates only.
+#: Rough per-question cost of a live answer on the primary model: about 4,000 prompt tokens and
+#: 600 completion tokens, times 1.5 for tool rounds and verifier retries. Used for estimates only.
 _LIVE_ANSWER_TOKENS = (4000, 600, 1.5)
 
 

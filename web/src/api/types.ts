@@ -28,6 +28,8 @@ export type HyperparametersResponse = S["HyperparametersResponse"];
 export type HyperparameterSpec = S["HyperparameterSpec"];
 export type FaultKind = S["FaultKind"];
 export type BreakerState = S["BreakerState"];
+export type LlmStatus = S["LlmStatus"];
+export type ModelChoice = S["ModelChoice"];
 
 // --- demo keys ------------------------------------------------------------------------------------
 

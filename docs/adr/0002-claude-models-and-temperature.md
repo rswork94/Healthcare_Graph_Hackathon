@@ -1,6 +1,6 @@
 # 0002: Opus 5.5 primary, Sonnet 5.5 fallback, temperature as requested versus applied
 
-Status: accepted, 2026-12-05
+Status: accepted, 2026-12-05. The model choice is superseded by [0012](0012-selectable-model-openrouter-and-streamed-answers.md) (Sonnet 5.5 by default and selectable, Haiku 5.5 fallback, Opus 5.5 kept for ingest extraction); the temperature decision stands.
 
 ## Context
 The project owner chose Claude Opus 5.5 for every LLM call and Claude Sonnet 5.5 as the SRE fallback model. The case study fixes temperature at 0.0 for synthesis and 0.1 for extraction. Both models reject a custom temperature (DECISIONS, spike 5).

@@ -44,7 +44,7 @@ def test_factory_refuses_in_mock_mode() -> None:
 
 def test_factory_refuses_without_a_key() -> None:
     settings = Settings(_env_file=None, mock_llm=False)  # type: ignore[call-arg]
-    with pytest.raises(LlmUnavailableError, match="not set"):
+    with pytest.raises(LlmUnavailableError, match="no model key"):
         build_chat_model("claude-opus-5-5", settings=settings)
 
 

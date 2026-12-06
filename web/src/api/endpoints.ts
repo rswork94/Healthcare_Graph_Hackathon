@@ -53,6 +53,7 @@ import type {
   VersionDiff,
   VersionsResponse,
   WhoAmI,
+  LlmStatus,
 } from "./types";
 
 const V1 = "/api/v1";
@@ -68,7 +69,19 @@ export interface QueryBody {
 
 export type StreamEvent =
   | ({ type: "node"; trace_id: string } & TraceEvent)
-  | { type: "response"; response: QueryResponse };
+  /** The answer while the model writes it: the whole PHI-scrubbed draft so far. */
+  | { type: "draft"; trace_id: string; attempt: number; text: string; withheld?: boolean }
+  | { type: "response"; response: QueryResponse }
+  | { type: "error"; status: number; detail: string; retry_after_s?: number };
+
+/** A change to the answering model or the OpenRouter key. The key is write-only. */
+export interface LlmChange {
+  model?: string;
+  provider?: "openrouter" | "anthropic";
+  /** For `provider` (or the current one). Sent once, never stored in the browser. */
+  api_key?: string;
+  clear_api_key?: boolean;
+}
 
 export const api = {
   // --- meta ----------------------------------------------------------------------------------------
@@ -83,7 +96,11 @@ export const api = {
     request<QueryResponse>(`${V1}/query`, { method: "POST", body, signal }),
   compare: (body: QueryBody, signal?: AbortSignal) =>
     request<CompareResponse>(`${V1}/query/compare`, { method: "POST", body, signal }),
-  /** SSE over POST: one `node` event per finished graph node, then one `response` event. */
+  // --- the answering model (first page) -----------------------------------------------------------
+  llm: () => request<LlmStatus>(`${V1}/llm`),
+  setLlm: (change: LlmChange) => request<LlmStatus>(`${V1}/llm`, { method: "PUT", body: change }),
+
+  /** SSE over POST: `node` events per finished graph node, `draft` events as the answer is written, then `response`. */
   async stream(body: QueryBody, onEvent: (event: StreamEvent) => void, signal?: AbortSignal): Promise<void> {
     const response = await rawRequest(`${V1}/query/stream`, { method: "POST", body, signal });
     await readSse(response, (event) => {

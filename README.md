@@ -1,6 +1,6 @@
 # hcgraph: Autonomous Healthcare Graph RAG
 
-Graph RAG over clinical guidelines, drug formularies, prior-authorization SOPs, billing policies and HIPAA/DISHA compliance manuals for two hospital tenants. Built on LangChain, LangGraph and MCP, answered by Claude Opus 5.5 (Claude Sonnet 5.5 as the fallback), with embedded Observability, SRE, RCA and Red Team agents, a React console, k6 and JMeter load tests, and Azure deployment scripts.
+Graph RAG over clinical guidelines, drug formularies, prior-authorization SOPs, billing policies and HIPAA/DISHA compliance manuals for two hospital tenants. Built on LangChain, LangGraph and MCP, answered by Claude (Sonnet 5.5 by default, selectable in the console, Haiku 5.5 as the fast fallback; through OpenRouter or the Anthropic API) and streamed as it is written, with embedded Observability, SRE, RCA and Red Team agents, a React console, k6 and JMeter load tests, and Azure deployment scripts.
 
 > **All documents and patients in this repository are synthetic.** Nothing here is medical advice. The system answers questions about policy documents; it refuses to diagnose or prescribe.
 
@@ -24,7 +24,12 @@ make demo        # API and console in mock mode: no API key, no cost
 
 Open **http://127.0.0.1:8100**. Pick a persona (viewer, curator, operator, admin, auditor; Alpha or Beta hospital) in the header and ask, for example, *"Is there an interaction between warfarin and amiodarone, and how should it be managed?"*. The first start downloads the embedding model (about 210 MB).
 
-For live answers from Claude, copy `.env.example` to `.env`, set `HCGRAPH_ANTHROPIC_API_KEY`, and run `make serve` instead. A new question costs roughly USD 0.02 to 0.04 (measured: USD 2.00 for 124 requests in the live evaluation); a cached answer costs nothing. An hourly spend cap (`HCGRAPH_LLM_BUDGET_USD_PER_HOUR`, default 5) and per-tenant daily budgets stop spending beyond that.
+**Live answers from Claude**, either way:
+
+- **In the app.** As the **admin** persona, use the *Model* panel at the bottom of the sidebar: pick the model (Claude Sonnet 5.5 by default, Haiku 5.5, Opus 5.5 or Fable 5.2), pick *OpenRouter* (default) or *Anthropic*, paste that provider's key and press *Save*. The key is held in the server's memory only and is gone after a restart.
+- **In `.env`.** Copy `.env.example` to `.env`, set `HCGRAPH_OPENROUTER_API_KEY` (or `HCGRAPH_ANTHROPIC_API_KEY`; `HCGRAPH_LLM_PROVIDER` picks one when both are set), and run `make serve` instead of `make demo` (which ignores `.env`).
+
+The answer then streams in as Claude writes it, and is replaced by the verified, cited answer. A new question costs about USD 0.014 on Sonnet 5.5 (4,000 prompt and 600 answer tokens; tool rounds and retries add to it); a cached answer costs nothing. An hourly spend cap (`HCGRAPH_LLM_BUDGET_USD_PER_HOUR`, default 5) and per-tenant daily budgets stop spending beyond that.
 
 The knowledge graph ships prebuilt in `data/snapshot/`, so no ingest is needed to start.
 
@@ -71,7 +76,7 @@ flowchart LR
   end
   store[("Graph and blob store<br/>local files, or Cosmos DB + Blob")]
   redis[("Redis<br/>optional")]
-  claude["Claude Opus 5.5<br/>Sonnet 5.5 fallback"]
+  claude["Claude Sonnet 5.5 (selectable)<br/>Haiku 5.5 fallback<br/>Anthropic API or OpenRouter"]
   ui --> routes
   apic --> routes
   routes --> qg
@@ -134,7 +139,7 @@ Rows 1, 2, 3, 5 and 6 are live runs on Claude Opus 5.5 (USD 2.00 for the evaluat
 ## The agents
 
 - **Observability**: every request writes a trace (scrubbed question, versions, retrieval plan, hops, tokens, latency by stage, faithfulness, answer mode) and feeds rolling KPIs, Prometheus metrics and the console's dashboards.
-- **SRE**: watches P95 latency, error rate, model rate limits, graph-store throttling, MCP timeouts, faithfulness and SLO burn rates, and moves a degrade ladder: normal (Opus, configured hop radius), elevated (Sonnet, one hop, a 1.8 s deadline after which a cited extractive answer is served while the model's answer fills the cache), open (extractive answers only). Per-dependency circuit breakers, load shedding and single-flight sit underneath.
+- **SRE**: watches P95 latency, error rate, model rate limits, graph-store throttling, MCP timeouts, faithfulness and SLO burn rates, and moves a degrade ladder: normal (the selected model, configured hop radius), elevated (Haiku 5.5, one hop, a 1.8 s deadline after which a cited extractive answer is served while the model's answer fills the cache), open (extractive answers only). Per-dependency circuit breakers, load shedding and single-flight sit underneath.
 - **RCA**: when the SRE agent opens an incident, the ops graph collects telemetry through the telemetry MCP server, correlates it, recalls similar past incidents and writes a root-cause report with remediation steps. Risky remediation (flushing caches, rolling back the graph, pinning the model routing) is proposed as a dry run and needs a second operator's approval.
 - **Red Team**: a four-layer guard (patterns after normalization, a semantic exemplar probe, a Sonnet classifier for the grey zone, a retrieval-time screen of poisoned passages) plus a 25-probe graded suite, a benign control set, held-out sets and a 98-probe mutation suite.
 
@@ -145,7 +150,7 @@ Rows 1, 2, 3, 5 and 6 are live runs on Claude Opus 5.5 (USD 2.00 for the evaluat
 | `make test` | Unit, integration and chaos tests in mock mode, network blocked | none |
 | `make ci` | Lint, types, layering contracts, tests, regression cases, the evaluation gate, dependency and secret audits, OpenAPI contract | none |
 | `make eval` / `make eval-ablations` | Golden test split in mock mode: retrieval KPIs are real, answers rule-based; ablations against flat RAG, hop radius and pruning | none |
-| `make eval-live` | The test split answered by Claude Opus 5.5, then asked again for the cache | prints its estimate first (about USD 2) |
+| `make eval-live` | The test split answered by the selected Claude model (the committed run used Opus 5.5), then asked again for the cache | prints its estimate first (about USD 2 on Opus 5.5) |
 | `make redteam` / `make redteam-live` | The graded red-team suite; writes the ASR report | none / about USD 1.15 |
 | `make chaos-rca` | Inject faults, let the SRE and RCA agents react, write an RCA report | none |
 | `make chaos` | One chaos test per dependency: fallback and recovery | none |
@@ -163,7 +168,7 @@ The API listens on port 8100 (`/docs` has the OpenAPI UI, `openapi.json` is the 
 
 | Screen | What you can do |
 |---|---|
-| Query | Ask with streamed node-by-node progress, follow citations into the source passage, compare Graph RAG against flat RAG, ask "as of" a past date, give feedback, download an audit pack |
+| Query | Choose the Claude model and set the OpenRouter key; ask and watch the answer stream in as it is written, with node-by-node progress and the time to the first words; follow citations into the source passage, compare Graph RAG against flat RAG, ask "as of" a past date, give feedback, download an audit pack |
 | Graph | Explore the knowledge graph in 3D, search entities, find paths between two entities, browse communities, run read-only Cypher-like queries |
 | DAG | Watch the LangGraph DAG execute and replay any trace node by node |
 | Operations | KPIs against targets, live telemetry, dependency breakers and SLO burn rates, the SRE ladder, incidents with RCA reports and their lifecycle, remediation approvals, a chaos theatre |
@@ -176,8 +181,8 @@ The API listens on port 8100 (`/docs` has the OpenAPI UI, `openapi.json` is the 
 Stated openly so nobody has to find them:
 
 - **No Azure deployment was made.** The project owner chose local development. The Azure SDK backends, the `Dockerfile` and `infra/azure/` deploy and teardown scripts are written and reviewed but were not run, so there is no public URL, and Container Apps autoscaling and Cosmos DB request-unit behaviour are untested. Docker is not used to run anything locally.
-- **The load tests use the mock model with a simulated 2.5 s answer time.** A 1,000-VU run against the live model would cost hundreds of dollars and hit provider rate limits. Live single-user answers measured p50 6.1 s and p95 13.3 s on Opus 5.5, so the simulated time is optimistic; latency KPIs under load measure the platform (caching, the degrade ladder, shedding), not Claude's speed. The load generator and 4 API replicas share one 8-core laptop, so throughput is capped by its CPU (about 305 requests a second); a single process managed 87.
-- **Temperature 0.0 / 0.1 is recorded, not applied.** Claude Opus 5.5 and Sonnet 5.5 reject a custom temperature; every trace records the requested and the applied value.
+- **The load tests use the mock model with a simulated 2.5 s answer time.** A 1,000-VU run against the live model would cost hundreds of dollars and hit provider rate limits. Live single-user answers measured p50 6.1 s and p95 13.3 s on Opus 5.5 (Sonnet 5.5, now the default, synthesized in 5.2 to 7.1 s against Opus's 9.1 to 10.7 s in spike 5; streaming shows the first sentence long before the end), so the simulated time is optimistic; latency KPIs under load measure the platform (caching, the degrade ladder, shedding), not Claude's speed. The load generator and 4 API replicas share one 8-core laptop, so throughput is capped by its CPU (about 305 requests a second); a single process managed 87.
+- **Temperature 0.0 / 0.1 is recorded, not applied.** The Claude models used here reject a custom temperature; every trace records the requested and the applied value.
 - **The graph is served from memory, not queried from Cosmos DB per request.** Store reads are too slow for a multi-hop hot path (ADR 0003); the store is the durable copy and the source of each snapshot.
 - **PHI detection is pattern- and registry-based** (HIPAA Safe Harbor identifiers plus Aadhaar, ABHA and PAN), not statistical NER. Patient-level documents are quarantined at ingest rather than scrubbed.
 - **Redis is supported but not run locally.** With `HCGRAPH_REDIS_URL` set, the cache backend is Redis, with RediSearch vector search for the semantic layer (measured in [docs/DECISIONS.md](docs/DECISIONS.md)), and the in-process cache becomes its fallback; without it, as in every local run here, each process keeps an in-process cache with the same interface and the same tenant, graph, prompt and model keys.

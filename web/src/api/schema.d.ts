@@ -610,6 +610,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/llm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Llm */
+        get: operations["get_llm_api_v1_llm_get"];
+        /** Put Llm */
+        put: operations["put_llm_api_v1_llm_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mcp": {
         parameters: {
             query?: never;
@@ -733,6 +751,11 @@ export interface paths {
         /**
          * Query Stream
          * @description Server-sent events: one ``node`` event per finished graph node, then the ``response``.
+         *
+         *     With the ``answer_streaming`` flag on (the default), ``draft`` events carry the answer while
+         *     the model writes it: ``{"attempt": n, "text": ...}``, the whole PHI-scrubbed draft so far, a
+         *     sentence at a time. A new ``attempt`` (a tool round, the verifier's retry) replaces the draft;
+         *     the verified answer in ``response`` replaces it at the end.
          *
          *     A request refused by load shedding gets a single ``error`` event (status 503, ``retry_after_s``).
          */
@@ -1885,6 +1908,79 @@ export interface components {
             /** Token Reduction */
             token_reduction?: number | null;
         };
+        /** LlmStatus */
+        LlmStatus: {
+            /** Fallback Model */
+            fallback_model: string;
+            /** Key Source */
+            key_source?: ("console" | "env") | null;
+            /** Last Error */
+            last_error?: string | null;
+            /** Last Ok At */
+            last_ok_at?: number | null;
+            /** Mock Mode */
+            mock_mode: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "live" | "mock";
+            /** Model */
+            model: string;
+            /** Models */
+            models: components["schemas"]["ModelChoice"][];
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openrouter" | "anthropic";
+            /** Providers */
+            providers: components["schemas"]["ProviderChoice"][];
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+        };
+        /** LlmUpdate */
+        LlmUpdate: {
+            /** Api Key */
+            api_key?: string | null;
+            /**
+             * Clear Api Key
+             * @default false
+             */
+            clear_api_key: boolean;
+            /** Model */
+            model?: string | null;
+            /** Provider */
+            provider?: ("openrouter" | "anthropic") | null;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+        };
+        /** ModelChoice */
+        ModelChoice: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Usd Per Mtok Input */
+            usd_per_mtok_input: number;
+            /** Usd Per Mtok Output */
+            usd_per_mtok_output: number;
+            /** Usd Per Question */
+            usd_per_question: number;
+        };
         /** PointerMove */
         PointerMove: {
             /** Active */
@@ -1940,6 +2036,23 @@ export interface components {
             schema_version: number;
             /** Trace Id */
             trace_id: string;
+        };
+        /** ProviderChoice */
+        ProviderChoice: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "openrouter" | "anthropic";
+            /** Key Source */
+            key_source?: ("console" | "env") | null;
+            /** Label */
+            label: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
         };
         /**
          * QueryOverrides
@@ -3712,6 +3825,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KpiPoint"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_api_v1_llm_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_llm_api_v1_llm_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LlmUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmStatus"];
                 };
             };
             /** @description Validation Error */

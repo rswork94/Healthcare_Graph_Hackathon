@@ -4,6 +4,7 @@ import { api } from "../api/endpoints";
 import type { CompareResponse, HyperparameterSpec, QueryResponse, TraceEvent } from "../api/types";
 import { Icon } from "../components/Icon";
 import { AnswerCard, MetricBadges } from "../components/query/AnswerCard";
+import { useModelLabel } from "../components/ModelPanel";
 import {
   Badge,
   Button,
@@ -18,6 +19,7 @@ import {
   Spinner,
   Toggle,
 } from "../components/ui";
+import { splitCitations } from "../lib/citations";
 import { formatInt, formatMs, formatRatio, humanize } from "../lib/format";
 import { nodeLabel, phaseAfter } from "../lib/evidence";
 import { sampleQuestions } from "../lib/personas";
@@ -27,13 +29,26 @@ import { useSession } from "../state/session";
 import { DEFAULT_OPTIONS, store, updateTurn, useStore, type QueryOptions, type Turn } from "../state/store";
 import { useApi } from "../state/useApi";
 
-function RunProgress({ events, startedAt, compare }: { events: TraceEvent[]; startedAt: number; compare: boolean }) {
+function RunProgress({
+  events,
+  startedAt,
+  compare,
+  draft,
+  firstDraftAt,
+}: {
+  events: TraceEvent[];
+  startedAt: number;
+  compare: boolean;
+  draft: string;
+  firstDraftAt: number | null;
+}) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 100);
     return () => window.clearInterval(timer);
   }, []);
   const last = events[events.length - 1]?.node;
+  const writing = draft.length > 0 && last !== "citation_verify";
   return (
     <div className="rounded-xl border border-dashed border-accent/50 bg-accent-soft/20 p-4" aria-live="polite">
       <div className="flex flex-wrap items-center gap-2">
@@ -42,9 +57,16 @@ function RunProgress({ events, startedAt, compare }: { events: TraceEvent[]; sta
         </Badge>
         <span className="flex items-center gap-2 text-sm font-medium text-text">
           <Spinner size={14} className="text-accent" />
-          {compare ? "Running Graph RAG and flat RAG side by side…" : phaseAfter(last)}
+          {compare
+            ? "Running Graph RAG and flat RAG side by side…"
+            : writing
+              ? "Writing the answer… (the citation verifier checks it next)"
+              : phaseAfter(last)}
         </span>
-        <span className="ml-auto font-mono text-xs text-muted tabular-nums">{((now - startedAt) / 1000).toFixed(1)} s</span>
+        <span className="ml-auto flex items-center gap-2 font-mono text-xs text-muted tabular-nums">
+          {firstDraftAt ? <span title="Time to the first words of the answer">first words {((firstDraftAt - startedAt) / 1000).toFixed(1)} s ·</span> : null}
+          {((now - startedAt) / 1000).toFixed(1)} s
+        </span>
       </div>
       {events.length ? (
         <ol className="mt-3 flex flex-wrap gap-1.5" aria-label="Finished graph nodes">
@@ -66,11 +88,35 @@ function RunProgress({ events, startedAt, compare }: { events: TraceEvent[]; sta
           </li>
         </ol>
       ) : null}
-      <div className="mt-3 space-y-2">
-        <div className="h-3 w-11/12 animate-pulse rounded bg-surface-3" />
-        <div className="h-3 w-9/12 animate-pulse rounded bg-surface-3" />
-        <div className="h-3 w-10/12 animate-pulse rounded bg-surface-3" />
-      </div>
+      {draft ? (
+        <div className="mt-3 rounded-lg border border-line bg-surface p-3" aria-label="Answer draft">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-muted uppercase">
+            <Icon name="zap" size={11} className="text-accent" /> Draft · PHI-scrubbed, not yet verified
+          </div>
+          <p className="text-sm leading-relaxed whitespace-pre-wrap text-text">
+            {splitCitations(draft).map((segment, i) =>
+              segment.type === "text" ? (
+                <span key={i}>{segment.text}</span>
+              ) : (
+                <sup
+                  key={i}
+                  title={`${segment.ref.docId} · ${segment.ref.refId}`}
+                  className="mx-0.5 rounded bg-accent-soft px-1 text-[10px] font-semibold text-accent"
+                >
+                  {segment.ref.n}
+                </sup>
+              ),
+            )}
+            <span className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 animate-pulse rounded-sm bg-accent" aria-hidden />
+          </p>
+        </div>
+      ) : (
+        <div className="mt-3 space-y-2">
+          <div className="h-3 w-11/12 animate-pulse rounded bg-surface-3" />
+          <div className="h-3 w-9/12 animate-pulse rounded bg-surface-3" />
+          <div className="h-3 w-10/12 animate-pulse rounded bg-surface-3" />
+        </div>
+      )}
     </div>
   );
 }
@@ -133,7 +179,13 @@ function TurnView({ turn, onAsk }: { turn: Turn; onAsk: (text: string) => void }
         </div>
       </div>
       {turn.status === "running" ? (
-        <RunProgress events={turn.events} startedAt={turn.startedAt} compare={turn.compare} />
+        <RunProgress
+          events={turn.events}
+          startedAt={turn.startedAt}
+          compare={turn.compare}
+          draft={turn.draft ?? ""}
+          firstDraftAt={turn.firstDraftAt ?? null}
+        />
       ) : turn.status === "error" ? (
         <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-100" role="alert">
           <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
@@ -282,8 +334,8 @@ function OptionsPanel() {
             checked={options.stream && !options.compare}
             disabled={options.compare}
             onChange={(v) => set({ stream: v })}
-            label="Stream node progress"
-            description="Server-sent events, one per finished graph node"
+            label="Stream the answer"
+            description="The answer appears as Claude writes it, with each graph node as it finishes"
           />
         </div>
         <div>
@@ -423,6 +475,7 @@ export function QueryConsole() {
   const textarea = useRef<HTMLTextAreaElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const running = turns.some((t) => t.status === "running");
+  const modelLabel = useModelLabel();
   const personaTurns = useMemo(() => turns.filter((t) => t.persona === session.label), [turns, session.label]);
 
   const ask = (text: string) => {
@@ -457,6 +510,15 @@ export function QueryConsole() {
   useEffect(() => {
     if (personaTurns.length) bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [personaTurns.length]);
+
+  // While the answer streams, keep its end in view, unless the reader has scrolled away to read.
+  const lastTurn = personaTurns[personaTurns.length - 1];
+  const progress = lastTurn?.status === "running" ? `${lastTurn.events.length}:${lastTurn.draft?.length ?? 0}` : "";
+  useEffect(() => {
+    const marker = bottom.current;
+    if (!progress || !marker) return;
+    if (marker.getBoundingClientRect().top < window.innerHeight * 1.6) marker.scrollIntoView({ block: "end" });
+  }, [progress]);
 
   const newThread = () => {
     cancelRun();
@@ -500,7 +562,7 @@ export function QueryConsole() {
                   </h2>
                   <p className="mt-2 max-w-2xl text-sm text-muted">
                     Questions are resolved to entities, expanded over the knowledge graph through the MCP graph server,
-                    pruned with reciprocal rank fusion, answered by {session.info?.mock_llm ? "the mock model" : "Claude Opus 5.5"}{" "}
+                    pruned with reciprocal rank fusion, answered by {modelLabel}{" "}
                     and passed through a citation verifier. Try one of these:
                   </p>
                   <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -525,7 +587,8 @@ export function QueryConsole() {
             ) : (
               personaTurns.map((turn) => <TurnView key={turn.id} turn={turn} onAsk={ask} />)
             )}
-            <div ref={bottom} />
+            {/* Scrolled to with room for the sticky question box below it. */}
+            <div ref={bottom} className="scroll-mb-36" />
           </div>
 
           <form

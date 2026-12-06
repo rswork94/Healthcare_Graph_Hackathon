@@ -35,6 +35,7 @@ from hcgraph.api import (
     routes_graph,
     routes_improvement,
     routes_lifecycle,
+    routes_llm,
     routes_ops,
     routes_query,
     routes_redteam,
@@ -394,6 +395,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def info(
         state: State, _: Annotated[Principal, Depends(require(Scope.CONFIG_READ))]
     ) -> InfoResponse:
+        router = state.engine.router if state.engine is not None else None
         return InfoResponse(
             app_version=__version__,
             git_sha=git_sha(),
@@ -402,9 +404,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             graph_version=_graph_version(state),
             config_snapshot_id=state.hyperparameters.snapshot_id(),
             prompts=prompt_identities(state.settings.prompts_dir),
-            primary_model=state.settings.llm_primary_model,
+            primary_model=router.primary_model if router else state.settings.llm_primary_model,
             fallback_model=state.settings.llm_fallback_model,
-            mock_llm=state.settings.mock_llm,
+            mock_llm=router.mock if router else state.settings.mock_llm,
             storage_backend=state.settings.storage_backend,
             flags=dict(state.flags.values),
         )
@@ -430,7 +432,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             registry=list(HYPERPARAMETER_REGISTRY.values()),
         )
 
-    for module in (routes_query, routes_graph, routes_ops, routes_admin, routes_redteam, routes_reliability):
+    for module in (
+        routes_query,
+        routes_llm,
+        routes_graph,
+        routes_ops,
+        routes_admin,
+        routes_redteam,
+        routes_reliability,
+    ):
         v1.include_router(module.router)
     for module in (routes_lifecycle, routes_improvement):  # M8, M9
         v1.include_router(module.router)

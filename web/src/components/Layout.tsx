@@ -5,6 +5,7 @@ import { useSession } from "../state/session";
 import { store, useStore } from "../state/store";
 import { Header } from "./Header";
 import { Icon } from "./Icon";
+import { ModelPanel } from "./ModelPanel";
 import { NAV } from "./nav";
 import { cx, IconButton } from "./ui";
 
@@ -146,9 +147,8 @@ export function Layout({ current, children, overlays }: { current: ScreenId; chi
         Skip to content
       </a>
       <Header onMenu={() => setMenuOpen(true)} />
-      <DegradedBanner />
       <div className="flex min-h-0 flex-1">
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem-2rem)] w-64 shrink-0 overflow-y-auto border-r border-line bg-surface lg:block">
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem-2rem)] w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface lg:flex">
           <SideNav current={current} />
           <div className="mx-3 mt-2 rounded-lg border border-line bg-surface-2 p-3 text-xs text-muted">
             <div className="mb-1 flex items-center gap-1.5 font-semibold text-text">
@@ -158,6 +158,7 @@ export function Layout({ current, children, overlays }: { current: ScreenId; chi
             <div>Alt+1 to Alt+7: switch screen</div>
             <div>/ : focus the question box</div>
           </div>
+          <ModelPanel className="mx-3 mt-auto mb-3 pt-3" />
         </aside>
         {menuOpen ? (
           <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
@@ -167,15 +168,19 @@ export function Layout({ current, children, overlays }: { current: ScreenId; chi
                 <span className="text-sm font-semibold">hcgraph</span>
                 <IconButton icon="x" label="Close navigation" onClick={() => setMenuOpen(false)} />
               </div>
-              <div className="overflow-y-auto">
+              <div className="flex flex-1 flex-col overflow-y-auto">
                 <SideNav current={current} onNavigate={() => setMenuOpen(false)} />
+                <ModelPanel className="mx-3 mt-auto mb-3" />
               </div>
             </div>
           </div>
         ) : null}
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-3 py-4 outline-none sm:px-5 lg:px-6">
-          {children}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <DegradedBanner />
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-3 py-4 outline-none sm:px-5 lg:px-6">
+            {children}
+          </main>
+        </div>
       </div>
       <footer className="sticky bottom-0 z-30 flex h-8 items-center gap-2 border-t border-amber-200 bg-amber-50 px-3 text-[11px] text-amber-950 sm:text-xs dark:border-amber-900/60 dark:bg-amber-950 dark:text-amber-100">
         <Icon name="alert" size={13} className="shrink-0" />

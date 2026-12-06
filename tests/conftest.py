@@ -20,7 +20,13 @@ os.environ["HCGRAPH_STORAGE_BACKEND"] = "local"
 os.environ["HCGRAPH_LOG_JSON"] = "false"
 # Deterministic hashed vectors: no model download, no ONNX runtime in tests.
 os.environ["HCGRAPH_EMBEDDING_BACKEND"] = "hash"
-for _name in ("HCGRAPH_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY", "HCGRAPH_REDIS_URL", "HCGRAPH_KILL_SWITCH"):
+for _name in (
+    "HCGRAPH_ANTHROPIC_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "HCGRAPH_OPENROUTER_API_KEY",
+    "HCGRAPH_REDIS_URL",
+    "HCGRAPH_KILL_SWITCH",
+):
     os.environ.pop(_name, None)
 
 from hcgraph.config import REPO_ROOT, Settings, get_settings  # noqa: E402

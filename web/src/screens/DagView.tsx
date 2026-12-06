@@ -53,7 +53,7 @@ const DESCRIPTIONS: Record<string, string> = {
   cache_lookup: "Exact and semantic answer caches (verified answers only).",
   hybrid_retrieve: "Seeds, k-hop traversal through mcp-azure-cosmos-graph, BM25 + vector + PageRank, RRF, top-k pruning.",
   sufficiency_check: "Enough evidence? Expand a hop, reason, or abstain.",
-  reason: "Claude Opus 5.5 (or the fallback) writes the cited answer; may call tools.",
+  reason: "The selected Claude model (Sonnet 5.5 by default, or the Haiku 5.5 fallback) writes the cited answer, streamed as it is written; may call tools.",
   tools: "Typed tools and MCP tools the model asked for.",
   citation_verify: "Checks every claim against its cited evidence; retries or falls back to extractive.",
   phi_scrub_out: "Redacts PHI in the answer outside citation markers.",

@@ -7,11 +7,11 @@ Two scenarios, run through the real query graph and the real ops graph:
    faithfulness drops below the 0.95 target: the SRE agent raises an alert (which does
    not move the degrade ladder) and the RCA agent writes an incident report.
 2. **LLM rate limiting.** Every model call returns HTTP 429. The router falls back to
-   Sonnet 5.5, which is also limited, so answers are extractive. The 429 count trips the
+   Haiku 5.5, which is also limited, so answers are extractive. The 429 count trips the
    breaker (normal -> elevated or open) and the RCA agent writes a second report.
 
-In live mode the RCA report is written by Claude Opus 5.5 using the telemetry MCP
-tools; in mock mode, or when the admission bucket refuses, by the deterministic template.
+In live mode the RCA report is written by the selected Claude model using the telemetry
+MCP tools; in mock mode, or when the admission bucket refuses, by the deterministic template.
 """
 
 from __future__ import annotations

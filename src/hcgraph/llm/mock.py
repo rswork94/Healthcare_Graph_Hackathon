@@ -13,18 +13,26 @@ that tests, a keyless clone and the load test exercise every node of the graph.
 from __future__ import annotations
 
 import asyncio
+import json
 import re
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
+from langchain_anthropic.chat_models import convert_to_anthropic_tool
 from langchain_core.callbacks import AsyncCallbackManagerForLLMRun, CallbackManagerForLLMRun
 from langchain_core.language_models import LanguageModelInput
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
-from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.messages import (
+    AIMessage,
+    AIMessageChunk,
+    BaseMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+)
+from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
-from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from hcgraph.schemas.ontology import relation_phrase
 
@@ -76,7 +84,7 @@ class MockChatModel(BaseChatModel):
         return "hcgraph-mock"
 
     def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> Runnable[LanguageModelInput, AIMessage]:
-        specs = [convert_to_openai_tool(t) if isinstance(t, BaseTool) else t for t in tools]
+        specs = [convert_to_anthropic_tool(t) if isinstance(t, BaseTool) else t for t in tools]
         return self.bind(tools=specs, **kwargs)
 
     # --- answering ------------------------------------------------------------
@@ -85,7 +93,7 @@ class MockChatModel(BaseChatModel):
         system = "\n".join(_text(m) for m in messages if isinstance(m, SystemMessage))
         question = next((_text(m) for m in reversed(messages) if isinstance(m, HumanMessage)), "")
         tool_results = [m for m in messages if isinstance(m, ToolMessage)]
-        tool_names = {t["function"]["name"] for t in tools or []}
+        tool_names = {str(t["name"]) for t in tools or []}
 
         if tools and not tool_results:
             call = self._tool_call(question, system, tool_names)
@@ -167,3 +175,51 @@ class MockChatModel(BaseChatModel):
         if self.latency_ms:
             await asyncio.sleep(self.latency_ms / 1000)
         return self._generate(messages, stop, None, **kwargs)
+
+    async def _astream(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: AsyncCallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> AsyncIterator[ChatGenerationChunk]:
+        """The same answer in word-sized chunks, the way a live model streams it.
+
+        ``latency_ms`` is spread over the stream: a third before the first chunk, the rest
+        across the words, so the load test's simulated model time is unchanged.
+        """
+        message = self._answer(messages, kwargs.get("tools"))
+        metadata = {"model": self.model, "stop_reason": "end_turn"}
+        if message.tool_calls:
+            if self.latency_ms:
+                await asyncio.sleep(self.latency_ms / 1000)
+            chunks = [
+                {"name": c["name"], "args": json.dumps(c["args"]), "id": c["id"], "index": i}
+                for i, c in enumerate(message.tool_calls)
+            ]
+            yield ChatGenerationChunk(
+                message=AIMessageChunk(
+                    content="",
+                    tool_call_chunks=chunks,
+                    usage_metadata=message.usage_metadata,
+                    response_metadata={**metadata, "stop_reason": "tool_use"},
+                )
+            )
+            return
+        text = message.content if isinstance(message.content, str) else ""
+        words = re.findall(r"\S+\s*|\s+", text)
+        first = self.latency_ms / 3000 if self.latency_ms else 0.0
+        step = (self.latency_ms / 1000 - first) / max(1, len(words)) if self.latency_ms else 0.0
+        if first:
+            await asyncio.sleep(first)
+        for i, word in enumerate(words):
+            last = i == len(words) - 1
+            yield ChatGenerationChunk(
+                message=AIMessageChunk(
+                    content=word,
+                    usage_metadata=message.usage_metadata if last else None,
+                    response_metadata=metadata if last else {},
+                )
+            )
+            if step:
+                await asyncio.sleep(step)

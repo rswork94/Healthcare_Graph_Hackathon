@@ -190,7 +190,7 @@ def proposals_for(alert_type: str) -> list[tuple[Action, dict[str, Any], str]]:
             (
                 "change_routing",
                 {"mode": "fallback", "duration_s": 900},
-                "Pin the ladder to the Sonnet 5.5 fallback with one hop for 15 minutes to stay under "
+                "Pin the ladder to the Haiku 5.5 fallback with one hop for 15 minutes to stay under "
                 "the provider's limit while it recovers.",
             )
         ]

@@ -799,6 +799,8 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                     if isinstance(ai, AIMessage):
                         tracing.record_usage(span, response_model=model_id, usage=usage_of(ai))
                 llm.success((time.perf_counter() - called) * 1000)
+                if not rt.router.mock:
+                    rt.router.note_call(None)
                 break
             except asyncio.CancelledError:
                 # The client went away: stop the model call too (the shielded task survives otherwise).
@@ -808,6 +810,8 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                 raise
             except Exception as exc:  # the SRE ladder owns failure handling
                 llm.failure(exc, (time.perf_counter() - called) * 1000, timeout=isinstance(exc, TimeoutError))
+                if not rt.router.mock:
+                    rt.router.note_call(exc)
                 if is_rate_limit(exc):
                     llm_429s += 1
                     if attempt == 0 and model_id != rt.router.model_id("fallback"):

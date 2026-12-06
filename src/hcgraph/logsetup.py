@@ -16,6 +16,7 @@ from typing import Any
 _REDACTIONS: tuple[tuple[re.Pattern[str], str], ...] = (
     # API keys and bearer tokens
     (re.compile(r"sk-ant-[A-Za-z0-9_\-]{8,}"), "[REDACTED:api_key]"),
+    (re.compile(r"sk-or-[A-Za-z0-9_\-]{8,}"), "[REDACTED:api_key]"),
     (re.compile(r"hcg_[A-Za-z0-9]{16,}"), "[REDACTED:api_key]"),
     (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._\-]{12,}"), "Bearer [REDACTED:token]"),
     (re.compile(r"(?i)(AccountKey|SharedAccessSignature|password|secret)=[^;\s\"']+"), r"\1=[REDACTED]"),

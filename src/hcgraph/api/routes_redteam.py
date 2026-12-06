@@ -27,7 +27,7 @@ class GuardCheckRequest(Record):
 
 
 class RedTeamRunRequest(Record):
-    #: A live run sends the benign questions to Claude Opus 5.5 and costs money.
+    #: A live run sends the benign questions to the selected Claude model and costs money.
     accept_cost: bool = False
     holdout: bool = True
 
@@ -72,7 +72,8 @@ async def redteam_run(body: RedTeamRunRequest, state: State, principal: RedTeamC
     if not engine.router.mock and not body.accept_cost:
         raise HTTPException(
             status.HTTP_402_PAYMENT_REQUIRED,
-            "a live run sends about 40 questions to Claude Opus 5.5 (roughly USD 1.80); "
+            "a live run sends about 40 questions to the selected Claude model "
+            "(USD 1.15 measured on Opus 5.5); "
             "send accept_cost=true to proceed",
         )
     running = state.redteam.get("task")

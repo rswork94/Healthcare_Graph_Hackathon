@@ -15,7 +15,7 @@ prune_top_k_edges: 15
 # 4. Hybrid RRF smoothing constant.
 rrf_k: 60
 
-# 5. Temperature. Recorded as requested; Claude Opus 5.5 and Sonnet 5.5 do not accept a
+# 5. Temperature. Recorded as requested; the Claude models used here do not accept a
 #    custom value, so traces also record what was applied (see docs/DECISIONS.md).
 synthesis_temperature: 0.0
 extraction_temperature: 0.1

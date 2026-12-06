@@ -77,6 +77,9 @@ export async function runQuestion(question: string, context: RunContext): Promis
     error: null,
     startedAt: Date.now(),
     feedback: null,
+    draft: "",
+    draftAttempt: 0,
+    firstDraftAt: null,
   };
   store.set((s) => ({
     turns: [...s.turns, turn],
@@ -94,6 +97,7 @@ export async function runQuestion(question: string, context: RunContext): Promis
       finish(turn.id, comparison.graph, context);
     } else if (options.stream) {
       let final: QueryResponse | null = null;
+      let streamError: string | null = null;
       await api.stream(
         body,
         (event) => {
@@ -104,13 +108,24 @@ export async function runQuestion(question: string, context: RunContext): Promis
             store.set((s) => ({
               live: { ...s.live, traceId, events: [...s.live.events, traceEvent] },
             }));
+          } else if (event.type === "draft") {
+            const { attempt, text } = event;
+            updateTurn(turn.id, (t) => ({
+              draft: attempt < t.draftAttempt ? t.draft : text,
+              draftAttempt: Math.max(attempt, t.draftAttempt),
+              firstDraftAt: t.firstDraftAt ?? (text ? Date.now() : null),
+            }));
           } else if (event.type === "response") {
             final = event.response;
+          } else if (event.type === "error") {
+            streamError = event.retry_after_s
+              ? `${event.detail} Try again in ${Math.ceil(event.retry_after_s)} s.`
+              : event.detail;
           }
         },
         signal,
       );
-      if (!final) throw new Error("The stream ended without an answer.");
+      if (!final) throw new Error(streamError ?? "The stream ended without an answer.");
       finish(turn.id, final, context);
     } else {
       const response = await api.query(body, signal);

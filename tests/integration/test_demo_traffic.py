@@ -15,7 +15,7 @@ import pytest
 import yaml
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from hcgraph.api import demo_traffic
 from hcgraph.api.app import API_PREFIX, create_app
@@ -66,7 +66,8 @@ PLAN: dict[str, Any] = {
 
 
 def test_synthetic_traffic_uses_the_mock_model_whatever_the_settings() -> None:
-    router = ChatRouter(Settings(_env_file=None, mock_llm=False))  # type: ignore[call-arg]
+    fake_key = SecretStr("sk-or-v1-" + "0" * 48)  # never sent: sockets are blocked
+    router = ChatRouter(Settings(_env_file=None, mock_llm=False, openrouter_api_key=fake_key))  # type: ignore[call-arg]
     assert not router.mock and router.model_id("primary") != MOCK_MODEL_ID
     with synthetic_traffic():
         assert is_synthetic() and router.mock

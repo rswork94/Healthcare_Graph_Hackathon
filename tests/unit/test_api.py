@@ -52,7 +52,7 @@ def test_api_requires_a_key(client: TestClient) -> None:
 def test_info_reports_every_version(app: FastAPI, client: TestClient) -> None:
     body = client.get(f"{API_PREFIX}/info", headers=_key(app, Role.VIEWER)).json()
     assert body["api_version"] == "v1" and body["mock_llm"] is True
-    assert body["primary_model"] == "claude-opus-5-5" and body["fallback_model"] == "claude-sonnet-5-5"
+    assert body["primary_model"] == "claude-sonnet-5-5" and body["fallback_model"] == "claude-haiku-5-5"
     assert set(body["prompts"]) >= {"costar", "extraction", "guard", "rca"}
     for field in ("app_version", "git_sha", "config_snapshot_id", "guard_rules_version", "graph_version"):
         assert body[field]

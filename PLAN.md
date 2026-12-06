@@ -51,7 +51,7 @@ The working folder `Class_5/Hackathon` is empty and no dataset is provided, so e
 | UI | React 19 + Vite + Tailwind + ECharts (same stack as ObsAgent), `react-force-graph-3d`, Mermaid | Proven on this machine |
 | Ports | API **8100**, web dev **5174** | ObsAgent is being worked on in parallel on 8000/5173 |
 | Git identity | Repo-local `rswork94` + GitHub no-reply email (via `gh api user`) | No global git identity is set; keeps your private email out of history |
-| Azure adapter | `gpt-6.2-sol` fallback adapter written but **disabled** | Ready if you turn Azure on |
+| Model providers | Claude only, through the Anthropic Messages API: Anthropic directly, or OpenRouter's Anthropic-compatible endpoint (revision 4) | One API surface; no other vendor's SDK or key |
 
 ## Architecture
 
@@ -460,7 +460,7 @@ After M0, independent workstreams (corpus, UI against mock JSON, load scripts, r
 
 ## Deviations I will state openly in the README
 
-- **Temperature 0.0 / 0.1** is exposed, validated and logged, but Claude Opus 5.5 and Sonnet 5.5 reject custom temperature, so it is recorded as requested versus applied. It is applied on the Azure adapter if enabled and supported.
+- **Temperature 0.0 / 0.1** is exposed, validated and logged, but Claude Opus 5.5 and Sonnet 5.5 reject custom temperature, so it is recorded as requested versus applied.
 - **No live Azure URL.** Container Apps autoscaling and Cosmos RU/s checks in the JMeter plan are parameterized and pending a deployment; the Azure Monitor exporter is off.
 - **Cosmos emulator does not report request units**, so RU throttling is exercised through chaos injection.
 - **DiskANN full-scans below 1,000 vectors** (exact results); the corpus is likely under that.

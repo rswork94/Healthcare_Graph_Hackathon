@@ -5,7 +5,7 @@
  * In memory only. Query text and answers are never written to local storage or the console.
  */
 import { useSyncExternalStore } from "react";
-import type { CompareResponse, EvidenceHop, QueryResponse, TraceEvent } from "../api/types";
+import type { CompareResponse, EvidenceHop, LlmStatus, QueryResponse, TraceEvent } from "../api/types";
 
 export function createStore<T extends object>(initial: T) {
   let state = initial;
@@ -60,6 +60,12 @@ export interface Turn {
   error: string | null;
   startedAt: number;
   feedback: -1 | 1 | null;
+  /** The answer while the model writes it (PHI-scrubbed, not yet verified); replaced by `response`. */
+  draft: string;
+  /** Which model message the draft belongs to: a tool round or the verifier's retry starts a new one. */
+  draftAttempt: number;
+  /** When the first draft text arrived (time to first token, as the user saw it). */
+  firstDraftAt: number | null;
 }
 
 export interface LiveRun {
@@ -95,6 +101,8 @@ export interface AppState {
   paletteOpen: boolean;
   aboutOpen: boolean;
   tourStep: number | null;
+  /** Which model answers, through which provider (from `GET /llm`); null until loaded. */
+  llm: LlmStatus | null;
 }
 
 function initialTheme(): "light" | "dark" {
@@ -114,6 +122,7 @@ export const store = createStore<AppState>({
   paletteOpen: false,
   aboutOpen: false,
   tourStep: null,
+  llm: null,
 });
 
 export function useStore<R>(selector: (state: AppState) => R): R {

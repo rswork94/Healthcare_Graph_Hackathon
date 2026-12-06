@@ -355,12 +355,14 @@ export function Segmented<T extends string>({
   onChange,
   label,
   size = "sm",
+  disabled,
 }: {
   value: T;
   options: { value: T; label: ReactNode; icon?: IconName; title?: string }[];
   onChange: (value: T) => void;
   label: string;
   size?: "xs" | "sm";
+  disabled?: boolean;
 }) {
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-line bg-surface-2 p-0.5">
@@ -371,9 +373,10 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === option.value}
           title={option.title}
+          disabled={disabled}
           onClick={() => onChange(option.value)}
           className={cx(
-            "inline-flex items-center gap-1 rounded-md font-medium transition-colors",
+            "inline-flex items-center gap-1 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
             size === "xs" ? "h-6 px-2 text-xs" : "h-7 px-2.5 text-xs sm:text-sm",
             value === option.value ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text",
           )}

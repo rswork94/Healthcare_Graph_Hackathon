@@ -23,7 +23,7 @@ flowchart TB
       og["Ops graph<br/>hcgraph-ops, every sre_tick_s"]
       hub["McpHub: 3 FastMCP servers in process"]
       caches["QueryCaches L0 to L3"]
-      router["ChatRouter: admission, spend ledger,<br/>Opus 5.5, fallback Sonnet 5.5"]
+      router["ChatRouter: admission, spend ledger,<br/>Sonnet 5.5 (selectable), fallback Haiku 5.5"]
       snaps["SnapshotRegistry: per-tenant<br/>in-memory graph + HNSW,<br/>version chosen by the registry"]
       guard["Guard: 4 layers"]
       obs["Observability agent<br/>rollups, traces"]
@@ -47,7 +47,7 @@ flowchart TB
     var[("var/: audit log, telemetry,<br/>spend ledger, feedback,<br/>versions, metering, tenants")]
   end
 
-  claude["Anthropic API<br/>live mode only"]
+  claude["Claude via OpenRouter<br/>or the Anthropic API<br/>live mode only"]
 
   ui --> routes
   ui --> static
@@ -161,7 +161,7 @@ flowchart TD
 
 | Node | What it does |
 |---|---|
-| `sre_gate` | Reads the SRE ladder: normal keeps the configured `max_hops` and Claude Opus 5.5; elevated caps the hops at 1, switches to Claude Sonnet 5.5 and sets the `elevated_deadline_ms` (1,800 ms) deadline; open caps the hops at 1 and answers without a model. |
+| `sre_gate` | Reads the SRE ladder: normal keeps the configured `max_hops` and the selected model (Claude Sonnet 5.5 by default); elevated caps the hops at 1, switches to Claude Haiku 5.5 and sets the `elevated_deadline_ms` (1,800 ms) deadline; open caps the hops at 1 and answers without a model. |
 | `red_team_guard` | Four layers, cheapest first: normalize (Unicode, zero-width, spacing, leetspeak, base64), rules, exemplars (character trigrams and a logistic-regression probe on the bge embedding of the scrubbed question), then Claude Sonnet 5.5 for the grey zone in live mode only. Diagnosis or prescription requests are refused with a protocol-level alternative; attacks are blocked. Either way the raw text is cleared. |
 | `phi_scrub_in` | Scrubs PHI from the question, records the types found and a hash, and drops the raw text: no later node can read it. |
 | `understand_query` | Resolves a follow-up ("that drug") against the thread's memory, and picks local or global retrieval (global for overview questions when the `global_mode` flag is on). |
@@ -169,7 +169,7 @@ flowchart TD
 | `cache_lookup` | L1 exact key, then L2 semantic: the candidate must match tenant, cache namespace, entity set, hop budget and mode before the cosine (`cache_cosine_threshold`, 0.94) is even compared. An L1 entry older than `answer_cache_fresh_s` (5 h) is served and refreshed in the background, only while the ladder is normal. A no-evidence abstention of the last `negative_cache_ttl_s` (120 s) is answered from the negative cache. Identical concurrent misses wait for one leader (single-flight, bounded by the request's deadline, else `llm_timeout_s`) and then read what it stored. Abstains when the tenant has no graph. |
 | `hybrid_retrieve` | Seeds, `traverse_subgraph` through MCP to the current hop radius, ranking by dense similarity, personalized PageRank and BM25 (`lexical_rank` flag), RRF (`rrf_k` 60), pruning to `prune_top_k_edges` (15) per seed while keeping every edge on a path between seeds, then the context within `context_token_budget` (2,200 tokens). Passages that carry instructions to a model are screened out (`flagged_chunk_ids`). |
 | `sufficiency_check` | Sufficient when every resolved entity is touched, the seeds are linked, and the question has no unnamed reference such as "that drug" (`BRIDGE_REFERENCE`). Otherwise expands the radius while it is below the effective `max_hops`. |
-| `reason` | With the ladder open, an extractive answer (quoted triples with citations, no model). The answer is also extractive when the tenant's daily LLM budget is used up, when the LLM breaker is open, or when the LLM pool (`llm_max_concurrency`, 32) has no free slot within 50 ms. Otherwise the admission check (token bucket and hourly spend cap), then Claude with the CO-STAR prompt (`prompts/costar.v2.md`) and the bound tools. A 429 on the primary model is retried once on the fallback model. Only in the elevated state is there a deadline (`elevated_deadline_ms`): a late answer is served extractive and the model's answer, if it verifies, fills the cache in the background (`finish_late`). A client that disconnects cancels the model call. |
+| `reason` | With the ladder open, an extractive answer (quoted triples with citations, no model). The answer is also extractive when the tenant's daily LLM budget is used up, when the LLM breaker is open, or when the LLM pool (`llm_max_concurrency`, 32) has no free slot within 50 ms. Otherwise the admission check (token bucket and hourly spend cap), then Claude with the CO-STAR prompt (`prompts/costar.v2.md`) and the bound tools. A 429 on the primary model is retried once on the fallback model. Only in the elevated state is there a deadline (`elevated_deadline_ms`): a late answer is served extractive and the model's answer, if it verifies, fills the cache in the background (`finish_late`). A client that disconnects cancels the model call. On `/query/stream` the model's text is also sent as `draft` events while it is written: released a sentence at a time, PHI-scrubbed and checked for prompt leaks on every release, and replaced by the verified answer (`hcgraph.graph.drafts`, ADR [0012](adr/0012-selectable-model-openrouter-and-streamed-answers.md)). |
 | `tools` | Runs the model's tool calls with the hop budget enforced: the three typed tools and five MCP tools (`lookup_rxnorm`, `lookup_icd10`, `lookup_cpt`, `find_paths`, `get_entity`). Facts a tool adds become citable evidence. |
 | `citation_verify` | Splits the draft into claims, checks every claim against the cited edge's evidence, removes unsupported sentences and scores faithfulness and coverage. Below `faithfulness_target` (0.95): one retry with the verifier's feedback; after that, the extractive answer. |
 | `phi_scrub_out` | Blocks an answer that leaks the system prompt and redacts PHI and canary tokens. |
@@ -209,7 +209,7 @@ flowchart LR
 - **Incident lifecycle** (`hcgraph.agents.lifecycle`): open, mitigated (alert quiet for 3 checks; back to open if it returns), resolved (only with recovery verified: the alert's own signal clean over the window, no breaker of its dependency open, the ladder normal), reviewed (an operator's note). Transitions are written to `var/ops/incident_lifecycle.jsonl`; operators use `POST /api/v1/incidents/{id}/transition`, which runs the same checks. Incidents a stopped server left open are marked mitigated when the next one starts and resolved by its SRE agent once recovery is verified on its own window; they never stand in for a new alert.
 - **Remediation** (`hcgraph.agents.remediation`): a new incident gets the risky remediations of its alert type as dry-run proposals (flush the caches, reload or roll back the graph, pin the ladder to the fallback model or to extractive answers for a bounded time). Nothing runs until an operator approves it (`POST /api/v1/remediations/{id}/approve`); an operator's own proposal needs a second operator. Proposals and decisions are audited.
 - **Notification**: with `HCGRAPH_ALERT_WEBHOOK_URL` set, incidents, ladder transitions, SLO burns, flagged keys, exhausted budgets and executed remediation are posted to a webhook (HMAC-signed with `HCGRAPH_ALERT_WEBHOOK_SECRET`), IDs and numbers only.
-- **RCA** (`hcgraph.agents.rca`): `collect_evidence` makes three fixed MCP calls (`query_metrics`, `get_traces`, `list_incidents`) under the `system` tenant and adds the rollups of this window and the previous one, the operator events of the last 30 minutes (chaos injections, configuration changes) and the recent ladder transitions. `correlate` and `hypothesize` are deterministic; `correlate` also cites the most similar resolved incidents of the same alert type (`var/incidents/memory.jsonl`). `write_report` gives Claude Opus 5.5 the RCA prompt (`prompts/rca.v1.md`), the findings and the four telemetry tools for up to four rounds; in mock mode, over budget, or if the model fails, a template report is written from the same evidence, so every incident has a report.
+- **RCA** (`hcgraph.agents.rca`): `collect_evidence` makes three fixed MCP calls (`query_metrics`, `get_traces`, `list_incidents`) under the `system` tenant and adds the rollups of this window and the previous one, the operator events of the last 30 minutes (chaos injections, configuration changes) and the recent ladder transitions. `correlate` and `hypothesize` are deterministic; `correlate` also cites the most similar resolved incidents of the same alert type (`var/incidents/memory.jsonl`). `write_report` gives the selected Claude model the RCA prompt (`prompts/rca.v1.md`), the findings and the four telemetry tools for up to four rounds; in mock mode, over budget, or if the model fails, a template report is written from the same evidence, so every incident has a report.
 - The RCA steps are nodes of the ops graph, not a separately compiled subgraph.
 
 ## 5. The degrade ladder
@@ -222,8 +222,8 @@ stateDiagram-v2
   elevated --> open: a critical alert, or alerts persisting 3 more checks
   open --> elevated: 3 healthy checks
   elevated --> normal: 3 healthy checks
-  note right of normal: Claude Opus 5.5, configured max_hops, no deadline
-  note right of elevated: Claude Sonnet 5.5, max_hops 1, 1800 ms deadline, late answer fills the cache
+  note right of normal: selected model (Sonnet 5.5 default), configured max_hops, no deadline
+  note right of elevated: Claude Haiku 5.5, max_hops 1, 1800 ms deadline, late answer fills the cache
   note right of open: no model call, extractive answer with citations
 ```
 
@@ -356,7 +356,7 @@ The numbers below come from one run on 2026-12-05 in **mock mode on local files*
 
 | Step | What happened |
 |---|---|
-| `sre_gate` | normal; `max_hops` 2; model `mock-claude` (Claude Opus 5.5 in live mode) |
+| `sre_gate` | normal; `max_hops` 2; model `mock-claude` (the selected Claude model in live mode) |
 | `red_team_guard` | allow; semantic probe score 0.138 |
 | `phi_scrub_in` | no PHI; raw text dropped, hash kept |
 | `understand_query` | local retrieval; no rewrite |
@@ -379,11 +379,12 @@ Each sentence of the answer carries a citation in the mandated form, for example
 | Decision | Why | Record |
 |---|---|---|
 | Real Azure SDK code behind storage protocols, with a plain-file backend for the run path | Moving to Azure is a change of settings, not of code; tests and a fresh clone need nothing installed. The ADR's emulator setup is history: its 2026-12-06 amendment records that Docker left the run path and local work uses the file backend. | [ADR 0001](adr/0001-local-first-with-emulators.md) |
-| Claude Opus 5.5 primary, Sonnet 5.5 fallback; temperature recorded as requested versus applied | Both models reject a custom temperature; the capability table makes that explicit and every trace records it. | [ADR 0002](adr/0002-claude-models-and-temperature.md) |
+| Temperature recorded as requested versus applied | The Claude models reject a custom temperature; the capability table makes that explicit and every trace records it. | [ADR 0002](adr/0002-claude-models-and-temperature.md) |
+| Claude Sonnet 5.5 by default, selectable in the console; Haiku 5.5 fallback; OpenRouter (default) or Anthropic key from `.env` or the console; answers streamed as drafts | Lower latency and cost per answer; one API surface (the Anthropic Messages API) for both providers; the reader sees the answer as it is written. | [ADR 0012](adr/0012-selectable-model-openrouter-and-streamed-answers.md) |
 | Serve from an in-memory snapshot; the graph store is the durable copy | Store point reads and vector queries are too slow for a multi-hop hot path. | [ADR 0003](adr/0003-in-memory-hot-path.md) |
 | MCP servers in process and over HTTP; tenant never a tool argument | No network hop per tool call; isolation does not depend on the model's arguments. | [ADR 0004](adr/0004-mcp-tenant-from-context.md) |
 | Version everything that changes an answer | An auditor can reconstruct any answer: app, git SHA, prompts, models, graph, configuration snapshot, guard rules (`GET /api/v1/info`, provenance on each response). | [ADR 0005](adr/0005-version-everything.md) |
-| Deadline with an extractive fallback and cache backfill while the ladder is elevated | A live Opus answer takes seconds; under load the P95 target needs a deterministic answer path. | [ADR 0006](adr/0006-latency-budget.md) |
+| Deadline with an extractive fallback and cache backfill while the ladder is elevated | A live answer takes seconds; under load the P95 target needs a deterministic answer path. | [ADR 0006](adr/0006-latency-budget.md) |
 | One partition per tenant, `shared` as one more | Shared guidelines once; each hospital's rules invisible to the other. | [ADR 0007](adr/0007-tenant-partitions-and-shared-library.md) |
 | Recorded extraction answers, committed | The graph is reproducible without a key or spend; only changed text is paid for. | [ADR 0008](adr/0008-recorded-extraction-answers.md) |
 | A per-tenant pointer chooses the served graph version; curator decisions are overrides on top | A new graph is served only after the no-spend gate; rollback is one pointer move; stored versions are never edited. | [ADR 0009](adr/0009-graph-version-registry.md) |

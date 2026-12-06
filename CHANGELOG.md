@@ -4,6 +4,19 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Changed (model selection, provider and streamed answers)
+- Claude Sonnet 5.5 answers by default and Claude Haiku 5.5 is the SRE fallback (were Opus 5.5 and Sonnet 5.5); the guard classifier stays on Sonnet 5.5 and ingest extraction on Opus 5.5 (`HCGRAPH_LLM_EXTRACTION_MODEL`), so the recorded extraction answers stay valid. Thinking is requested with `display: "omitted"`. ADR 0012.
+- The stream (`POST /api/v1/query/stream`) sends `draft` events with the answer as the model writes it: released a sentence at a time, PHI-scrubbed and checked for prompt leaks on every release, replaced by the verified answer (`hcgraph.graph.drafts`, flag `answer_streaming`, on by default). The query console shows the draft, the node progress and the time to the first words.
+- With no key for the chosen provider the mock model answers, instead of every live call failing.
+- The degraded-answers banner sits above the page content instead of above the sidebar.
+
+### Added (model selection, provider and streamed answers)
+- A compact model panel at the bottom of the sidebar: the Claude model (Sonnet 5.5, Haiku 5.5, Opus 5.5, Fable 5.2, with the cost of a typical answer), the provider (OpenRouter, the default, or Anthropic) and its key. A key can be set in `.env` (`HCGRAPH_OPENROUTER_API_KEY`, `HCGRAPH_ANTHROPIC_API_KEY`, `HCGRAPH_LLM_PROVIDER`) or pasted in the panel (admins), where it is held in server memory only and never returned, logged, audited or stored. `GET` and `PUT /api/v1/llm`; audit action `llm.update`.
+- OpenRouter through its Anthropic-compatible endpoint, with the same Anthropic SDK client; capability entries for Claude Haiku 5.5 and Fable 5.2 (`cap-2`).
+
+### Removed
+- Every reference to another vendor's model or adapter (the plan's disabled Azure OpenAI fallback). Claude is reached only through the Anthropic Messages API.
+
 ### Added (M5 and M10: web console)
 - React 19 console served by the API at `/` (`make web`, `make serve`, `make demo`): a query console with streamed, cited answers, compare mode (Graph RAG against flat RAG), threads and an audit pack; a 3D knowledge-graph explorer; the LangGraph DAG with per-request trace replay; an operations dashboard with KPIs, telemetry, the SRE ladder, incidents with their RCA reports and a chaos theatre; an attack arena for the red-team guard; an evaluation lab; curation and admin screens; a guided tour, a command palette and light and dark themes.
 - Reliability panels (M11): dependency breakers, pools and fallbacks, load shedding, single-flight and readiness with drain, resume and warm-up; SLO error budgets and burn rates; remediation proposals with second-operator approval; the incident lifecycle in the incident drawer; a "Tenants and limits" admin tab with budgets, rate limits, quotas and flagged keys. The chaos theatre offers the `llm_down`, `mcp_down`, `graph_store_down` and `telemetry_down` faults.

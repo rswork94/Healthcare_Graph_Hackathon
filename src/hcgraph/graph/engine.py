@@ -29,11 +29,12 @@ from collections import Counter, OrderedDict, deque
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
-from typing import Any
+from typing import Any, cast
 
 import yaml
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, SystemMessage
 from langchain_core.tools import BaseTool
+from langgraph.types import StreamMode
 from pydantic import BaseModel, Field
 
 from hcgraph import __version__
@@ -50,6 +51,7 @@ from hcgraph.cache.backend import build_cache_backend
 from hcgraph.cache.layers import QueryCaches
 from hcgraph.config import REPO_ROOT, FeatureFlags, Hyperparameters, Settings
 from hcgraph.graph.costar import costar_prompt, prompt_sha256
+from hcgraph.graph.drafts import AnswerDraft
 from hcgraph.graph.ops_graph import build_ops_graph
 from hcgraph.graph.query_graph import add_usage, build_query_graph, message_text, scrub_answer, usage_of
 from hcgraph.graph.state import QueryState
@@ -241,6 +243,8 @@ class QueryEngine:
         self.ledger = SpendLedger(settings.var_dir / "spend_ledger.jsonl", settings.llm_budget_usd_per_hour)
         self.router = ChatRouter(settings, self.ledger)
         self.sre = SreController(settings, hyperparameters)
+        self.sre.model_for = lambda role: self.router.model_id("primary" if role == "primary" else "fallback")
+        self.sre.refresh_model()
         self.observability = ObservabilityAgent(
             self.telemetry, settings, dependency=self.deps[TELEMETRY_SINK], faults=self.faults
         )
@@ -1248,28 +1252,54 @@ class QueryEngine:
                 self.finish_flight(state["trace_id"])
 
     async def stream(
-        self, principal: Principal, request: QueryRequest, *, priority: Priority = Priority.INTERACTIVE
+        self,
+        principal: Principal,
+        request: QueryRequest,
+        *,
+        priority: Priority = Priority.INTERACTIVE,
+        tokens: bool = True,
     ) -> AsyncIterator[dict[str, Any]]:
-        """Node-by-node progress (one event per finished node), then the response."""
+        """Node-by-node progress (one event per finished node), then the response.
+
+        With ``tokens``, the answer is also streamed while the model writes it: ``draft`` events
+        carry the PHI-scrubbed text so far (see :mod:`hcgraph.graph.drafts`). The verified answer
+        in the ``response`` event replaces the draft.
+        """
         with self._admission(priority, None):
             state = self.initial_state(principal, request, priority=priority)
             self.observability.in_flight += 1
             response: QueryResponse | None = None
+            draft = AnswerDraft(lambda text: self.scrub_output(text, cached=False)[0])
+            modes: list[StreamMode] = ["updates", "messages"] if tokens else ["updates"]
+            trace_id = state["trace_id"]
             try:
                 with (
                     tracing.span("hcgraph.query", self._query_span_attributes(state)),
                     tenant_scope(principal.hospital_tenant_id),
                     as_of_scope(request.as_of),
                 ):
-                    async for update in self.query_graph.astream(
-                        state, {"recursion_limit": RECURSION_LIMIT}, stream_mode="updates"
+                    async for part in self.query_graph.astream(
+                        state, {"recursion_limit": RECURSION_LIMIT}, stream_mode=modes
                     ):
-                        for node, values in update.items():
+                        mode, payload = cast("tuple[str, Any]", part)
+                        if mode == "messages":
+                            chunk, meta = payload
+                            reasoning = meta.get("langgraph_node") == "reason"
+                            if (
+                                reasoning
+                                and isinstance(chunk, AIMessageChunk)
+                                and (event := draft.feed(chunk)) is not None
+                            ):
+                                yield {**event, "trace_id": trace_id}
+                            continue
+                        for node, values in payload.items():
+                            if node == "reason" and (event := draft.flush()) is not None:
+                                yield {**event, "trace_id": trace_id}
                             events = (values or {}).get("trace") or []
                             for event in events:
                                 yield {
                                     "type": "node",
-                                    "trace_id": state["trace_id"],
+                                    "trace_id": trace_id,
                                     **event.model_dump(mode="json"),
                                 }
                             if node == "observability":
