@@ -6,7 +6,7 @@
 # on the development laptop the service runs with `uv run hcgraph serve` on local files. This file is
 # built only by infra/azure/deploy.sh (docker buildx for linux/amd64, or ACR Tasks with BUILD_MODE=acr)
 # when the owner decides to deploy to Azure Container Apps, and by the `image` job in
-# .github/workflows/ci.yml once the repository is pushed. See docs/DEPLOY_AZURE.md.
+# .github/workflows/ci.yml on every push to main. See docs/DEPLOY_AZURE.md.
 #
 # Design:
 # - Three stages: the web UI (Node 24), the Python environment (uv, locked), and a slim runtime.

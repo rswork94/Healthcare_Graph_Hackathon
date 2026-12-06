@@ -11,6 +11,11 @@ Everything runs on this machine from local files: no Docker, no cloud account, n
 Requirements: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12), Node.js 20 or later. Optional: [k6](https://k6.io) and [JMeter](https://jmeter.apache.org) for the load tests.
 
 ```bash
+git clone https://github.com/rswork94/Healthcare_Graph_Hackathon.git
+cd Healthcare_Graph_Hackathon
+```
+
+```bash
 make install     # Python dependencies (locked) and git hooks
 ```
 

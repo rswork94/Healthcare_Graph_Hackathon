@@ -2,8 +2,9 @@
 #
 # - The mock run always happens. It costs nothing: retrieval KPIs are real, answers are rule-based
 #   (`make eval`).
-# - The live run (`make eval-live`: Claude Opus 5.5 answers, then the cached pass) happens only when a
-#   repository secret holds an Anthropic key: ANTHROPIC_API_KEY, or HCGRAPH_ANTHROPIC_API_KEY. It is
+# - The live run (`make eval-live`: answers from the selected Claude model, Sonnet 5.5 by default,
+#   then the cached pass) happens only when a repository secret holds an Anthropic key:
+#   ANTHROPIC_API_KEY, or HCGRAPH_ANTHROPIC_API_KEY. It is
 #   passed to the app as HCGRAPH_ANTHROPIC_API_KEY, the only name hcgraph.config.Settings reads for it
 #   besides that alias. Without the secret the live steps are skipped with a notice.
 # - Spend: the CLI prints its cost estimate before answering, and the admission bucket enforces
@@ -12,7 +13,7 @@
 # - Results (tests/eval/results/*.json and a KPI report built from them) are uploaded as artifacts;
 #   nothing is committed back.
 #
-# Runs only once the owner pushes the repository to GitHub; nothing here has run yet.
+# Runs every night at 03:17 UTC on the default branch, and on demand from the Actions tab.
 name: nightly-eval
 
 on:
@@ -95,7 +96,7 @@ jobs:
             echo "::notice::No ANTHROPIC_API_KEY or HCGRAPH_ANTHROPIC_API_KEY repository secret: the live evaluation is skipped."
           fi
 
-      - name: Live evaluation (Claude Opus 5.5; prints its cost estimate first)
+      - name: Live evaluation (Claude Sonnet 5.5 by default; prints its cost estimate first)
         if: steps.key.outputs.live == 'true'
         env:
           HCGRAPH_MOCK_LLM: "false"

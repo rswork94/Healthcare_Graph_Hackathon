@@ -16,12 +16,12 @@ Then open only the files the task needs. Both are refreshed at the end of every 
 
 ## Rules set by the project owner
 
-- **Local only.** Do not create anything in Azure and do not push to GitHub. Commits are local. Deployment scripts may be written but not run.
+- **Local first.** Do not create anything in Azure. The repository is public on GitHub (`rswork94/Healthcare_Graph_Hackathon`, remote `origin`): commit locally and push only when the owner asks for that push. Deployment scripts may be written but not run.
 - **Models.** Claude only, through the Anthropic Messages API: Anthropic directly or OpenRouter's Anthropic-compatible endpoint. No other vendor's SDK, key or model. Answers: Claude Sonnet 5.5 (`claude-sonnet-5-5`) by default, selectable in the console (`hcgraph.llm.factory.MODEL_CATALOGUE`); SRE fallback: Claude Haiku 5.5 (`claude-haiku-5-5`); guard classifier: Sonnet 5.5; ingest extraction: Claude Opus 5.5 (`claude-opus-5-5`, keeps the recorded answers valid). Do not change these defaults without being asked ([ADR 0012](docs/adr/0012-selectable-model-openrouter-and-streamed-answers.md)).
 - **Secrets.** `.env` holds a live API key. A key typed in the console (OpenRouter) lives in server memory only: never log, audit, return or persist it. Never print its values, never commit it, never copy them into another file. Tests must not read it (see `tests/conftest.py`): build test settings with `Settings(_env_file=None, ...)` or `get_settings()`.
 - **Spend.** Anything that calls a live model states its estimated cost before it runs. `make test` and `make ci` cost nothing.
 - **No Docker.** The owner does not want Docker in the run path. Everything runs on the `local` storage backend (files under `data/processed`) and the in-process cache. The Azure SDK backend stays for a later Azure deployment; the Dockerfile is a deployment artifact that is written but not built or run here. Docker Desktop is shared with another project: never prune its images or caches.
-- **Submission.** The repository is the owner's GitHub submission; the owner pushes it. Keep the README, the reports and the run instructions reviewer-ready.
+- **Submission.** The repository is the owner's GitHub submission, and everything pushed is public: run `make secrets` before a push. Keep the README, the reports and the run instructions reviewer-ready.
 - The sibling project `../ObsAgent` is read-only reference. Never modify it.
 
 ## Commands

@@ -1,6 +1,6 @@
 # The gates of `make ci`, plus the web UI and the container image. Costs no LLM spend: the tests run
 # in mock mode with the network blocked (pytest-socket), and no job reads an API key.
-# Runs only once the owner pushes the repository to GitHub; nothing here has run yet.
+# Runs on every push to main, on every pull request, and on demand from the Actions tab.
 #
 #   python  ruff, ruff format, mypy, import-linter, pytest, OpenAPI contract, corpus check,
 #           pip-audit, gitleaks (dir and git), in the same order and with the same commands as the

@@ -369,10 +369,10 @@ Use the same `SUBSCRIPTION`, `PREFIX`, `SUFFIX`, `LOCATION` and `RESOURCE_GROUP`
 
 ## 11. What was deliberately not done, and what was checked
 
-Not done, by the owner's rules (local only, no Docker in the run path, no Azure resources, no push):
+Not done, by the owner's rules (local only, no Docker in the run path, no Azure resources):
 
 - No `az` command was run, not even `--dry-run` of `deploy.sh` or `teardown.sh`. Nothing exists in Azure.
-- The image was never built or run on the development laptop. Docker Desktop there is shared with another project; nothing was pruned. The first build is the `image` job in `.github/workflows/ci.yml`, which builds, smoke-tests with a read-only root file system, writes an SBOM and scans it, once the owner pushes the repository.
+- The image was never built or run on the development laptop. Docker Desktop there is shared with another project; nothing was pruned. The image is built by the `image` job in `.github/workflows/ci.yml` on every push to `main`: it builds, smoke-tests with a read-only root file system, writes an SBOM and scans it.
 - No live model was called for this work.
 
 Checked locally:
