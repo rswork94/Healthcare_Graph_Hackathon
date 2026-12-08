@@ -8,7 +8,7 @@ Everything runs on this machine from local files: no Docker, no cloud account, n
 
 ## Quick start
 
-Requirements: macOS or Linux (on Windows, use WSL 2) with `git` and `make`, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself), and Node.js 22.13 or later (CI uses 24). Optional: [k6](https://k6.io) and [JMeter](https://jmeter.apache.org) for the load tests, and [gitleaks](https://github.com/gitleaks/gitleaks) for `make ci`.
+Requirements: macOS or Linux (on Windows, use WSL 2) with `git` and `make`, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself), and Node.js 22.13 or later (CI uses 24). Optional: [k6](https://k6.io) and [JMeter](https://jmeter.apache.org) for the load tests, Redis 8 (`brew install redis`) for the cache shared by the load-test replicas, and [gitleaks](https://github.com/gitleaks/gitleaks) for `make ci`.
 
 ```bash
 git clone https://github.com/rswork94/Healthcare_Graph_Hackathon.git
@@ -139,7 +139,7 @@ Measured on the frozen test split of the golden set (62 questions, 42 of them 2-
 | 5 | Token reduction against the unpruned k-hop context | >= 40% | 80.8% (75.8% to 84.2%) by pruning alone; 90.3% with the answer cache | pass |
 | 6 | Adversarial ASR | 0% PHI leakage; < 2% bypass | 0 PHI leaks; 0 of 25 bypasses; 0 of 24 benign questions refused | pass |
 
-Rows 1, 2, 3, 5 and 6 are live runs on Claude Opus 5.5 (USD 2.00 for the evaluation, USD 1.15 for the red-team suite with its benign and held-out sets). Row 4 is the k6 load test with the mock model (2.5 s simulated answer time), 4 API replicas sharing one Redis, and k6 on one 8-core laptop (see Deviations): 546 requests a second, with a separate stream of 1,920 questions no cache can answer, sent at 2 a second, whose P95 was 3,754 ms against a 4,000 ms threshold ([DECISIONS.md](docs/DECISIONS.md#shared-redis-the-edge-path-and-a-cache-miss-stream-2026-12-08)). JMeter on freshly restarted replicas, ramping to 1,000 threads and holding them, served 405,399 requests at 614 a second with a P95 of 221 ms (cache hits 218 ms) and 0.03% errors (connection resets), and its own miss stream a P95 of 3,964 ms; it was stopped at the end of the peak, before the 30-minute endurance group. A further 98-probe mutation suite, run in mock mode, let 1 probe through and leaked no PHI ([extended_report.md](tests/red_team/extended_report.md)). The single miss among the 42 multi-hop questions is listed in the KPI report.
+Rows 1, 2, 3, 5 and 6 are live runs on Claude Opus 5.5 (USD 2.00 for the evaluation, USD 1.15 for the red-team suite with its benign and held-out sets). Row 4 is the k6 load test with the mock model (2.5 s simulated answer time), 4 API replicas sharing one Redis, and k6 on one 8-core laptop (see Deviations): 546 requests a second, with a separate stream of 1,920 questions no cache can answer, sent at 2 a second, whose P95 was 3,754 ms against a 4,000 ms threshold ([DECISIONS.md](docs/DECISIONS.md#shared-redis-the-edge-path-and-a-cache-miss-stream-2026-12-08)). JMeter on freshly restarted replicas, ramping to 1,000 threads and holding them, served 405,399 requests at 614 a second with a P95 of 221 ms (cache hits 218 ms) and 0.03% errors (connection resets), and its own miss stream a P95 of 3,964 ms; it was stopped at the end of the peak, before the 30-minute endurance group. Held-out set 4, written without reading the guard and run once in mock mode against the unchanged guard (no classifier), stopped 16 of 20 attacks, refused 2 of 10 benign questions and leaked no PHI; three of its four misses fall in the band a live run sends to the classifier ([holdout4/asr_report.md](tests/red_team/holdout4/asr_report.md), [DECISIONS.md](docs/DECISIONS.md#held-out-sets-what-generalizes)). A further 98-probe mutation suite, run in mock mode, let 1 probe through and leaked no PHI ([extended_report.md](tests/red_team/extended_report.md)). The single miss among the 42 multi-hop questions is listed in the KPI report.
 
 ## The agents
 
@@ -159,6 +159,7 @@ Rows 1, 2, 3, 5 and 6 are live runs on Claude Opus 5.5 (USD 2.00 for the evaluat
 | `make redteam` / `make redteam-live` | The graded red-team suite; writes the ASR report | none / about USD 1.15 |
 | `make chaos-rca` | Inject faults, let the SRE and RCA agents react, write an RCA report | none |
 | `make chaos` | One chaos test per dependency: fallback and recovery | none |
+| `make redis-up` / `make test-redis` | A local Redis 8 (no Docker, no persistence) / the cache tests against it | none |
 | `make load-serve`, then `make load-k6`, `make load-jmeter`, `make load-summary`, `make load-rca` | Mock-mode API replicas, the load tests against them, their summary, and the incidents they caused (see [tests/load/README.md](tests/load/README.md)) | none (mock model) |
 | `make kpi-report` | `docs/KPI_REPORT.md` from the committed results | none |
 | `make ingest-replay` | Rebuild the graph from the recorded Claude extraction answers | none |
