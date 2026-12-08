@@ -5,7 +5,7 @@
 .DEFAULT_GOAL := help
 UV := uv run
 
-.PHONY: help install warmup corpus verify-codes ingest ingest-mock ingest-replay ingest-estimate test test-azure \
+.PHONY: help install warmup corpus verify-codes ingest ingest-mock ingest-replay ingest-estimate test test-azure test-redis redis-up redis-down \
 	lint fmt typecheck arch audit secrets openapi map graph ci spikes spikes-paid clean \
 	redteam redteam-live chaos-rca chaos-rca-live guard-bank golden-set eval eval-ablations eval-live kpi-report token-savings \
 	load-serve load-smoke load-k6 load-jmeter load-summary load-rca web serve demo tokenizers
@@ -53,6 +53,22 @@ test: tokenizers ## unit and integration tests: mock mode, network blocked
 
 test-azure: ## the storage contract against real Azure Blob and Cosmos DB endpoints set in .env (optional)
 	HCGRAPH_TEST_EMULATORS=1 $(UV) pytest -m emulator
+
+# A local Redis 8 without Docker (Homebrew: brew install redis). Vector sets are built in, so the
+# semantic cache works on it; RediSearch is used instead where the server has it (Redis Stack, Azure).
+REDIS_PORT ?= 6390
+REDIS_LOCAL = redis://127.0.0.1:$(REDIS_PORT)
+
+redis-up: ## start a local Redis 8 on REDIS_PORT (6390) for test-redis and the load test; no Docker, no persistence
+	@redis-cli -p $(REDIS_PORT) ping >/dev/null 2>&1 && echo "redis is already up on $(REDIS_PORT)" || \
+		redis-server --port $(REDIS_PORT) --bind 127.0.0.1 --save "" --appendonly no --daemonize yes \
+			--maxmemory 1gb --maxmemory-policy volatile-lru
+
+redis-down: ## stop the Redis that redis-up started
+	redis-cli -p $(REDIS_PORT) shutdown nosave
+
+test-redis: ## RedisCache contract and two replicas sharing one Redis, against redis-up's database 15 (flushed)
+	HCGRAPH_TEST_REDIS_URL=$(REDIS_LOCAL)/15 $(UV) pytest -m redis -rs
 
 lint: ## ruff lint and format check
 	$(UV) ruff check .
@@ -144,6 +160,9 @@ LOAD_HOST ?= 127.0.0.1
 LOAD_REPLICAS ?= 4
 LOAD_FIRST_PORT ?= 8101
 LOAD_LATENCY_MS ?= 2500
+# The replicas share one Redis (database 1 of redis-up's server, flushed at start), as replicas behind
+# an ingress share Azure Managed Redis. LOAD_REDIS_URL= gives each replica its own in-process cache.
+LOAD_REDIS_URL ?= $(REDIS_LOCAL)/1
 LOAD_PORTS = $(shell seq $(LOAD_FIRST_PORT) $$(($(LOAD_FIRST_PORT) + $(LOAD_REPLICAS) - 1)))
 LOAD_URLS = $(foreach port,$(LOAD_PORTS),http://$(LOAD_HOST):$(port))
 empty :=
@@ -155,7 +174,7 @@ LOAD_SCRATCH ?= /tmp/hcgraph-load
 ENDURANCE_SECONDS ?= 1800
 # Extra JMeter -J overrides, e.g. JMETER_ARGS="-Jramp_seconds=120 -Jpeak_hold_seconds=60" for a shorter run.
 JMETER_ARGS ?=
-LOAD_NOTE ?= mock model, 2.5 s simulated model latency, $(LOAD_REPLICAS) API replicas and the load generator on one 8-core laptop
+LOAD_NOTE ?= mock model, 2.5 s simulated model latency, $(LOAD_REPLICAS) API replicas sharing one Redis and the load generator on one 8-core laptop
 # The test keys from load-serve (k6 and the collectors read KEY_* from the environment; JMeter reads the properties file).
 LOAD_KEYS = test -f $(LOAD_SCRATCH)/keys.env || { echo "no test keys: start the replicas with make load-serve"; exit 1; }; \
 	. $(LOAD_SCRATCH)/keys.env;
@@ -168,7 +187,7 @@ INCIDENTS = $(UV) python tests/load/incident_report.py --run $(2) --save $(LOAD_
 	--base-url $(LOAD_URLS) --timeline $(LOAD_OUT)/collector_timeline_$(1)_*.jsonl --note "$(LOAD_NOTE)";
 
 load-serve: ## start LOAD_REPLICAS mock-mode API replicas from port LOAD_FIRST_PORT for the load tests; Ctrl-C stops them
-	ulimit -n 10240; HCGRAPH_MOCK_LLM_LATENCY_MS=$(LOAD_LATENCY_MS) \
+	ulimit -n 10240; HCGRAPH_MOCK_LLM_LATENCY_MS=$(LOAD_LATENCY_MS) HCGRAPH_REDIS_URL=$(LOAD_REDIS_URL) \
 		tests/load/serve_replicas.sh $(LOAD_REPLICAS) $(LOAD_FIRST_PORT) $(LOAD_SCRATCH)
 
 load-smoke: ## k6 and JMeter at about 10 VUs for 30 s each against the replicas, with collectors; writes to LOAD_SCRATCH/smoke
@@ -198,7 +217,8 @@ load-jmeter: ## JMeter over freshly started replicas: 1,000-thread peak, then EN
 	ulimit -n 10240; $(LOAD_KEYS) $(call COLLECT,,$(LOAD_OUT)/collector_timeline_jmeter) \
 	jmeter -n -f -t tests/load/jmeter_plan.jmx $(JMETER_TARGET) $(JMETER_ARGS) -Jendurance_seconds=$(ENDURANCE_SECONDS) \
 		-l $(LOAD_OUT)/jmeter.jtl -e -o $(LOAD_OUT)/jmeter_html -j $(LOAD_SCRATCH)/jmeter.log; status=$$?; \
-	kill $$pids; wait $$pids; $(call INCIDENTS,jmeter,JMeter) exit $$status
+	kill $$pids; wait $$pids; $(call INCIDENTS,jmeter,JMeter) \
+	$(UV) python tests/load/prune_jmeter_html.py $(LOAD_OUT)/jmeter_html; exit $$status
 
 load-summary: ## merge k6, JMeter and collector outputs into tests/load/results/summary.json
 	$(UV) python tests/load/summarize.py --k6 $(LOAD_OUT)/k6_summary.json --jmeter $(LOAD_OUT)/jmeter.jtl \

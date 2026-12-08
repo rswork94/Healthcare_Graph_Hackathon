@@ -1,10 +1,14 @@
 """Request dependencies: application state, authentication, scope checks, kill switch,
-and query admission (rate limits, quotas, the repeated-attack throttle, the priority class)."""
+and query admission (rate limits, quotas, the repeated-attack throttle, the priority class).
+
+Every dependency is ``async``: they do in-memory checks only, and a synchronous dependency
+would cost each request a hop to FastAPI's thread pool (several per request).
+"""
 
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Annotated, Any
 
@@ -42,7 +46,7 @@ class AppState:
         return self.engine
 
 
-def get_state(request: Request) -> AppState:
+async def get_state(request: Request) -> AppState:
     state: AppState = request.app.state.hc
     return state
 
@@ -50,7 +54,7 @@ def get_state(request: Request) -> AppState:
 State = Annotated[AppState, Depends(get_state)]
 
 
-def get_principal(
+async def get_principal(
     state: State,
     x_api_key: Annotated[str | None, Header(alias="X-API-Key")] = None,
     authorization: Annotated[str | None, Header()] = None,
@@ -67,10 +71,10 @@ def get_principal(
 Caller = Annotated[Principal, Depends(get_principal)]
 
 
-def require(scope: Scope) -> Callable[[Principal, AppState], Principal]:
+def require(scope: Scope) -> Callable[[Principal, AppState], Awaitable[Principal]]:
     """Dependency factory: the caller's role must grant ``scope``. Denials are audited."""
 
-    def checker(principal: Caller, state: State) -> Principal:
+    async def checker(principal: Caller, state: State) -> Principal:
         if not has_scope(principal.role, scope):
             state.audit.append(
                 actor=principal.key_id,
@@ -93,8 +97,8 @@ def sees_all_tenants(principal: Principal) -> bool:
     return principal.role in {Role.OPERATOR, Role.ADMIN}
 
 
-def require_flag(name: str) -> Callable[[AppState], None]:
-    def checker(state: State) -> None:
+def require_flag(name: str) -> Callable[[AppState], Awaitable[None]]:
+    async def checker(state: State) -> None:
         if not state.flags.enabled(name):
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"feature {name!r} is switched off")
 
@@ -107,7 +111,7 @@ class Admission:
     priority: Priority
 
 
-def admit_query(
+async def admit_query(
     state: State,
     principal: Annotated[Principal, Depends(require(Scope.QUERY))],
     x_priority: Annotated[
@@ -145,7 +149,7 @@ def admit_query(
 Admitted = Annotated[Admission, Depends(admit_query)]
 
 
-def not_killed(state: State) -> None:
+async def not_killed(state: State) -> None:
     """Kill switch: every guarded endpoint answers 503 while it is on."""
     if state.settings.kill_switch:
         raise HTTPException(

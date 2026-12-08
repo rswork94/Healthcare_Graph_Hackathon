@@ -92,7 +92,16 @@ class Settings(BaseSettings):
     blob_connection_string: SecretStr = SecretStr(AZURITE_CONNECTION_STRING)
     blob_container_raw: str = "raw-docs"
     blob_container_snapshots: str = "graph-snapshots"
+    #: Where the Observability agent keeps traces and incidents: files under var/telemetry ("local"),
+    #: or a Cosmos DB container partitioned by tenant ("cosmos"; the endpoint and key above).
+    telemetry_sink: Literal["local", "cosmos"] = "local"
+    cosmos_container_telemetry: str = "telemetry"
+    #: Default TTL of the Cosmos telemetry container; 0 keeps items forever.
+    telemetry_ttl_days: int = Field(default=30, ge=0)
     redis_url: str | None = None  # None -> in-process fallback
+    #: The semantic layer on Redis: RediSearch ``FT.*`` ("search"), Redis 8's built-in vector sets
+    #: ("vset", no module needed), or whichever the server has ("auto": search, else vector sets).
+    redis_vector_backend: Literal["auto", "search", "vset"] = "auto"
 
     # --- embeddings ----------------------------------------------------------
     #: "fastembed" = bge ONNX model; "hash" = deterministic hashed vectors (tests, no download).
@@ -149,6 +158,11 @@ class Settings(BaseSettings):
     #: "snapshot" serves traversal from memory; "store" point-reads adjacency from the graph store.
     graph_backend: Literal["snapshot", "store"] = "snapshot"
     answer_cache_ttl_s: int = 6 * 3600
+    #: An exact answer-cache hit runs the graph's nodes in order without the Pregel scheduler
+    #: (``hcgraph.graph.query_graph``, edge path). False: every request runs the compiled graph.
+    edge_cache: bool = True
+    #: A semantic hit also writes an exact entry for the paraphrase that points at the same answer.
+    semantic_alias: bool = True
     #: Deadline for a live answer when the SRE ladder is elevated; a late answer still fills the cache.
     elevated_deadline_ms: int = 1800
 
@@ -189,6 +203,9 @@ class Settings(BaseSettings):
     graph_store_max_concurrency: int = Field(default=16, ge=1)
     #: Timeouts of the remote cache (Redis) and the graph store (in-process backends never wait).
     cache_timeout_ms: int = Field(default=150, ge=1)
+    #: With Redis, each replica keeps what it wrote or read for this long in its in-process
+    #: cache, so a Redis timeout serves the hit locally instead of a model call (0 turns it off).
+    cache_near_ttl_s: int = Field(default=120, ge=0)
     graph_store_timeout_ms: int = Field(default=2000, ge=1)
     #: Queries in flight before interactive traffic is shed (batch at 50%, evaluation at 80%).
     max_in_flight: int = Field(default=1024, ge=1)

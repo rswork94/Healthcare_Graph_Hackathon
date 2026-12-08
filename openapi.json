@@ -361,28 +361,6 @@
         "title": "CurationQueue",
         "type": "object"
       },
-      "CypherRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "query": {
-            "maxLength": 2000,
-            "minLength": 5,
-            "title": "Query",
-            "type": "string"
-          },
-          "schema_version": {
-            "default": 1,
-            "minimum": 1.0,
-            "title": "Schema Version",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "query"
-        ],
-        "title": "CypherRequest",
-        "type": "object"
-      },
       "DecisionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -785,6 +763,28 @@
           "to_version"
         ],
         "title": "GraphDiff",
+        "type": "object"
+      },
+      "GraphQueryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Query",
+            "type": "string"
+          },
+          "schema_version": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "GraphQueryRequest",
         "type": "object"
       },
       "GraphVersionInfo": {
@@ -4340,7 +4340,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CypherRequest"
+                "$ref": "#/components/schemas/GraphQueryRequest"
               }
             }
           },
@@ -4524,6 +4524,84 @@
           }
         },
         "summary": "Entity",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
+    "/api/v1/graph/gremlin": {
+      "post": {
+        "description": "Read-only Gremlin subset (Cosmos DB's graph language) through ``mcp-azure-cosmos-graph``.",
+        "operationId": "gremlin_api_v1_graph_gremlin_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Gremlin Api V1 Graph Gremlin Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Gremlin",
         "tags": [
           "graph"
         ]

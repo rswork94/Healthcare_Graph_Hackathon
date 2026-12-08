@@ -282,6 +282,15 @@ class McpHub:
                 )
             if tool == "get_entity":
                 return graph_service.get_entity(snapshot, args["entity_id"])
+            if tool in {"cypher_query", "gremlin_query"}:
+                from hcgraph.mcp_servers import cypher, gremlin
+
+                try:
+                    if tool == "cypher_query":
+                        return cypher.run(snapshot, args["query"])
+                    return gremlin.run(snapshot, args["query"])
+                except (cypher.CypherError, gremlin.GremlinError) as exc:
+                    return {"error": "query_rejected", "detail": str(exc), "row_count": 0, "result_count": 0}
         if server == TELEMETRY:
             if tool == "query_metrics":
                 return telemetry_store.query_metrics(

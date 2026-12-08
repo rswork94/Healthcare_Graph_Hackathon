@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Start N replicas of the API in mock mode for a load test, the way Azure Container Apps runs N
-# replicas behind its ingress: one process each, each with its own var/ directory (caches, SRE
-# ladder, telemetry and incidents are per replica, as in the deployment). k6 and JMeter spread
-# their users over the replicas (BASE_URL with several origins; -Jreplicas for JMeter).
+# replicas behind its ingress: one process each, each with its own var/ directory (SRE ladder,
+# telemetry and incidents are per replica, as in the deployment; the caches are shared through
+# Redis when HCGRAPH_REDIS_URL is set). k6 and JMeter spread their users over the replicas
+# (BASE_URL with several origins; -Jreplicas for JMeter).
 #
 # Usage: tests/load/serve_replicas.sh [replicas] [first port] [scratch dir]
 #   defaults: 4 replicas on 8101..8104, scratch /tmp/hcgraph-load
-# Environment: HCGRAPH_MOCK_LLM_LATENCY_MS (default 2500), the simulated model answer time.
+# Environment: HCGRAPH_MOCK_LLM_LATENCY_MS (default 2500), the simulated model answer time;
+#   HCGRAPH_REDIS_URL (optional), one Redis every replica shares for its caches. Its database is
+#   flushed first so each run starts cold. Unset, each replica keeps an in-process cache.
 #
 # The replicas share one key file. Three test keys are created with `hcgraph key create` and
 # written (mode 0600) to <scratch>/keys.env as KEY_HOSP_ALPHA, KEY_HOSP_BETA and KEY_OPERATOR for k6
@@ -23,6 +26,16 @@ keys_env="$scratch/keys.env"
 keys_props="$scratch/keys.properties"
 
 mkdir -p "$scratch"
+if [[ -n "${HCGRAPH_REDIS_URL:-}" ]]; then
+  redis-cli -u "$HCGRAPH_REDIS_URL" ping >/dev/null 2>&1 ||
+    { echo "no Redis at $HCGRAPH_REDIS_URL: run make redis-up, or set LOAD_REDIS_URL= for in-process caches" >&2; exit 1; }
+  redis-cli -u "$HCGRAPH_REDIS_URL" flushdb >/dev/null
+  export HCGRAPH_REDIS_URL
+  cache="one shared Redis"
+else
+  unset HCGRAPH_REDIS_URL
+  cache="in process per replica"
+fi
 rm -f "$keys_file" "$keys_env" "$keys_props"
 rm -rf "$scratch"/replica-* "$scratch/cli-var"
 
@@ -75,6 +88,6 @@ for url in "${urls[@]}"; do
 done
 
 joined=$(IFS=,; echo "${urls[*]}")
-echo "ready: $replicas replica(s) at $joined (mock model, ${latency_ms} ms simulated latency)"
+echo "ready: $replicas replica(s) at $joined (mock model, ${latency_ms} ms simulated latency, caches: $cache)"
 echo "keys:  $keys_env and $keys_props; logs: $scratch/replica-*/server.log; Ctrl-C stops them"
 wait

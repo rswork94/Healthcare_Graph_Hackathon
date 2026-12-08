@@ -38,7 +38,7 @@ from hcgraph.pipelines.ingest import (
 from hcgraph.pipelines.loaders import load_structured
 from hcgraph.pipelines.normalization import edge_id
 from hcgraph.pipelines.quality import load_gold
-from hcgraph.schemas import Chunk, DocumentStatus, NodeType, RelationType
+from hcgraph.schemas import Chunk, DocumentStatus, Edge, NodeType, RelationType
 from hcgraph.security.phi import contains_phi
 from hcgraph.storage.local import LocalBlobStore, LocalGraphStore
 from hcgraph.storage.snapshot import GraphSnapshot, load_snapshot, read_partition_from_store
@@ -466,6 +466,57 @@ async def test_bundled_snapshot_serves_when_store_and_blob_are_empty(
     assert from_blob is not None
     assert from_blob.sources == {"shared": "blob", "hosp_alpha": "blob"}
     assert sorted(from_blob.edges) == sorted(from_store.edges)
+
+
+class CountingStore(LocalGraphStore):
+    """The file store, counting the adjacency point reads a traversal makes."""
+
+    def __init__(self, root: Path) -> None:
+        super().__init__(root)
+        self.adjacency_reads: list[tuple[str, str]] = []
+
+    async def adjacency(self, hospital_tenant_id: str, entity_id: str) -> list[Edge]:
+        self.adjacency_reads.append((hospital_tenant_id, entity_id))
+        return await super().adjacency(hospital_tenant_id, entity_id)
+
+
+async def test_store_backed_traversal_reads_the_store_and_matches_the_snapshot(ingested: Ingested) -> None:
+    """``graph_backend=store`` (Cosmos DB in Azure): each hop is adjacency point reads from the
+    shared partition and the tenant's own, and the subgraph served is the snapshot's."""
+    from hcgraph.mcp_servers.azure_cosmos_graph import GraphService
+    from hcgraph.storage.registry import SnapshotRegistry
+
+    store = CountingStore(ingested.workspace.root / "graph")
+
+    async def loader(tenant: str, as_of: date | None) -> GraphSnapshot | None:
+        return await load_snapshot(tenant, store=store, as_of=as_of or AS_OF)
+
+    registry = SnapshotRegistry(loader, today=lambda: AS_OF)
+    snapshot = await registry.get("hosp_alpha")
+    assert snapshot is not None
+    degree: dict[str, int] = {}
+    for edge in snapshot.edges.values():
+        for node in (edge.head_id, edge.tail_id):
+            degree[node] = degree.get(node, 0) + 1
+    seeds = sorted(degree, key=lambda n: (-degree[n], n))[:3]
+
+    in_memory = GraphService(registry)
+    from_store = GraphService(registry, store=store, backend="store")
+    reads = 0
+    for hops, top_k in ((1, None), (2, None), (2, 5)):
+        expected = await in_memory.traverse_subgraph("hosp_alpha", seeds, hops, top_k)
+        store.adjacency_reads.clear()
+        served = await from_store.traverse_subgraph("hosp_alpha", seeds, hops, top_k)
+        assert served["backend"] == "store" and "backend" not in expected
+        assert served["edges"], "the seeds have neighbours"
+        assert [e["edge_id"] for e in served["edges"]] == [e["edge_id"] for e in expected["edges"]]
+        assert {n["entity_id"] for n in served["nodes"]} == {n["entity_id"] for n in expected["nodes"]}
+        assert {tenant for tenant, _ in store.adjacency_reads} == {"shared", "hosp_alpha"}
+        assert {node for _, node in store.adjacency_reads} >= set(seeds)
+        reads += len(store.adjacency_reads)
+    assert from_store.store_traversals == 3 and in_memory.store_traversals == 0
+    assert from_store.adjacency_reads == reads
+    await store.close()
 
 
 # ----------------------------------------------------------------------------

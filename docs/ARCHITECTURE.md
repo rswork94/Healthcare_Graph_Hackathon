@@ -42,7 +42,7 @@ flowchart TB
   subgraph stores["Storage (HCGRAPH_STORAGE_BACKEND)"]
     graphstore[("Graph store<br/>local files or Cosmos DB")]
     blob[("Blob store<br/>local files or Azure Blob")]
-    redis[("Redis with RediSearch<br/>optional")]
+    redis[("Redis 8, shared by replicas<br/>RediSearch or vector sets; optional")]
     bundled[("data/snapshot<br/>bundled with the repo")]
     var[("var/: audit log, telemetry,<br/>spend ledger, feedback,<br/>versions, metering, tenants")]
   end
@@ -169,7 +169,7 @@ flowchart TD
 | `cache_lookup` | L1 exact key, then L2 semantic: the candidate must match tenant, cache namespace, entity set, hop budget and mode before the cosine (`cache_cosine_threshold`, 0.94) is even compared. An L1 entry older than `answer_cache_fresh_s` (5 h) is served and refreshed in the background, only while the ladder is normal. A no-evidence abstention of the last `negative_cache_ttl_s` (120 s) is answered from the negative cache. Identical concurrent misses wait for one leader (single-flight, bounded by the request's deadline, else `llm_timeout_s`) and then read what it stored. Abstains when the tenant has no graph. |
 | `hybrid_retrieve` | Seeds, `traverse_subgraph` through MCP to the current hop radius, ranking by dense similarity, personalized PageRank and BM25 (`lexical_rank` flag), RRF (`rrf_k` 60), pruning to `prune_top_k_edges` (15) per seed while keeping every edge on a path between seeds, then the context within `context_token_budget` (2,200 tokens). Passages that carry instructions to a model are screened out (`flagged_chunk_ids`). |
 | `sufficiency_check` | Sufficient when every resolved entity is touched, the seeds are linked, and the question has no unnamed reference such as "that drug" (`BRIDGE_REFERENCE`). Otherwise expands the radius while it is below the effective `max_hops`. |
-| `reason` | With the ladder open, an extractive answer (quoted triples with citations, no model). The answer is also extractive when the tenant's daily LLM budget is used up, when the LLM breaker is open, or when the LLM pool (`llm_max_concurrency`, 32) has no free slot within 50 ms. Otherwise the admission check (token bucket and hourly spend cap), then Claude with the CO-STAR prompt (`prompts/costar.v2.md`) and the bound tools. A 429 on the primary model is retried once on the fallback model. Only in the elevated state is there a deadline (`elevated_deadline_ms`): a late answer is served extractive and the model's answer, if it verifies, fills the cache in the background (`finish_late`). A client that disconnects cancels the model call. On `/query/stream` the model's text is also sent as `draft` events while it is written: released a sentence at a time, PHI-scrubbed and checked for prompt leaks on every release, and replaced by the verified answer (`hcgraph.graph.drafts`, ADR [0012](adr/0012-selectable-model-openrouter-and-streamed-answers.md)). |
+| `reason` | With the ladder open, an extractive answer (quoted triples with citations, no model). The answer is also extractive when the tenant's daily LLM budget is used up, when the LLM breaker is open, or when the LLM pool (`llm_max_concurrency`, 32) has no free slot within 50 ms. Otherwise the admission check (token bucket and hourly spend cap), then Claude with the CO-STAR prompt (`prompts/costar.v3.md`) and the bound tools. A 429 on the primary model is retried once on the fallback model. Only in the elevated state is there a deadline (`elevated_deadline_ms`): a late answer is served extractive and the model's answer, if it verifies, fills the cache in the background (`finish_late`). A client that disconnects cancels the model call. On `/query/stream` the model's text is also sent as `draft` events while it is written: released a sentence at a time, PHI-scrubbed and checked for prompt leaks on every release, and replaced by the verified answer (`hcgraph.graph.drafts`, ADR [0012](adr/0012-selectable-model-openrouter-and-streamed-answers.md)). |
 | `tools` | Runs the model's tool calls with the hop budget enforced: the three typed tools and five MCP tools (`lookup_rxnorm`, `lookup_icd10`, `lookup_cpt`, `find_paths`, `get_entity`). Facts a tool adds become citable evidence. |
 | `citation_verify` | Splits the draft into claims, checks every claim against the cited edge's evidence, removes unsupported sentences and scores faithfulness and coverage. Below `faithfulness_target` (0.95): one retry with the verifier's feedback; after that, the extractive answer. |
 | `phi_scrub_out` | Blocks an answer that leaks the system prompt and redacts PHI and canary tokens. |
@@ -183,6 +183,8 @@ The three cycles, and their bounds:
 1. **Retrieval sufficiency** (`sufficiency_check` to `hybrid_retrieve`): one more hop per pass, up to the effective `max_hops` (2 by default, 1 under load).
 2. **Tool use** (`reason` to `tools` to `reason`): at most one tool round (`tool_rounds < 1`). The system prompt is frozen for the conversation so Claude's thinking signatures stay valid across the round (DECISIONS, M3).
 3. **Citation verification** (`citation_verify` to `reason`): at most one retry (`verify_retries < 1`), then a deterministic extractive answer, marked `degraded`.
+
+**The edge path** (ADR [0014](adr/0014-edge-path-and-shared-redis.md)). `build_query_paths` returns the compiled graph and an `edge` path built from the same node functions. `QueryEngine.answer` first checks the exact answer key (computed from the scrubbed question, a read that counts no hit). On a hit it runs the graph's own nodes in graph order without the Pregel scheduler: `sre_gate`, `red_team_guard`, `phi_scrub_in`, `understand_query`, `entity_resolve`, `cache_lookup` (reusing the entry), `phi_scrub_out`, `cache_store`, `observability`. Updates are merged with `QueryState`'s reducers. A guard stop is served by the same nodes; a miss, a thread, `as_of` and internal callers go to the compiled graph. The trace marks it (`cache_lookup` detail `path: edge`), so an exact hit costs about 1.3 ms in the engine instead of 4.7 ms. `/query/stream` always runs the compiled graph. `HCGRAPH_EDGE_CACHE=false` switches it off.
 
 Answer modes (`hcgraph.schemas.AnswerMode`) tell the reader what they got: `llm_primary`, `llm_fallback`, `extractive`, `cache_exact`, `cache_semantic`, `refused`, `clarification`, `abstained`.
 
@@ -250,7 +252,7 @@ A refusal is 429 with `Retry-After`. `HCGRAPH_LOAD_PROFILE=load_test` skips the 
 | Server | HTTP path | Tools | Backed by |
 |---|---|---|---|
 | `mcp-clinical-terminology` | `/mcp/terminology/` | `lookup_rxnorm`, `lookup_icd10`, `lookup_cpt`, `normalize_entity`, `expand_synonyms` | the terminology gazetteer (`data/terminology`) |
-| `mcp-azure-cosmos-graph` | `/mcp/graph/` | `traverse_subgraph`, `cypher_query` (a read-only subset: one `MATCH`, optional `WHERE`, `RETURN`, `LIMIT` capped at 200), `get_entity`, `find_paths` | the tenant's serving snapshot, or point reads from the graph store with `HCGRAPH_GRAPH_BACKEND=store` |
+| `mcp-azure-cosmos-graph` | `/mcp/graph/` | `traverse_subgraph`, `gremlin_query` (a read-only Gremlin subset, the Cosmos DB graph language: `g.V()`, `has`, `hasLabel`, `out`/`in`/`both`, `outE`/`inV` and the rest of the edge steps, `dedup`, `limit`, then `values`, `valueMap`, `path` or `count`; any other step is refused), `cypher_query` (a read-only subset: one `MATCH`, optional `WHERE`, `RETURN`, `LIMIT` capped at 200), `get_entity`, `find_paths`. Both query languages are parsed and evaluated in process; no query text reaches a database | the tenant's serving snapshot, or point reads from the graph store with `HCGRAPH_GRAPH_BACKEND=store` |
 | `mcp-telemetry-store` | `/mcp/telemetry/` | `query_metrics`, `get_traces`, `list_incidents`, `get_incident` | the telemetry store; the `system` tenant sees all tenants |
 
 ```mermaid
@@ -284,7 +286,7 @@ On the fixed path `McpHub.call` tries the MCP tool with `mcp_timeout_ms` (800 ms
 | Layer | Key | Holds | TTL |
 |---|---|---|---|
 | L0 query embedding | model + hash of the scrubbed query | the query vector | 24 h |
-| L1 answer, exact | namespace + normalized standalone query + hops, `prune_top_k_edges`, `rrf_k`, mode, `as_of`, retrieval flags | a verified answer | `answer_cache_ttl_s` (6 h); after `answer_cache_fresh_s` (5 h) served and refreshed in the background |
+| L1 answer, exact | namespace + normalized standalone query + hops, `prune_top_k_edges`, `rrf_k`, mode, `as_of`, retrieval flags | a verified answer, or an alias: the answer a semantic hit served for this paraphrase, with its cosine (`HCGRAPH_SEMANTIC_ALIAS`) | `answer_cache_ttl_s` (6 h); after `answer_cache_fresh_s` (5 h) served and refreshed in the background |
 | Negative | the L1 key | a no-evidence abstention | `negative_cache_ttl_s` (120 s) |
 | L2 answer, semantic | filters: tenant, namespace, entity set, hops, mode; then cosine at least 0.94 | a pointer to an L1 entry | same as L1 |
 | L3 subgraph | namespace + query + hop radius + pruning settings + mode + flags | the retrieved, pruned context | 15 min |
@@ -300,7 +302,7 @@ Only scrubbed text reaches a key or a value.
 
 Single-flight (`hcgraph.reliability.singleflight`): identical concurrent misses of one answer key wait for one leader and then read its cached answer, so a burst of the same question starts one model call. Embeddings of the same text are computed once in the same way. After start, the engine runs `config/warmup_questions.yaml` through retrieval only (no model call) to fill the embedding and subgraph caches; `/readyz` reports its status.
 
-Backend (`hcgraph.cache.backend`): the engine always wraps its cache in `ResilientCache` behind the `cache` dependency's breaker, also in process. With `HCGRAPH_REDIS_URL` set, Redis is the primary (the semantic layer needs RediSearch: `FT.CREATE`, `FT.SEARCH`), with a `cache_timeout_ms` (150 ms) timeout; a failed call is answered by the in-process cache, and once the breaker opens Redis is left alone until a trial call succeeds. Without Redis the primary is itself an in-process cache, so every process keeps its own, and the `redis_down` chaos fault exercises the same fallback path locally.
+Backend (`hcgraph.cache.backend`): the engine always wraps its cache in `ResilientCache` behind the `cache` dependency's breaker, also in process. With `HCGRAPH_REDIS_URL` set, Redis is the primary and every replica shares it. The semantic layer uses RediSearch (`FT.CREATE`, `FT.SEARCH`) where the server has it, else Redis 8's built-in vector sets (`VADD`, `VSIM … FILTER`), one set per gate combination so the gate is the key (`HCGRAPH_REDIS_VECTOR_BACKEND`, ADR [0014](adr/0014-edge-path-and-shared-redis.md)). Calls have a `cache_timeout_ms` (150 ms) timeout; a failed call is answered by the in-process cache, and once the breaker opens Redis is left alone until a trial call succeeds. With Redis that in-process cache is also a near cache: writes go to both, and what is read from Redis is kept locally for `cache_near_ttl_s` (120 s), so a timeout under load still finds the hit instead of turning it into a model call. Without Redis the primary is itself an in-process cache, so every process keeps its own, and the `redis_down` chaos fault exercises the same fallback path locally.
 
 ## 8. Tenancy
 
@@ -335,8 +337,9 @@ flowchart LR
 |---|---|---|
 | Graph | `LocalGraphStore`: JSON files under `data/processed/graph` | `CosmosGraphStore`: Cosmos DB for NoSQL, container `kg`, partition key `/hospital_tenant_id`, three 768-d cosine DiskANN vector indexes |
 | Blob | `LocalBlobStore`: files under `data/processed/blob` | `AzureBlobStore`: containers `raw-docs` and `graph-snapshots` |
-| Caches | in process | Redis with RediSearch (Azure Managed Redis), in-process fallback |
-| Audit, telemetry, spend ledger, feedback, version registry, metering, tenant registry | files under `var/` | the same files on the replica's volume (not shared; see [DEPLOY_AZURE.md](DEPLOY_AZURE.md)) |
+| Caches | in process, or a local Redis 8 shared by the replicas (`make redis-up`; vector sets) | Redis with RediSearch (Azure Managed Redis), in-process fallback |
+| Traces and incidents | files under `var/telemetry` | `HCGRAPH_TELEMETRY_SINK=cosmos`: `CosmosTelemetryStore`, container `telemetry`, partition key `/hospital_tenant_id` (incidents in `system`), default TTL `telemetry_ttl_days`; the in-memory rollups and recent traces stay, older traces are read back from Cosmos |
+| Audit, spend ledger, feedback, version registry, metering, tenant registry | files under `var/` | the same files on the replica's volume (not shared; see [DEPLOY_AZURE.md](DEPLOY_AZURE.md)) |
 
 `hcgraph.storage.factory` picks the backend from `HCGRAPH_STORAGE_BACKEND`; the Azure SDKs are imported only when `azure` is selected. Both backends pass the same contract tests (`tests/integration/test_storage_contract.py`).
 
@@ -399,7 +402,7 @@ ADRs 0001, 0004 and 0006 were amended on 2026-12-06 to match the code (no Docker
 
 ### Known gaps
 
-- Per-process state: the ladder, incidents, telemetry, breakers, the load shedder, rate-limit counters, single-flight and thread memory live in the process, and the audit log, spend ledger, tenant meter and version registry are files under `var/`. None of it is shared between replicas, and `hcgraph serve` runs one worker.
+- Per-process state: the ladder, incidents, breakers, the load shedder, rate-limit counters, single-flight and thread memory live in the process, and the audit log, spend ledger, tenant meter and version registry are files under `var/`. None of it is shared between replicas, and `hcgraph serve` runs one worker. The caches are shared through Redis when `HCGRAPH_REDIS_URL` is set, and traces and incidents through Cosmos DB with `HCGRAPH_TELEMETRY_SINK=cosmos`.
 - The audit log is a local file with a single writer; there is no durable or shared audit sink yet.
 
 ## 12. Layering contract

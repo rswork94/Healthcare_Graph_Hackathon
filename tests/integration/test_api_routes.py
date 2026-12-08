@@ -118,6 +118,12 @@ def test_graph_explorer(app: FastAPI, client: TestClient) -> None:
         headers=viewer,
     ).json()
     assert cypher["mcp"]["server"] == "mcp-azure-cosmos-graph"
+    gremlin = client.post(
+        f"{API_PREFIX}/graph/gremlin",
+        json={"query": f"g.V('{entity_id}').outE().inV().values('name').limit(5)"},
+        headers=viewer,
+    ).json()
+    assert gremlin["mcp"]["server"] == "mcp-azure-cosmos-graph" and gremlin["results"]
     dag = client.get(f"{API_PREFIX}/dag", headers=viewer).json()
     assert "citation_verify" in dag["query"]["nodes"] and "write_report" in dag["ops"]["nodes"]
     assert "graph TD" in dag["query"]["mermaid"] or "flowchart" in dag["query"]["mermaid"]

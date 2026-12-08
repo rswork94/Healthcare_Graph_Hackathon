@@ -5,6 +5,10 @@ attack throttle: 429; draining: 503) and then load shedding (503 with
 ``Retry-After``). A client that disconnects cancels its request: ``/query``
 watches the connection and cancels the graph, which cancels the in-flight
 model call; a stream is cancelled by the server when its client goes away.
+
+``/query`` also repeats four fields of its body as response headers
+(``ANSWER_HEADERS``), so a load generator can tally answer modes without decoding
+every body.
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ from collections.abc import AsyncIterator, Awaitable
 from datetime import UTC, datetime
 from typing import Annotated, Any, Protocol
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import Field, ValidationError
 
@@ -35,6 +39,9 @@ router = APIRouter(tags=["query"])
 QueryCaller = Annotated[Principal, Depends(require(Scope.QUERY))]
 TelemetryCaller = Annotated[Principal, Depends(require(Scope.TELEMETRY_READ))]
 
+
+#: Response headers of ``/query`` that repeat fields of its body (for load generators).
+ANSWER_HEADERS = ("X-HCGraph-Answer-Mode", "X-HCGraph-Latency-Ms", "X-HCGraph-Degraded", "X-HCGraph-Trace-Id")
 
 #: How often ``/query`` checks whether its client is still connected.
 DISCONNECT_POLL_S = 0.25
@@ -106,17 +113,23 @@ def _check_overrides(state: State, request: QueryRequest) -> None:
 
 
 @router.post("/query", response_model=QueryResponse)
-async def query(request: QueryRequest, state: State, admission: Admitted, http: Request) -> Any:
+async def query(
+    request: QueryRequest, state: State, admission: Admitted, http: Request, response: Response
+) -> Any:
     _check_overrides(state, request)
     engine = state.require_engine()
     try:
-        return await unless_disconnected(
+        answer = await unless_disconnected(
             http, engine.answer(admission.principal, request, priority=admission.priority)
         )
     except ClientGoneError:
-        from fastapi.responses import Response
-
         return Response(status_code=CLIENT_CLOSED_REQUEST)
+    mode, latency, degraded, trace = ANSWER_HEADERS
+    response.headers[mode] = answer.answer_mode.value
+    response.headers[latency] = f"{answer.metrics.latency_ms:.1f}"
+    response.headers[degraded] = "true" if answer.degraded else "false"
+    response.headers[trace] = answer.trace_id
+    return answer
 
 
 @router.post("/query/stream")

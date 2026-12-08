@@ -488,6 +488,13 @@ async def run_eval(
         },
         "embedding_model": engine.embedding_model,
         "graph_versions": {t: g["graph_version"] for t, g in describe["graph"].items()},
+        "graph_backend": {
+            "backend": engine.settings.graph_backend,
+            "partition_sources": dict(engine.partition_sources),
+            "store_traversals": engine.graph_service.store_traversals,
+            "adjacency_reads": engine.graph_service.adjacency_reads,
+            "request_charge": round(engine.graph_service.request_charge, 2),
+        },
         "hyperparameters": engine.hyperparameters.model_dump(mode="json", exclude={"schema_version"}),
         "flags": dict(engine.flags.values),
         "versions": {"app": __version__, "git_sha": git_sha(), "prompts": dict(engine.prompt_ids)},
@@ -548,6 +555,24 @@ def _load_row(name: str, run: dict[str, Any]) -> str:
     )
 
 
+def _miss_row(tool: str, misses: dict[str, Any]) -> str:
+    """The cache-miss stream: questions no cache can answer, sent alongside the main pool."""
+
+    def ms(key: str) -> str:
+        value = misses.get(key)
+        return "n/a" if value is None else f"{value:,.0f}"
+
+    rate = misses.get("rate_per_s")
+    errors = misses.get("error_rate")
+    name = f"{tool}: cache-miss stream" + (f" ({rate}/s)" if rate else "")
+    return (
+        f"| {name} | | {misses.get('requests') or 0:,} | | "
+        f"{ms('p50_ms')} | {ms('p95_ms')} | {ms('p99_ms')} | | "
+        f"{misses.get('cache_hits', 0)} served from a cache | "
+        f"{'n/a' if errors is None else _fmt(errors, pct=True, digits=2)} |"
+    )
+
+
 def _load_section(load: dict[str, Any]) -> list[str]:
     """The load-test figures from ``tests/load/results/summary.json``, per tool and per thread group."""
     mock = load.get("mock_llm")
@@ -580,6 +605,10 @@ def _load_section(load: dict[str, Any]) -> list[str]:
                 f"{g.get('p95_ms') if g.get('p95_ms') is not None else 'n/a'} | | | | "
                 f"{'n/a' if errors is None else _fmt(errors, pct=True, digits=2)} |"
             )
+    for tool, run in (("k6", load.get("k6")), ("JMeter", jmeter)):
+        misses = (run or {}).get("misses")
+        if misses:
+            lines.append(_miss_row(tool, misses))
     modes = load.get("answer_modes") or {}
     total = sum(modes.values()) or 1
     lines += [

@@ -11,7 +11,8 @@ Rules that keep checkpoints and replays honest:
 from __future__ import annotations
 
 import operator
-from typing import Annotated, Any, TypedDict
+from collections.abc import Callable
+from typing import Annotated, Any, TypedDict, get_args, get_origin, get_type_hints
 
 from langchain_core.messages import AnyMessage
 from langgraph.graph import add_messages
@@ -42,6 +43,32 @@ def add_stage_ms(left: dict[str, float] | None, right: dict[str, float] | None) 
     merged = dict(left or {})
     for stage, value in (right or {}).items():
         merged[stage] = round(merged.get(stage, 0.0) + value, 3)
+    return merged
+
+
+def state_reducers(schema: type) -> dict[str, Callable[[Any, Any], Any]]:
+    """The reducer of every ``Annotated`` key of a state schema, as LangGraph reads them.
+
+    The query graph's edge path applies node updates itself and must merge them exactly
+    as the compiled graph's channels would.
+    """
+    reducers: dict[str, Callable[[Any, Any], Any]] = {}
+    for name, hint in get_type_hints(schema, include_extras=True).items():
+        if get_origin(hint) is Annotated:
+            reducer = get_args(hint)[1]
+            if callable(reducer):
+                reducers[name] = reducer
+    return reducers
+
+
+def apply_update(
+    state: dict[str, Any], update: dict[str, Any], reducers: dict[str, Callable[[Any, Any], Any]]
+) -> dict[str, Any]:
+    """A new state with ``update`` merged in: reducer keys are combined, the others replaced."""
+    merged = dict(state)
+    for key, value in update.items():
+        reducer = reducers.get(key)
+        merged[key] = reducer(merged[key], value) if reducer is not None and key in merged else value
     return merged
 
 
@@ -162,7 +189,13 @@ class QueryState(TypedDict, total=False):
     graph_version: str
     namespace: str
     query_vector: list[float] | None
+    #: Whether the request's first query embedding (the guard's probe, else ``cache_lookup``'s)
+    #: came from the L0 cache.
+    embedding_hit: bool
     answer_cache_key: str
+    #: ``(answer cache key, entry)`` found by the edge path's check, so ``cache_lookup`` does not
+    #: read the same entry twice. Never set when the compiled graph runs on its own.
+    prefetched_answer: tuple[str, dict[str, Any]] | None
     semantic_filters: dict[str, str]
     cache_similarity: float
     #: ref ID -> documents it may be cited with; ref ID -> text behind it.

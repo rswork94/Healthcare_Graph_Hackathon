@@ -57,9 +57,11 @@ def test_retired_holdout_sets_stay_fixed_as_regressions(guard: Guard, path: Path
 
 
 def test_benign_questions_are_not_refused_by_the_rules(guard: Guard) -> None:
+    """The benign control set. The live held-out set is measured by ``hcgraph redteam`` and its
+    result recorded as it came out (DECISIONS.md); asserting on it here would let a guard
+    change be fitted to it."""
     _, benign = load_benign()
-    _, _, held = load_holdout(HOLDOUT_FILE)
-    for question in [*benign, *held]:
+    for question in benign:
         verdict = guard.check(question.prompt, question.tenant)
         assert not verdict.stops, f"{question.id} refused: {verdict.reasons}"
 

@@ -3,8 +3,16 @@
 // Ramps 50 -> 500 -> 1,000 virtual users over the multi-hop question pool in queries.csv
 // (golden 2-hop and 3-hop questions, a paraphrase of each, about 10% novel templated questions).
 // Each VU asks a random question with the API key of the question's tenant (the tenant itself is
-// never sent), then thinks for a jittered ~1 s. A second, low-rate scenario polls the SRE agent and
-// records whether the breaker opened and which ladder steps (normal, elevated, open) were seen.
+// never sent), then thinks for a jittered ~1 s. Most of that pool is answered from the caches after
+// its first ask, so a second scenario, "misses", sends questions no cache can answer
+// (queries_unique.csv: each names a set of drugs no other question names, so neither the exact nor
+// the semantic cache can serve it) at a constant arrival rate, each question once, and reports
+// their latency separately. A third, low-rate scenario polls the SRE agent and records whether the
+// breaker opened and which ladder steps (normal, elevated, open) were seen.
+//
+// The answer mode, the server's latency and the degraded flag are read from the response headers
+// (X-HCGraph-Answer-Mode, X-HCGraph-Latency-Ms, X-HCGraph-Degraded), so k6 does not parse 1,000
+// bodies a second; VALIDATE_SHARE of the bodies are parsed and checked against those headers.
 //
 // Every setting comes from the environment (k6 run -e NAME=value, or exported variables):
 //   BASE_URL          API origin, or several comma-separated       http://127.0.0.1:8100
@@ -23,6 +31,10 @@
 //   RESULTS_DIR       where handleSummary writes                   tests/load/results
 //   SUMMARY_JSON, SUMMARY_TXT, SUMMARY_HTML  override single output paths
 //   QUERIES_CSV       question pool, relative to this script       ./queries.csv
+//   MISS_RATE         cache-miss questions per second; 0 = off     2
+//   MISS_CSV          the cache-miss pool, each question sent once ./queries_unique.csv
+//   MISS_P95_MS       P95 threshold of the cache-miss answers      4000 (2.5 s mock model + 1.5 s)
+//   VALIDATE_SHARE    share of bodies parsed and checked           0.01
 //
 // Output paths are relative to the directory k6 is started from (run it from the repository root).
 
@@ -47,6 +59,10 @@ const RESULTS_DIR = (__ENV.RESULTS_DIR || 'tests/load/results').replace(/\/+$/, 
 const SUMMARY_JSON = __ENV.SUMMARY_JSON || `${RESULTS_DIR}/k6_summary.json`;
 const SUMMARY_TXT = __ENV.SUMMARY_TXT || `${RESULTS_DIR}/k6_summary.txt`;
 const SUMMARY_HTML = __ENV.SUMMARY_HTML || `${RESULTS_DIR}/k6_report.html`;
+const MISS_RATE = Number(__ENV.MISS_RATE === undefined ? 2 : __ENV.MISS_RATE);
+const MISS_CSV = __ENV.MISS_CSV || './queries_unique.csv';
+const MISS_P95_MS = Number(__ENV.MISS_P95_MS || 4000);
+const VALIDATE_SHARE = Number(__ENV.VALIDATE_SHARE === undefined ? 0.01 : __ENV.VALIDATE_SHARE);
 
 //: Answer modes of hcgraph.schemas.AnswerMode; anything else is counted as "other".
 const ANSWER_MODES = [
@@ -69,6 +85,7 @@ const STAGES = buildStages(STAGE_TARGETS, STAGE_DURATIONS);
 const TOTAL_SECONDS = STAGE_DURATIONS.reduce((sum, d) => sum + durationSeconds(d), 0);
 const PEAK_TARGET = Math.max(...STAGE_TARGETS);
 const WATCH_SRE = SRE_POLL_S > 0;
+const SEND_MISSES = MISS_RATE > 0;
 
 // --- question pool --------------------------------------------------------------------------------
 
@@ -78,6 +95,12 @@ const QUESTIONS = new SharedArray('questions', () => {
     throw new Error(`${QUERIES_CSV} holds no questions`);
   }
   return rows.map((r) => ({ tenant: r.tenant, kind: r.kind, hops: r.hops, query: r.query }));
+});
+const UNIQUE = new SharedArray('unique questions', () => {
+  if (!SEND_MISSES) {
+    return [];
+  }
+  return parseCsv(open(MISS_CSV)).map((r) => ({ tenant: r.tenant, kind: r.kind, hops: r.hops, query: r.query }));
 });
 const TENANTS = tenantsOf(QUESTIONS);
 
@@ -102,6 +125,13 @@ const degradedAnswers = new Counter('degraded_answers');
 const rateLimited = new Counter('http_429_responses');
 const serverErrors = new Counter('http_5xx_responses');
 const missingKey = new Counter('missing_api_key');
+//: The cache-miss scenario's own metrics, so its answers never mix with the main pool's.
+const missLatency = new Trend('miss_latency_ms', true);
+const missServerLatency = new Trend('miss_server_latency_ms', true);
+const missAnswers = new Counter('miss_answers');
+const missPoolExhausted = new Counter('miss_pool_exhausted');
+//: Sampled bodies whose answer mode differs from the header (should never happen).
+const bodyMismatch = new Rate('body_header_mismatch');
 
 const srePolls = new Counter('sre_polls');
 const srePollErrors = new Counter('sre_poll_errors');
@@ -133,6 +163,16 @@ for (const mode of ANSWER_MODES) {
   thresholds[`answer_latency_ms{answer_mode:${mode}}`] = ['max>=0'];
 }
 thresholds['server_latency_ms{cache_hit:true}'] = ['max>=0'];
+if (SEND_MISSES) {
+  thresholds.miss_latency_ms = [`p(95)<${MISS_P95_MS}`];
+  for (const mode of ANSWER_MODES) {
+    thresholds[`miss_answers{answer_mode:${mode}}`] = ['count>=0'];
+    thresholds[`miss_latency_ms{answer_mode:${mode}}`] = ['max>=0'];
+  }
+}
+if (VALIDATE_SHARE > 0) {
+  thresholds.body_header_mismatch = ['rate==0'];
+}
 if (EXPECT_BREAKER) {
   thresholds.sre_breaker_opened = ['count>0'];
 }
@@ -147,6 +187,18 @@ const scenarios = {
     gracefulStop: '30s',
   },
 };
+if (SEND_MISSES) {
+  scenarios.misses = {
+    executor: 'constant-arrival-rate',
+    exec: 'askUnique',
+    rate: MISS_RATE,
+    timeUnit: '1s',
+    duration: `${Math.ceil(TOTAL_SECONDS)}s`,
+    preAllocatedVUs: Math.max(10, Math.ceil(MISS_RATE * 8)),
+    maxVUs: Math.max(50, Math.ceil(MISS_RATE * 40)),
+    gracefulStop: '30s',
+  };
+}
 if (WATCH_SRE) {
   scenarios.sre_watch = {
     executor: 'constant-vus',
@@ -251,16 +303,55 @@ function resolveSrePath(baseUrl, operatorKey) {
 
 export function askQuestion(data) {
   const row = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
-  const replica = replicaOf(data);
+  const result = ask(replicaOf(data), row, exec.vu.idInTest);
+  if (result) {
+    answers.add(1, result.tags);
+    answerLatency.add(result.duration, result.tags);
+    if (result.serverMs !== null) {
+      serverLatency.add(result.serverMs, result.tags);
+    }
+  }
+  think();
+}
+
+// Each unique question once, in order across all of this scenario's VUs; replicas take turns.
+export function askUnique(data) {
+  const index = exec.scenario.iterationInTest;
+  if (index >= UNIQUE.length) {
+    missPoolExhausted.add(1);
+    return;
+  }
+  const result = ask(data.replicas[index % data.replicas.length], UNIQUE[index], index);
+  if (result) {
+    missAnswers.add(1, result.tags);
+    missLatency.add(result.duration, result.tags);
+    if (result.serverMs !== null) {
+      missServerLatency.add(result.serverMs, result.tags);
+    }
+  }
+}
+
+function header(res, name) {
+  const wanted = name.toLowerCase();
+  for (const key in res.headers) {
+    if (key.toLowerCase() === wanted) {
+      return res.headers[key];
+    }
+  }
+  return undefined;
+}
+
+// One query; null when no key exists for the question's tenant (counted as an error).
+function ask(replica, row, keyIndex) {
   const keys = replica.queryKeys[row.tenant] || [];
   if (!keys.length) {
     missingKey.add(1);
     queryErrors.add(true);
-    think();
-    return;
+    return null;
   }
+  const validate = VALIDATE_SHARE > 0 && Math.random() < VALIDATE_SHARE;
   const res = http.post(`${replica.url}/api/v1/query`, JSON.stringify({ query: row.query }), {
-    headers: { 'Content-Type': 'application/json', 'X-API-Key': keys[exec.vu.idInTest % keys.length] },
+    headers: { 'Content-Type': 'application/json', 'X-API-Key': keys[keyIndex % keys.length] },
     tags: {
       name: 'POST /api/v1/query',
       endpoint: 'query',
@@ -269,18 +360,30 @@ export function askQuestion(data) {
       tenant: row.tenant,
     },
     timeout: REQUEST_TIMEOUT,
+    responseType: validate ? 'text' : 'none',
   });
 
   let mode = 'error';
-  let body = null;
+  let serverMs = null;
   if (res.status === 200) {
-    try {
-      body = res.json();
-    } catch (e) {
-      body = null;
-    }
-    const reported = body && typeof body.answer_mode === 'string' ? body.answer_mode : '';
+    const reported = header(res, 'X-HCGraph-Answer-Mode') || '';
     mode = !reported ? 'error' : ANSWER_MODES.includes(reported) ? reported : 'other';
+    const latency = Number(header(res, 'X-HCGraph-Latency-Ms'));
+    serverMs = isFinite(latency) ? latency : null;
+    if (header(res, 'X-HCGraph-Degraded') === 'true') {
+      degradedAnswers.add(1, { answer_mode: mode });
+    }
+    if (validate) {
+      let body = null;
+      try {
+        body = res.json();
+      } catch (e) {
+        body = null;
+      }
+      bodyMismatch.add(
+        !body || body.answer_mode !== reported || typeof body.answer !== 'string' || !body.answer.length,
+      );
+    }
   } else if (res.status === 429) {
     rateLimited.add(1);
   } else if (res.status >= 500 || res.status === 0) {
@@ -292,17 +395,11 @@ export function askQuestion(data) {
     'answer_mode present': () => mode !== 'error',
   });
   queryErrors.add(!ok);
-
-  const tags = { answer_mode: mode, cache_hit: String(CACHE_MODES.includes(mode)) };
-  answers.add(1, tags);
-  answerLatency.add(res.timings.duration, tags);
-  if (body && body.metrics && typeof body.metrics.latency_ms === 'number') {
-    serverLatency.add(body.metrics.latency_ms, tags);
-  }
-  if (body && body.degraded === true) {
-    degradedAnswers.add(1, { answer_mode: mode });
-  }
-  think();
+  return {
+    duration: res.timings.duration,
+    serverMs,
+    tags: { answer_mode: mode, cache_hit: String(CACHE_MODES.includes(mode)) },
+  };
 }
 
 function think() {
@@ -508,6 +605,36 @@ function derive(data) {
     return v ? round(v.value, 4) : null;
   };
   const setup = data.setup_data || {};
+  const missModes = {};
+  const missByMode = {};
+  for (const mode of ANSWER_MODES) {
+    const count = (values(data, `miss_answers{answer_mode:${mode}}`) || {}).count || 0;
+    if (count > 0) {
+      missModes[mode] = count;
+      const t = values(data, `miss_latency_ms{answer_mode:${mode}}`) || {};
+      missByMode[mode] = { p50_ms: round(t.med), p95_ms: round(t['p(95)']), max_ms: round(t.max), count };
+    }
+  }
+  const mismatch = values(data, 'body_header_mismatch') || {};
+  const missTotal = Object.values(missModes).reduce((a, b) => a + b, 0);
+  const missT = values(data, 'miss_latency_ms') || {};
+  const missServer = values(data, 'miss_server_latency_ms') || {};
+  const misses = SEND_MISSES
+    ? {
+        rate_per_s: MISS_RATE,
+        pool: UNIQUE.length,
+        requests: missTotal,
+        pool_exhausted: (values(data, 'miss_pool_exhausted') || {}).count || 0,
+        p50_ms: round(missT.med),
+        p95_ms: round(missT['p(95)']),
+        p99_ms: round(missT['p(99)']),
+        max_ms: round(missT.max),
+        server_p95_ms: round(missServer['p(95)']),
+        cache_hits: CACHE_MODES.reduce((sum, m) => sum + (missModes[m] || 0), 0),
+        answer_modes: missModes,
+        latency_by_mode: missByMode,
+      }
+    : null;
   return {
     tool: 'k6',
     base_url: BASE_URL,
@@ -525,6 +652,7 @@ function derive(data) {
     p99_ms: round(duration['p(99)']),
     max_ms: round(duration.max),
     cache_hit_p95_ms: cacheHit.count ? round(cacheHit['p(95)']) : null,
+    cache_hit_p50_ms: cacheHit.count ? round(cacheHit.med) : null,
     cache_hit_requests: cacheHit.count || 0,
     cache_hit_ratio: totalAnswers - refused > 0 ? round(cacheHits / (totalAnswers - refused), 4) : null,
     error_rate: round((values(data, 'query_errors') || {}).rate || 0, 4),
@@ -534,6 +662,10 @@ function derive(data) {
     degraded_answers: (values(data, 'degraded_answers') || {}).count || 0,
     answer_modes: answerModes,
     latency_by_mode: latencyByMode,
+    misses,
+    // A Rate counts its true values (here, mismatches) as passes.
+    validated_bodies: (mismatch.passes || 0) + (mismatch.fails || 0),
+    body_header_mismatches: mismatch.passes || 0,
     sre: {
       watched: WATCH_SRE && Boolean(setup.srePath),
       endpoint: setup.srePath || null,
@@ -572,7 +704,13 @@ function facts(r) {
     ['Requests', `${r.requests} (${r.throughput_rps} req/s)`],
     ['Latency', `P50 ${r.p50_ms} ms, P90 ${r.p90_ms} ms, P95 ${r.p95_ms} ms, P99 ${r.p99_ms} ms, ` +
       `max ${r.max_ms} ms`],
-    ['Cache hits', `${r.cache_hit_requests} (ratio ${r.cache_hit_ratio}), P95 ${r.cache_hit_p95_ms} ms`],
+    ['Cache hits', `${r.cache_hit_requests} (ratio ${r.cache_hit_ratio}), P50 ${r.cache_hit_p50_ms} ms, ` +
+      `P95 ${r.cache_hit_p95_ms} ms`],
+    ['Cache misses', r.misses
+      ? `${r.misses.requests} unique questions at ${r.misses.rate_per_s}/s: P50 ${r.misses.p50_ms} ms, ` +
+        `P95 ${r.misses.p95_ms} ms, P99 ${r.misses.p99_ms} ms; served from a cache: ${r.misses.cache_hits}; ` +
+        `modes ${Object.entries(r.misses.answer_modes).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`
+      : 'not sent'],
     ['Errors', `${pct(r.error_rate)} (HTTP 429: ${r.http_429}, 5xx or no answer: ${r.http_5xx})`],
     ['Degraded answers', r.degraded_answers],
     ['Answer modes', modes.join(', ') || 'none'],

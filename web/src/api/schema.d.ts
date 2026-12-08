@@ -394,6 +394,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/graph/gremlin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gremlin
+         * @description Read-only Gremlin subset (Cosmos DB's graph language) through ``mcp-azure-cosmos-graph``.
+         */
+        post: operations["gremlin_api_v1_graph_gremlin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/graph/neighborhood": {
         parameters: {
             query?: never;
@@ -1488,16 +1508,6 @@ export interface components {
              */
             schema_version: number;
         };
-        /** CypherRequest */
-        CypherRequest: {
-            /** Query */
-            query: string;
-            /**
-             * Schema Version
-             * @default 1
-             */
-            schema_version: number;
-        };
         /** DecisionRequest */
         DecisionRequest: {
             /**
@@ -1700,6 +1710,16 @@ export interface components {
             schema_version: number;
             /** To Version */
             to_version: string;
+        };
+        /** GraphQueryRequest */
+        GraphQueryRequest: {
+            /** Query */
+            query: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
         };
         /** GraphVersionInfo */
         GraphVersionInfo: {
@@ -3308,7 +3328,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CypherRequest"];
+                "application/json": components["schemas"]["GraphQueryRequest"];
             };
         };
         responses: {
@@ -3383,6 +3403,44 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gremlin_api_v1_graph_gremlin_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-API-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GraphQueryRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

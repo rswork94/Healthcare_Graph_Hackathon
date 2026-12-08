@@ -28,3 +28,9 @@ paths = [
     # keeps a test's fake key without the `gitleaks:allow` comment next to it in the .py file.
     '''(^|/)__pycache__/''',
 ]
+
+[[allowlists]]
+description = "The generated load-test question pool (tests/load/build_queries.py): drug-name combinations such as sulfamethoxazole/trimethoprim, which the generic-api-key rule misreads; it holds no credentials"
+paths = [
+    '''^tests/load/queries_unique\.csv$''',
+]

@@ -377,6 +377,9 @@ env_entries() {
   env_entry HCGRAPH_COSMOS_ENDPOINT "$COSMOS_ENDPOINT"
   env_entry HCGRAPH_COSMOS_DATABASE "$COSMOS_DATABASE"
   env_entry HCGRAPH_COSMOS_CONTAINER_GRAPH "$COSMOS_CONTAINER"
+  # Traces and incidents in one Cosmos container every replica writes to (created on first use).
+  env_entry HCGRAPH_TELEMETRY_SINK cosmos
+  env_entry HCGRAPH_COSMOS_CONTAINER_TELEMETRY telemetry
   env_entry HCGRAPH_EMBEDDING_DIM "$EMBEDDING_DIM"
   env_secret HCGRAPH_COSMOS_KEY "$KV_COSMOS_KEY"
   env_entry HCGRAPH_BLOB_CONTAINER_RAW "$BLOB_CONTAINER_RAW"

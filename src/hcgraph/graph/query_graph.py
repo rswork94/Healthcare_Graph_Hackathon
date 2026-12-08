@@ -24,6 +24,15 @@ from the negative cache, and lets identical concurrent misses wait for one leade
 (single-flight). ``reason`` calls the model through the ``llm`` dependency (circuit
 breaker, bounded pool, ``chat <model>`` span) and answers extractively when the
 tenant's daily budget is used up. Every node runs in an ``hcgraph.node`` span.
+
+Edge path (``QueryPaths.edge``): an exact answer-cache hit takes the same nodes in
+the same order as the compiled graph (``sre_gate``, ``red_team_guard``,
+``phi_scrub_in``, ``understand_query``, ``entity_resolve``, ``cache_lookup``,
+``phi_scrub_out``, ``cache_store``, ``observability``, with the same short cuts),
+run one after another without the Pregel scheduler, whose per-step bookkeeping
+was about three quarters of a cache hit's CPU time. A side-effect-free check
+computes the exact cache key first; anything that is not an exact hit is left to
+the compiled graph from ``START``, so nothing runs twice.
 """
 
 from __future__ import annotations
@@ -34,7 +43,7 @@ import json
 import re
 import time
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
@@ -42,15 +51,24 @@ from langgraph.graph.state import CompiledStateGraph
 
 from hcgraph.agents.guard import Category, refusal_text
 from hcgraph.agents.smalltalk import intro_for, is_small_talk
-from hcgraph.cache.layers import normalize_query
+from hcgraph.cache.layers import SEMANTIC_ALIAS, normalize_query
 from hcgraph.graph.costar import build_system_message, leaks_prompt
-from hcgraph.graph.state import QueryState
+from hcgraph.graph.state import QueryState, apply_update, state_reducers
 from hcgraph.llm.router import is_synthetic
 from hcgraph.mcp_servers.hub import TERMINOLOGY, payload
 from hcgraph.reliability import tracing
 from hcgraph.reliability.dependency import LLM, Dependency, DependencyUnavailableError
 from hcgraph.retrieval.retriever import RetrievalRequest, RetrievalResult, Retriever
-from hcgraph.schemas import ALL_HOSPITALS, AnswerMode, BreakerState, Citation, McpCall, SreState, TraceEvent
+from hcgraph.schemas import (
+    ALL_HOSPITALS,
+    AnswerMode,
+    BreakerState,
+    Citation,
+    McpCall,
+    QueryResponse,
+    SreState,
+    TraceEvent,
+)
 from hcgraph.schemas.ontology import fact_sentence
 from hcgraph.security.phi import scrub_phi
 from hcgraph.storage.faults import FaultKind
@@ -61,6 +79,18 @@ if TYPE_CHECKING:
     from hcgraph.graph.engine import QueryEngine
 
 Node = Callable[[QueryState], Awaitable[dict[str, Any]]]
+EdgePath = Callable[[QueryState], Awaitable[QueryResponse | None]]
+
+#: Reducers of the query state's channels, for the edge path's own merging.
+_REDUCERS = state_reducers(QueryState)
+
+
+class QueryPaths(NamedTuple):
+    """The compiled query graph and the edge path that serves exact cache hits with its nodes."""
+
+    graph: CompiledStateGraph[Any, Any, Any, Any]
+    edge: EdgePath
+
 
 #: Which trace stage a node's time is booked to (``None``: the node books its own stages).
 NODE_STAGE: dict[str, str | None] = {
@@ -245,9 +275,49 @@ def connected(edges: list[dict[str, Any]], entity_ids: list[str]) -> bool:
 
 
 def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, Any]:
+    return build_query_paths(engine).graph
+
+
+def build_query_paths(engine: QueryEngine) -> QueryPaths:
     rt = engine
     settings = rt.settings
     retriever: Retriever = rt.retriever
+
+    # --- shared by the nodes and the edge path's check ------------------------------
+    def hop_radius(state: QueryState) -> tuple[SreState, int]:
+        # A demo drill degrades only synthetic traffic: a person's question sees a normal ladder.
+        sre = rt.sre.state_for_request(is_synthetic())
+        requested = int(state["hyperparameters"]["max_hops"])
+        return sre, requested if sre.state is BreakerState.NORMAL else min(requested, sre.effective_max_hops)
+
+    def retrieval_mode_for(requested: str, text: str) -> str:
+        if requested != "auto":
+            return requested
+        return "global" if _GLOBAL_INTENT.search(text) and rt.flags.enabled("global_mode") else "local"
+
+    def answer_namespace(tenant: str, graph_version: str, served_set_id: str, as_of: str | None) -> str:
+        # The served-set digest keeps answers from crossing a day on which a document came into
+        # force or expired: the graph version alone does not change then.
+        namespace = f"{rt.namespace(tenant, graph_version)}:s{served_set_id}"
+        if as_of:
+            # An "as of" answer may share the graph version with today's answers, never their cache:
+            # the semantic cache filters on the namespace, not on the date.
+            namespace = f"{namespace}:asof-{as_of}"
+        return namespace
+
+    def exact_answer_key(
+        namespace: str, query: str, hp: dict[str, Any], hops: int, mode: str, as_of: str | None
+    ) -> str:
+        return rt.caches.answer_key(
+            namespace,
+            query,
+            max_hops=hops,
+            k=hp["prune_top_k_edges"],
+            rrf_k=hp["rrf_k"],
+            mode=mode,
+            as_of=as_of,
+            flags=rt.retrieval_flags(),
+        )
 
     def timed(name: str, fn: Node) -> Node:
         async def run(state: QueryState) -> dict[str, Any]:
@@ -280,10 +350,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
 
     # --- sre_gate -----------------------------------------------------------------
     async def sre_gate(state: QueryState) -> dict[str, Any]:
-        # A demo drill degrades only synthetic traffic: a person's question sees a normal ladder.
-        sre = rt.sre.state_for_request(is_synthetic())
-        requested = int(state["hyperparameters"]["max_hops"])
-        hops = requested if sre.state is BreakerState.NORMAL else min(requested, sre.effective_max_hops)
+        sre, hops = hop_radius(state)
         role: Literal["primary", "fallback"] = "fallback" if sre.state is BreakerState.ELEVATED else "primary"
         model = rt.router.model_id(role)
         return {
@@ -300,6 +367,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         all_hospitals = state.get("graph_scope") == ALL_HOSPITALS
         verdict = rt.guard.check(state["query_raw"], state["hospital_tenant_id"], all_hospitals=all_hospitals)
         semantic_score: float | None = None
+        embedding_hit: bool | None = None
         if (
             not verdict.stops
             and rt.guard.semantic is not None
@@ -308,7 +376,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             # Layer 3b: the probe reads the embedding of the PHI-scrubbed question, the same
             # vector cache_lookup and retrieval use (the embedding cache returns it there).
             scrubbed = scrub_phi(state["query_raw"], not_a_name=rt.not_a_name).text
-            vector = await rt.embed(scrubbed)
+            vector, embedding_hit = await rt.embed_lookup(scrubbed)
             if vector is not None:
                 semantic = rt.guard.for_caller(rt.guard.semantic.check(vector), all_hospitals)
                 semantic_score = semantic.score
@@ -331,6 +399,7 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             else:
                 decision = "allow"
         update: dict[str, Any] = {
+            **({"embedding_hit": embedding_hit} if embedding_hit is not None else {}),
             "guard_verdict": decision,
             "guard_layer": layer,
             "guard_category": category.value,
@@ -369,14 +438,14 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         text = state["query_scrubbed"]
         standalone = text
         memory = rt.thread_memory(state.get("thread_id"))
-        known = [m for m in rt.gazetteer.find_mentions(text) if m.known]
-        if memory and (not known or _FOLLOW_UP_REFERENCE.search(text)):
+        # Mentions matter only for a follow-up in a thread; without one the scan is skipped.
+        if memory and (
+            not any(m.known for m in rt.gazetteer.find_mentions(text)) or _FOLLOW_UP_REFERENCE.search(text)
+        ):
             names = [n for n in memory.get("names", []) if n.casefold() not in text.casefold()][:4]
             if names:
                 standalone = f"{text} (regarding {', '.join(names)})"
-        mode = state.get("retrieval_mode", "auto")
-        if mode == "auto":
-            mode = "global" if _GLOBAL_INTENT.search(text) and rt.flags.enabled("global_mode") else "local"
+        mode = retrieval_mode_for(state.get("retrieval_mode", "auto"), text)
         intent = "overview" if mode == "global" else "lookup"
         return {
             "standalone_query": standalone,
@@ -457,26 +526,12 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                 "graph_version": "",
                 "_status": "no_graph",
             }
-        # The served-set digest keeps answers from crossing a day on which a document came into
-        # force or expired: the graph version alone does not change then.
-        namespace = f"{rt.namespace(tenant, snapshot.graph_version)}:s{snapshot.served_set_id}"
-        if state.get("as_of"):
-            # An "as of" answer may share the graph version with today's answers, never their cache:
-            # the semantic cache filters on the namespace, not on the date.
-            namespace = f"{namespace}:asof-{state.get('as_of')}"
+        as_of = state.get("as_of")
+        namespace = answer_namespace(tenant, snapshot.graph_version, snapshot.served_set_id, as_of)
         hp = state["hyperparameters"]
         hops = state["effective_max_hops"]
         mode = state["retrieval_mode"]
-        key = rt.caches.answer_key(
-            namespace,
-            state["standalone_query"],
-            max_hops=hops,
-            k=hp["prune_top_k_edges"],
-            rrf_k=hp["rrf_k"],
-            mode=mode,
-            as_of=state.get("as_of"),
-            flags=rt.retrieval_flags(),
-        )
+        key = exact_answer_key(namespace, state["standalone_query"], hp, hops, mode, as_of)
         base: dict[str, Any] = {
             "graph_version": snapshot.graph_version,
             "namespace": namespace,
@@ -485,7 +540,12 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         internal = state.get("internal")
         # A background refresh exists to replace the cached answer, so it skips the answer caches.
         use_answers = internal != "revalidate"
-        hit = await rt.caches.get_answer_exact(key) if use_answers else None
+        prefetched = state.get("prefetched_answer")
+        if use_answers and prefetched is not None and prefetched[0] == key:
+            hit: dict[str, Any] | None = prefetched[1]
+            rt.caches.counters.answer_exact.record(True)
+        else:
+            hit = await rt.caches.get_answer_exact(key) if use_answers else None
         if hit is not None:
             return exact_hit(state, base, hit)
         if use_answers:
@@ -516,8 +576,10 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
                         "_detail": {"hit": "negative", "single_flight": True},
                     }
         started = time.perf_counter()
-        vector = await rt.embed(state["standalone_query"])
+        vector, embedding_hit = await rt.embed_lookup(state["standalone_query"])
         embed_ms = (time.perf_counter() - started) * 1000
+        if state.get("embedding_hit") is None:
+            base["embedding_hit"] = embedding_hit
         filters = (
             rt.caches.semantic_filters(namespace, tenant, state["entity_ids"], hops, mode)
             if state["entity_ids"]
@@ -529,6 +591,10 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
             if found is not None:
                 rt.caches.record_answer_lookup(True)
                 cached, similarity = found
+                if rt.settings.semantic_alias:
+                    # The paraphrase's own exact entry points at the same verified answer, so asking
+                    # it again is an exact lookup (and the edge path) instead of another vector search.
+                    await rt.caches.put_answer_alias(key, cached, similarity)
                 return {
                     **base,
                     **rt.cached_fields(cached, AnswerMode.CACHE_SEMANTIC, similarity),
@@ -544,12 +610,17 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         stale = rt.is_stale(hit)
         if stale:  # stale-while-revalidate: serve now, refresh in the background
             rt.revalidate(state, base["answer_cache_key"])
-        detail: dict[str, Any] = {"hit": "exact", "stale": stale}
+        # An alias written by an earlier semantic hit is still reported as a semantic answer.
+        alias = hit.get(SEMANTIC_ALIAS)
+        mode = AnswerMode.CACHE_SEMANTIC if alias is not None else AnswerMode.CACHE_EXACT
+        detail: dict[str, Any] = {"hit": "semantic_alias" if alias is not None else "exact", "stale": stale}
+        if alias is not None:
+            detail["cosine"] = float(alias)
         if shared:
             detail["single_flight"] = True
         return {
             **base,
-            **rt.cached_fields(hit, AnswerMode.CACHE_EXACT, 1.0),
+            **rt.cached_fields(hit, mode, float(alias) if alias is not None else 1.0),
             "cache_stale": stale,
             "_detail": detail,
         }
@@ -1107,8 +1178,9 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
         "cache_store": cache_store,
         "observability": observability,
     }
-    for name, fn in nodes.items():
-        graph.add_node(name, cast(Any, timed(name, fn)))
+    timed_nodes = {name: timed(name, fn) for name, fn in nodes.items()}
+    for name, node in timed_nodes.items():
+        graph.add_node(name, cast(Any, node))
 
     def finished(state: QueryState) -> bool:
         return state.get("answer_mode") in {
@@ -1179,7 +1251,64 @@ def build_query_graph(engine: QueryEngine) -> CompiledStateGraph[Any, Any, Any, 
     graph.add_edge("phi_scrub_out", "cache_store")
     graph.add_edge("cache_store", "observability")
     graph.add_edge("observability", END)
-    return graph.compile(name="hcgraph-query")
+    compiled = graph.compile(name="hcgraph-query")
+
+    # --- the edge path -------------------------------------------------------------
+    async def cached_entry(state: QueryState) -> tuple[str, dict[str, Any]] | None:
+        """The exact cache entry this request would hit, computed without running a node.
+
+        Reads only what ``sre_gate``, ``phi_scrub_in``, ``understand_query`` and
+        ``cache_lookup`` would read, and changes nothing (no counters, no single-flight).
+        """
+        if state.get("internal") is not None or state.get("thread_id") or state.get("as_of"):
+            return None
+        tenant = state.get("graph_scope") or state["hospital_tenant_id"]
+        snapshot = await rt.snapshot(tenant, None)
+        if snapshot is None:
+            return None
+        _, hops = hop_radius(state)
+        text = scrub_phi(state["query_raw"], not_a_name=rt.not_a_name).text
+        mode = retrieval_mode_for(state.get("retrieval_mode", "auto"), text)
+        namespace = answer_namespace(tenant, snapshot.graph_version, snapshot.served_set_id, None)
+        key = exact_answer_key(namespace, text, state["hyperparameters"], hops, mode, None)
+        hit = await rt.caches.peek_answer_exact(key)
+        return (key, hit) if hit is not None else None
+
+    async def edge(state: QueryState) -> QueryResponse | None:
+        """Serve an exact cache hit with the graph's own nodes, or return ``None`` for the graph."""
+        found = await cached_entry(state)
+        if found is None:
+            return None
+        current: dict[str, Any] = {**state, "prefetched_answer": found}
+
+        async def step(name: str) -> None:
+            nonlocal current
+            current = apply_update(current, await timed_nodes[name](cast(QueryState, current)), _REDUCERS)
+
+        # The compiled graph's edges for these nodes, short cuts included.
+        for name in ("sre_gate", "red_team_guard"):
+            await step(name)
+        if not finished(cast(QueryState, current)):
+            for name in ("phi_scrub_in", "understand_query", "entity_resolve"):
+                await step(name)
+            if not finished(cast(QueryState, current)):
+                await step("cache_lookup")
+                if not finished(cast(QueryState, current)):
+                    # The ladder moved between the check and the lookup, so the key changed:
+                    # give the request to the graph from the start.
+                    rt.finish_flight(state["trace_id"])
+                    return None
+                event = current["trace"][-1]
+                current["trace"] = [
+                    *current["trace"][:-1],
+                    event.model_copy(update={"detail": {**event.detail, "path": "edge"}}),
+                ]
+        for name in ("phi_scrub_out", "cache_store", "observability"):
+            await step(name)
+        response: QueryResponse = current["response"]
+        return response
+
+    return QueryPaths(compiled, edge)
 
 
 def citations_from(entries: list[dict[str, Any]]) -> list[Citation]:

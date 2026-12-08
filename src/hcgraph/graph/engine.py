@@ -53,7 +53,7 @@ from hcgraph.config import REPO_ROOT, FeatureFlags, Hyperparameters, Settings
 from hcgraph.graph.costar import costar_prompt, prompt_sha256
 from hcgraph.graph.drafts import AnswerDraft
 from hcgraph.graph.ops_graph import build_ops_graph
-from hcgraph.graph.query_graph import add_usage, build_query_graph, message_text, scrub_answer, usage_of
+from hcgraph.graph.query_graph import add_usage, build_query_paths, message_text, scrub_answer, usage_of
 from hcgraph.graph.state import QueryState
 from hcgraph.llm.capabilities import applied_temperature, estimate_cost_usd
 from hcgraph.llm.embeddings import build_embeddings, embedding_model_id
@@ -110,13 +110,13 @@ from hcgraph.security import Principal, Role
 from hcgraph.security.limits import RequestLimiter
 from hcgraph.security.metering import TenantMeter, utc_day
 from hcgraph.security.tenants import TenantRegistry
-from hcgraph.storage.factory import build_blob_store, build_graph_store
+from hcgraph.storage.factory import build_blob_store, build_graph_store, build_telemetry_store
 from hcgraph.storage.faults import FaultInjector, FaultKind, InjectedFaultError
 from hcgraph.storage.lifecycle import GraphLifecycle
 from hcgraph.storage.overrides import OverrideStore, apply_overrides, served_version
 from hcgraph.storage.registry import SnapshotRegistry
 from hcgraph.storage.snapshot import GraphSnapshot, PartitionRecords, combine_hospitals, load_partition
-from hcgraph.storage.telemetry import LocalTelemetryStore, request_failed
+from hcgraph.storage.telemetry import request_failed
 from hcgraph.terminology.gazetteer import load_gazetteer
 from hcgraph.tools.citation_verifier import verify_answer
 from hcgraph.tools.typed_tools import build_typed_tools, clinical_term_check
@@ -224,7 +224,7 @@ class QueryEngine:
             build_cache_backend(settings, dependency=self.deps[CACHE], faults=self.faults),
             answer_ttl_s=settings.answer_cache_ttl_s,
         )
-        self.telemetry = LocalTelemetryStore(settings.var_dir / "telemetry")
+        self.telemetry = build_telemetry_store(settings)
         self.graph_service = GraphService(
             self.snapshots,
             store=self.store if settings.graph_backend == "store" else None,
@@ -275,7 +275,9 @@ class QueryEngine:
         self.template_rca_until = 0.0
         self.embedding_mismatch = False
         self.started = False
-        self.query_graph = build_query_graph(self)
+        paths = build_query_paths(self)
+        self.query_graph = paths.graph
+        self.edge_path = paths.edge
         self.ops_graph = build_ops_graph(self)
         self._ops_task: asyncio.Task[None] | None = None
         self.ops_ticks = 0
@@ -388,6 +390,7 @@ class QueryEngine:
         for task in list(self.background):
             task.cancel()
         await self.observability.stop()
+        await self.telemetry.close()
         self.persist()
         await self.notifier.close()
         await self.hub.close()
@@ -863,9 +866,13 @@ class QueryEngine:
         )
 
     async def embed(self, text: str) -> list[float] | None:
+        return (await self.embed_lookup(text))[0]
+
+    async def embed_lookup(self, text: str) -> tuple[list[float] | None, bool]:
+        """The query vector, and whether it came from the L0 cache."""
         cached = await self.caches.get_embedding(self.embedding_model, text)
         if cached is not None:
-            return cached
+            return cached, True
 
         async def compute() -> list[float]:
             vector: list[float] = await self.deps[EMBEDDING].run_blocking(self.embeddings.embed_query, text)
@@ -877,9 +884,9 @@ class QueryEngine:
             )
         except Exception as exc:
             log(logger, logging.ERROR, "embedding failed", error=type(exc).__name__)
-            return None
+            return None, False
         await self.caches.put_embedding(self.embedding_model, text, vector)
-        return vector
+        return vector, False
 
     # --- single-flight and stale-while-revalidate ------------------------------------------------
 
@@ -1300,8 +1307,13 @@ class QueryEngine:
                     tenant_scope(principal.graph_scope),
                     as_of_scope(request.as_of),
                 ):
-                    final = await self.query_graph.ainvoke(state, {"recursion_limit": RECURSION_LIMIT})
-                    response: QueryResponse = final["response"]
+                    edge = await self.edge_path(state) if self.settings.edge_cache else None
+                    if edge is not None:
+                        self.counters["edge_hits"] += 1
+                        response: QueryResponse = edge
+                    else:
+                        final = await self.query_graph.ainvoke(state, {"recursion_limit": RECURSION_LIMIT})
+                        response = final["response"]
                     if span.is_recording():
                         span.set_attribute("hcgraph.answer_mode", response.answer_mode.value)
                 return response
@@ -1520,7 +1532,7 @@ class QueryEngine:
                 estimated_cost_usd=round(cost, 6),
             ),
             cache=CacheStats(
-                embedding_hit=False,
+                embedding_hit=bool(state.get("embedding_hit")),
                 subgraph_hit=any(
                     e.node == "hybrid_retrieve" and e.detail.get("subgraph_cache")
                     for e in state.get("trace", [])

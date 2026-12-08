@@ -1,26 +1,63 @@
 {
   "schema": "hcgraph-load-summary/1",
-  "generated_at": "2026-12-06T04:27:19+00:00",
+  "generated_at": "2026-12-08T18:55:02+00:00",
   "tool": "k6",
   "tools": [
     "k6",
     "JMeter"
   ],
-  "peak_vus": 1000,
-  "requests": 293192,
-  "throughput_rps": 304.8,
-  "p50_ms": 537.7,
-  "p95_ms": 2404.8,
-  "p99_ms": 2612.4,
-  "max_ms": 3517.9,
-  "cache_hit_p95_ms": 2401.5,
-  "cache_hit_ratio": 0.9953,
+  "peak_vus": 1017,
+  "requests": 525519,
+  "throughput_rps": 545.9,
+  "p50_ms": 10.1,
+  "p95_ms": 266.5,
+  "p99_ms": 618.7,
+  "max_ms": 2704.5,
+  "cache_hit_p95_ms": 263.6,
+  "cache_hit_ratio": 0.9988,
   "error_rate": 0,
   "answer_modes": {
-    "cache_exact": 173882,
-    "cache_semantic": 117920,
-    "llm_primary": 411,
-    "extractive": 979
+    "cache_exact": 311229,
+    "cache_semantic": 213669,
+    "llm_primary": 121,
+    "extractive": 500
+  },
+  "misses": {
+    "rate_per_s": 2,
+    "pool": 3600,
+    "requests": 1920,
+    "pool_exhausted": 0,
+    "p50_ms": 2621.1,
+    "p95_ms": 3754.4,
+    "p99_ms": 5016.3,
+    "max_ms": 10316.5,
+    "server_p95_ms": 3670.2,
+    "cache_hits": 0,
+    "answer_modes": {
+      "llm_primary": 1692,
+      "extractive": 226,
+      "error": 2
+    },
+    "latency_by_mode": {
+      "llm_primary": {
+        "p50_ms": 2641.7,
+        "p95_ms": 3820.1,
+        "max_ms": 10316.5,
+        "count": 1692
+      },
+      "extractive": {
+        "p50_ms": 78.2,
+        "p95_ms": 1817.6,
+        "max_ms": 1839.6,
+        "count": 226
+      },
+      "error": {
+        "p50_ms": 7.4,
+        "p95_ms": 11.7,
+        "max_ms": 12.1,
+        "count": 2
+      }
+    }
   },
   "breaker_opened": true,
   "ladder_steps_seen": [
@@ -35,69 +72,109 @@
   },
   "passed": {
     "p95_ms": true,
-    "cache_hit_p95_ms": false,
+    "cache_hit_p95_ms": true,
     "error_rate": true
   },
   "mock_llm": true,
-  "note": "mock model, 2.5 s simulated model latency, 4 API replicas and the load generator on one 8-core laptop; k6 50 -> 500 -> 1,000 VUs over 16 minutes; JMeter shortened: 120 s ramp to 1,000 threads, 60 s hold, then 300 s endurance at 200 threads",
+  "note": "mock model, 2.5 s simulated model latency, 4 API replicas sharing one Redis and the load generator on one 8-core laptop",
   "k6": {
     "tool": "k6",
     "replicas": 4,
-    "started_at": "2026-12-05T19:35:58.345Z",
-    "test_duration_s": 961.8,
+    "started_at": "2026-12-08T18:19:24.247Z",
+    "test_duration_s": 962.7,
     "configured_peak_vus": 1000,
-    "peak_vus": 1000,
-    "requests": 293192,
-    "throughput_rps": 304.8,
-    "p50_ms": 537.7,
-    "p90_ms": 2270,
-    "p95_ms": 2404.8,
-    "p99_ms": 2612.4,
-    "max_ms": 3517.9,
-    "cache_hit_p95_ms": 2401.5,
-    "cache_hit_requests": 291802,
-    "cache_hit_ratio": 0.9953,
+    "peak_vus": 1017,
+    "requests": 525519,
+    "throughput_rps": 545.9,
+    "p50_ms": 10.1,
+    "p90_ms": 78.7,
+    "p95_ms": 266.5,
+    "p99_ms": 618.7,
+    "max_ms": 2704.5,
+    "cache_hit_p95_ms": 263.6,
+    "cache_hit_p50_ms": 10,
+    "cache_hit_requests": 524898,
+    "cache_hit_ratio": 0.9988,
     "error_rate": 0,
     "http_failed_rate": 0,
     "http_429": 0,
-    "http_5xx": 0,
-    "degraded_answers": 979,
+    "http_5xx": 2,
+    "degraded_answers": 726,
     "answer_modes": {
-      "cache_exact": 173882,
-      "cache_semantic": 117920,
-      "llm_primary": 411,
-      "extractive": 979
+      "cache_exact": 311229,
+      "cache_semantic": 213669,
+      "llm_primary": 121,
+      "extractive": 500
     },
     "latency_by_mode": {
       "cache_exact": {
-        "p50_ms": 533.3,
-        "p95_ms": 2385,
-        "max_ms": 3320.1,
-        "count": 173882
+        "p50_ms": 10.1,
+        "p95_ms": 262.4,
+        "max_ms": 2334.2,
+        "count": 311229
       },
       "cache_semantic": {
-        "p50_ms": 540.1,
-        "p95_ms": 2426.5,
-        "max_ms": 3517.9,
-        "count": 117920
+        "p50_ms": 10,
+        "p95_ms": 265.3,
+        "max_ms": 2336.9,
+        "count": 213669
       },
       "llm_primary": {
-        "p50_ms": 2527.3,
-        "p95_ms": 2578.6,
-        "max_ms": 2770,
-        "count": 411
+        "p50_ms": 2539.3,
+        "p95_ms": 2614.9,
+        "max_ms": 2704.5,
+        "count": 121
       },
       "extractive": {
-        "p50_ms": 59,
-        "p95_ms": 1818.6,
-        "max_ms": 1916.2,
-        "count": 979
+        "p50_ms": 23.5,
+        "p95_ms": 1817.5,
+        "max_ms": 2024.4,
+        "count": 500
       }
     },
+    "misses": {
+      "rate_per_s": 2,
+      "pool": 3600,
+      "requests": 1920,
+      "pool_exhausted": 0,
+      "p50_ms": 2621.1,
+      "p95_ms": 3754.4,
+      "p99_ms": 5016.3,
+      "max_ms": 10316.5,
+      "server_p95_ms": 3670.2,
+      "cache_hits": 0,
+      "answer_modes": {
+        "llm_primary": 1692,
+        "extractive": 226,
+        "error": 2
+      },
+      "latency_by_mode": {
+        "llm_primary": {
+          "p50_ms": 2641.7,
+          "p95_ms": 3820.1,
+          "max_ms": 10316.5,
+          "count": 1692
+        },
+        "extractive": {
+          "p50_ms": 78.2,
+          "p95_ms": 1817.6,
+          "max_ms": 1839.6,
+          "count": 226
+        },
+        "error": {
+          "p50_ms": 7.4,
+          "p95_ms": 11.7,
+          "max_ms": 12.1,
+          "count": 2
+        }
+      }
+    },
+    "validated_bodies": 5293,
+    "body_header_mismatches": 0,
     "sre": {
       "watched": true,
       "endpoint": "/api/v1/sre",
-      "polls": 692,
+      "polls": 764,
       "poll_errors": 0,
       "max_breaker_level": "open",
       "min_effective_max_hops": 1
@@ -109,19 +186,21 @@
       "open"
     ],
     "server": {
-      "p95_ms": 1598.77,
-      "cache_hit_p95_ms": 1592.16,
+      "p95_ms": 51.79,
+      "cache_hit_p95_ms": 41.17,
       "cache_hit_ratio": 0.9952,
-      "requests": 293219,
+      "requests": 527437,
       "error_rate": 0
     },
     "thresholds": {
       "http_req_duration{scenario:queries}: p(95)<2500": true,
-      "query_errors: rate<0.01": true,
       "http_req_failed{scenario:queries}: rate<0.01": true,
-      "answer_latency_ms{cache_hit:true}: p(95)<400": false
+      "query_errors: rate<0.01": true,
+      "body_header_mismatch: rate==0": true,
+      "answer_latency_ms{cache_hit:true}: p(95)<400": true,
+      "miss_latency_ms: p(95)<4000": true
     },
-    "thresholds_passed": false,
+    "thresholds_passed": true,
     "stages": [
       {
         "duration": "1m",
@@ -156,37 +235,51 @@
   "jmeter": {
     "tool": "JMeter",
     "source": "jtl",
-    "peak_vus": 1000,
-    "requests": 115043,
-    "duration_s": 479.9,
-    "throughput_rps": 239.71,
-    "p50_ms": 24.0,
-    "p90_ms": 1694.0,
-    "p95_ms": 1912.0,
-    "p99_ms": 2393.0,
-    "max_ms": 3650.0,
-    "cache_hit_p95_ms": 1886.0,
-    "cache_hit_requests": 112825,
-    "cache_hit_ratio": 0.9807,
-    "error_rate": 0.0,
+    "peak_vus": 1010,
+    "requests": 405399,
+    "duration_s": 660.6,
+    "throughput_rps": 613.72,
+    "p50_ms": 9.0,
+    "p90_ms": 68.0,
+    "p95_ms": 221.0,
+    "p99_ms": 595.0,
+    "max_ms": 2903.0,
+    "cache_hit_p95_ms": 218.0,
+    "cache_hit_requests": 405016,
+    "cache_hit_ratio": 0.9991,
+    "error_rate": 0.0003,
     "answer_modes": {
-      "cache_exact": 76350,
-      "cache_semantic": 36475,
-      "extractive": 1717,
-      "llm_primary": 501
+      "cache_exact": 220470,
+      "cache_semantic": 184546,
+      "extractive": 112,
+      "http_Non HTTP response code: java.net.SocketException": 132,
+      "llm_primary": 139
     },
     "by_thread_group": {
       "Endurance": {
-        "requests": 53092,
-        "p95_ms": 21.0,
+        "requests": 425,
+        "p95_ms": 2607.0,
         "error_rate": 0.0,
-        "peak_threads": 200
+        "peak_threads": 199
       },
       "Sustained throughput": {
-        "requests": 61951,
-        "p95_ms": 2026.0,
-        "error_rate": 0.0,
+        "requests": 404974,
+        "p95_ms": 221.0,
+        "error_rate": 0.0003,
         "peak_threads": 1000
+      }
+    },
+    "misses": {
+      "requests": 645,
+      "p50_ms": 2689.0,
+      "p95_ms": 3963.6,
+      "p99_ms": 5646.7,
+      "max_ms": 7437.0,
+      "error_rate": 0.0,
+      "cache_hits": 0,
+      "answer_modes": {
+        "extractive": 54,
+        "llm_primary": 591
       }
     }
   },
@@ -194,51 +287,51 @@
     {
       "file": "tests/load/results/collector_timeline_k6_8101.jsonl",
       "polls": 193,
-      "first_at": "2026-12-05T19:35:58.066+00:00",
-      "last_at": "2026-12-05T19:51:58.582+00:00",
+      "first_at": "2026-12-08T18:19:23.680+00:00",
+      "last_at": "2026-12-08T18:35:24.119+00:00",
       "poll_errors": 1,
       "mock_llm": true,
-      "peak_rolling_p95_ms": 2574.8,
+      "peak_rolling_p95_ms": 2709.8,
       "peak_rolling_error_rate": 0.0,
-      "last_cache_hit_ratio": 1.0,
+      "last_cache_hit_ratio": 0.9961,
       "caches_at_end": {
         "answer_exact": {
-          "hits": 42947,
-          "misses": 32429,
-          "ratio": 0.5698
+          "hits": 130638,
+          "misses": 654,
+          "ratio": 0.995
         },
         "answer_semantic": {
-          "hits": 29642,
-          "misses": 497,
-          "ratio": 0.9835
+          "hits": 42,
+          "misses": 612,
+          "ratio": 0.0642
         },
         "embedding": {
-          "hits": 103051,
-          "misses": 174,
-          "ratio": 0.9983
+          "hits": 131434,
+          "misses": 512,
+          "ratio": 0.9961
         },
         "negative": {
           "hits": 0,
-          "misses": 32429,
+          "misses": 654,
           "ratio": 0.0
         },
-        "rolling_answer_hit_ratio": 1.0,
+        "rolling_answer_hit_ratio": 0.984,
         "subgraph": {
-          "hits": 318,
-          "misses": 240,
-          "ratio": 0.5699
+          "hits": 98,
+          "misses": 850,
+          "ratio": 0.1034
         }
       },
       "trace_writer_at_end": {
         "dropped": 0,
-        "in_flight": 0,
+        "in_flight": 1,
         "kept_responses": 3000,
         "queued": 0,
         "replayed": 0,
-        "sampled_out": 64437,
+        "sampled_out": 116575,
         "spool_files": 0,
         "spooled": 0,
-        "written": 8643
+        "written": 14710
       },
       "admission_rejected_at_end": 0,
       "breaker_opened": true,
@@ -250,61 +343,37 @@
       "min_effective_max_hops": 1,
       "transitions": [
         {
-          "at": "2026-12-05T19:36:00.032640+00:00",
+          "at": "2026-12-08T18:19:42.187278+00:00",
+          "from": "normal",
+          "reason": "SLO burn: latency error budget burning 18.5x over 1h and 18.5x over 5m (alert at 14.4x, page)",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:19:57.294109+00:00",
+          "from": "elevated",
+          "reason": "P95 2625 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-08T18:20:37.352078+00:00",
           "from": "open",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "elevated"
         },
         {
-          "at": "2026-12-05T19:36:15.054547+00:00",
+          "at": "2026-12-08T18:20:52.373042+00:00",
           "from": "elevated",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "normal"
         },
         {
-          "at": "2026-12-05T19:36:25.128033+00:00",
+          "at": "2026-12-08T18:21:52.433635+00:00",
           "from": "normal",
-          "reason": "P95 2557 ms over 60 s exceeds the 2500 ms target",
+          "reason": "P95 2518 ms over 60 s exceeds the 2500 ms target",
           "to": "elevated"
         },
         {
-          "at": "2026-12-05T19:36:40.145288+00:00",
-          "from": "elevated",
-          "reason": "P95 2574 ms over 60 s exceeds the 2500 ms target",
-          "to": "open"
-        },
-        {
-          "at": "2026-12-05T19:37:10.179390+00:00",
-          "from": "open",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:37:25.190695+00:00",
-          "from": "elevated",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "normal"
-        },
-        {
-          "at": "2026-12-05T19:37:40.208103+00:00",
-          "from": "normal",
-          "reason": "P95 2521 ms over 60 s exceeds the 2500 ms target",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:37:55.221998+00:00",
-          "from": "elevated",
-          "reason": "P95 2521 ms over 60 s exceeds the 2500 ms target",
-          "to": "open"
-        },
-        {
-          "at": "2026-12-05T19:38:40.276960+00:00",
-          "from": "open",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:38:55.290885+00:00",
+          "at": "2026-12-08T18:22:07.463732+00:00",
           "from": "elevated",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "normal"
@@ -314,53 +383,16 @@
     {
       "file": "tests/load/results/collector_timeline_k6_8102.jsonl",
       "polls": 193,
-      "first_at": "2026-12-05T19:35:58.123+00:00",
-      "last_at": "2026-12-05T19:51:58.663+00:00",
-      "poll_errors": 2,
-      "mock_llm": true,
-      "peak_rolling_p95_ms": 2573.6,
+      "first_at": "2026-12-08T18:19:23.675+00:00",
+      "last_at": "2026-12-08T18:35:24.101+00:00",
+      "poll_errors": 3,
+      "mock_llm": null,
+      "peak_rolling_p95_ms": 2647.7,
       "peak_rolling_error_rate": 0.0,
-      "last_cache_hit_ratio": 1.0,
-      "caches_at_end": {
-        "answer_exact": {
-          "hits": 42839,
-          "misses": 33243,
-          "ratio": 0.5631
-        },
-        "answer_semantic": {
-          "hits": 30321,
-          "misses": 429,
-          "ratio": 0.986
-        },
-        "embedding": {
-          "hits": 104165,
-          "misses": 174,
-          "ratio": 0.9983
-        },
-        "negative": {
-          "hits": 0,
-          "misses": 33243,
-          "ratio": 0.0
-        },
-        "rolling_answer_hit_ratio": 1.0,
-        "subgraph": {
-          "hits": 255,
-          "misses": 238,
-          "ratio": 0.5172
-        }
-      },
-      "trace_writer_at_end": {
-        "dropped": 0,
-        "in_flight": 0,
-        "kept_responses": 3000,
-        "queued": 0,
-        "replayed": 0,
-        "sampled_out": 64959,
-        "spool_files": 0,
-        "spooled": 0,
-        "written": 8624
-      },
-      "admission_rejected_at_end": 0,
+      "last_cache_hit_ratio": null,
+      "caches_at_end": null,
+      "trace_writer_at_end": null,
+      "admission_rejected_at_end": null,
       "breaker_opened": true,
       "ladder_steps_seen": [
         "normal",
@@ -370,73 +402,49 @@
       "min_effective_max_hops": 1,
       "transitions": [
         {
-          "at": "2026-12-05T19:36:10.046848+00:00",
-          "from": "open",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:36:25.132154+00:00",
-          "from": "elevated",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "normal"
-        },
-        {
-          "at": "2026-12-05T19:36:30.137908+00:00",
+          "at": "2026-12-08T18:19:37.168107+00:00",
           "from": "normal",
-          "reason": "P95 2575 ms over 60 s exceeds the 2500 ms target",
+          "reason": "SLO burn: latency error budget burning 18.2x over 1h and 18.2x over 5m (alert at 14.4x, page)",
           "to": "elevated"
         },
         {
-          "at": "2026-12-05T19:36:45.163073+00:00",
+          "at": "2026-12-08T18:19:52.212712+00:00",
           "from": "elevated",
-          "reason": "P95 2569 ms over 60 s exceeds the 2500 ms target",
+          "reason": "P95 2615 ms over 60 s exceeds the 2500 ms target",
           "to": "open"
         },
         {
-          "at": "2026-12-05T19:37:10.189082+00:00",
+          "at": "2026-12-08T18:20:27.246084+00:00",
           "from": "open",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "elevated"
         },
         {
-          "at": "2026-12-05T19:37:25.203173+00:00",
+          "at": "2026-12-08T18:20:42.281475+00:00",
           "from": "elevated",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "normal"
         },
         {
-          "at": "2026-12-05T19:37:35.213792+00:00",
+          "at": "2026-12-08T18:20:57.324070+00:00",
           "from": "normal",
-          "reason": "P95 2513 ms over 60 s exceeds the 2500 ms target",
+          "reason": "P95 2517 ms over 60 s exceeds the 2500 ms target",
           "to": "elevated"
         },
         {
-          "at": "2026-12-05T19:37:50.251776+00:00",
+          "at": "2026-12-08T18:21:12.345594+00:00",
           "from": "elevated",
-          "reason": "P95 2511 ms over 60 s exceeds the 2500 ms target",
+          "reason": "P95 2518 ms over 60 s exceeds the 2500 ms target",
           "to": "open"
         },
         {
-          "at": "2026-12-05T19:38:25.282539+00:00",
+          "at": "2026-12-08T18:22:02.392876+00:00",
           "from": "open",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "elevated"
         },
         {
-          "at": "2026-12-05T19:38:40.295691+00:00",
-          "from": "elevated",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "normal"
-        },
-        {
-          "at": "2026-12-05T19:39:00.325644+00:00",
-          "from": "normal",
-          "reason": "P95 2514 ms over 60 s exceeds the 2500 ms target",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:39:25.354803+00:00",
+          "at": "2026-12-08T18:22:17.407489+00:00",
           "from": "elevated",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "normal"
@@ -446,51 +454,51 @@
     {
       "file": "tests/load/results/collector_timeline_k6_8103.jsonl",
       "polls": 193,
-      "first_at": "2026-12-05T19:35:58.097+00:00",
-      "last_at": "2026-12-05T19:51:58.634+00:00",
-      "poll_errors": 1,
+      "first_at": "2026-12-08T18:19:23.672+00:00",
+      "last_at": "2026-12-08T18:35:24.149+00:00",
+      "poll_errors": 3,
       "mock_llm": true,
-      "peak_rolling_p95_ms": 2573.5,
+      "peak_rolling_p95_ms": 2645.0,
       "peak_rolling_error_rate": 0.0,
-      "last_cache_hit_ratio": 1.0,
+      "last_cache_hit_ratio": 0.9962,
       "caches_at_end": {
         "answer_exact": {
-          "hits": 42841,
-          "misses": 33092,
-          "ratio": 0.5642
+          "hits": 131218,
+          "misses": 656,
+          "ratio": 0.995
         },
         "answer_semantic": {
-          "hits": 30301,
-          "misses": 435,
-          "ratio": 0.9858
+          "hits": 32,
+          "misses": 620,
+          "ratio": 0.0491
         },
         "embedding": {
-          "hits": 104139,
-          "misses": 174,
-          "ratio": 0.9983
+          "hits": 131993,
+          "misses": 529,
+          "ratio": 0.996
         },
         "negative": {
           "hits": 0,
-          "misses": 33092,
+          "misses": 656,
           "ratio": 0.0
         },
-        "rolling_answer_hit_ratio": 1.0,
+        "rolling_answer_hit_ratio": 0.984,
         "subgraph": {
-          "hits": 272,
-          "misses": 222,
-          "ratio": 0.5506
+          "hits": 101,
+          "misses": 866,
+          "ratio": 0.1044
         }
       },
       "trace_writer_at_end": {
         "dropped": 0,
-        "in_flight": 0,
+        "in_flight": 2,
         "kept_responses": 3000,
         "queued": 0,
         "replayed": 0,
-        "sampled_out": 64907,
+        "sampled_out": 117092,
         "spool_files": 0,
         "spooled": 0,
-        "written": 8664
+        "written": 14770
       },
       "admission_rejected_at_end": 0,
       "breaker_opened": true,
@@ -502,61 +510,25 @@
       "min_effective_max_hops": 1,
       "transitions": [
         {
-          "at": "2026-12-05T19:36:00.301872+00:00",
-          "from": "open",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:36:15.316960+00:00",
-          "from": "elevated",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "normal"
-        },
-        {
-          "at": "2026-12-05T19:36:25.330403+00:00",
+          "at": "2026-12-08T18:19:42.177131+00:00",
           "from": "normal",
-          "reason": "P95 2574 ms over 60 s exceeds the 2500 ms target",
+          "reason": "SLO burn: latency error budget burning 18.8x over 1h and 18.8x over 5m (alert at 14.4x, page)",
           "to": "elevated"
         },
         {
-          "at": "2026-12-05T19:36:40.347006+00:00",
+          "at": "2026-12-08T18:19:57.218383+00:00",
           "from": "elevated",
-          "reason": "P95 2570 ms over 60 s exceeds the 2500 ms target",
+          "reason": "P95 2602 ms over 60 s exceeds the 2500 ms target; SLO burn: latency error budget burning 6.2x over 6h and 6.2x over 30m (alert at 6x, page)",
           "to": "open"
         },
         {
-          "at": "2026-12-05T19:37:10.394641+00:00",
+          "at": "2026-12-08T18:20:42.297594+00:00",
           "from": "open",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "elevated"
         },
         {
-          "at": "2026-12-05T19:37:25.408858+00:00",
-          "from": "elevated",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "normal"
-        },
-        {
-          "at": "2026-12-05T19:37:40.440150+00:00",
-          "from": "normal",
-          "reason": "P95 2519 ms over 60 s exceeds the 2500 ms target",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:37:55.452185+00:00",
-          "from": "elevated",
-          "reason": "P95 2519 ms over 60 s exceeds the 2500 ms target",
-          "to": "open"
-        },
-        {
-          "at": "2026-12-05T19:38:40.498213+00:00",
-          "from": "open",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:38:55.513975+00:00",
+          "at": "2026-12-08T18:20:57.319690+00:00",
           "from": "elevated",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "normal"
@@ -566,351 +538,39 @@
     {
       "file": "tests/load/results/collector_timeline_k6_8104.jsonl",
       "polls": 193,
-      "first_at": "2026-12-05T19:35:58.094+00:00",
-      "last_at": "2026-12-05T19:51:58.647+00:00",
-      "poll_errors": 1,
+      "first_at": "2026-12-08T18:19:23.680+00:00",
+      "last_at": "2026-12-08T18:35:24.066+00:00",
+      "poll_errors": 2,
       "mock_llm": true,
-      "peak_rolling_p95_ms": 2547.8,
+      "peak_rolling_p95_ms": 2691.0,
       "peak_rolling_error_rate": 0.0,
-      "last_cache_hit_ratio": 1.0,
+      "last_cache_hit_ratio": 0.9962,
       "caches_at_end": {
         "answer_exact": {
-          "hits": 45264,
-          "misses": 30148,
-          "ratio": 0.6002
+          "hits": 131069,
+          "misses": 691,
+          "ratio": 0.9948
         },
         "answer_semantic": {
-          "hits": 27666,
-          "misses": 345,
-          "ratio": 0.9877
+          "hits": 36,
+          "misses": 652,
+          "ratio": 0.0523
         },
         "embedding": {
-          "hits": 101112,
-          "misses": 174,
-          "ratio": 0.9983
+          "hits": 131915,
+          "misses": 530,
+          "ratio": 0.996
         },
         "negative": {
           "hits": 0,
-          "misses": 30148,
+          "misses": 691,
           "ratio": 0.0
         },
-        "rolling_answer_hit_ratio": 1.0,
+        "rolling_answer_hit_ratio": 0.986,
         "subgraph": {
-          "hits": 178,
-          "misses": 229,
-          "ratio": 0.4373
-        }
-      },
-      "trace_writer_at_end": {
-        "dropped": 0,
-        "in_flight": 0,
-        "kept_responses": 3000,
-        "queued": 0,
-        "replayed": 0,
-        "sampled_out": 64709,
-        "spool_files": 0,
-        "spooled": 0,
-        "written": 8560
-      },
-      "admission_rejected_at_end": 0,
-      "breaker_opened": true,
-      "ladder_steps_seen": [
-        "normal",
-        "elevated",
-        "open"
-      ],
-      "min_effective_max_hops": 1,
-      "transitions": [
-        {
-          "at": "2026-12-05T19:36:10.253389+00:00",
-          "from": "open",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:36:25.272610+00:00",
-          "from": "elevated",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "normal"
-        },
-        {
-          "at": "2026-12-05T19:36:30.278458+00:00",
-          "from": "normal",
-          "reason": "P95 2526 ms over 60 s exceeds the 2500 ms target",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:36:45.292281+00:00",
-          "from": "elevated",
-          "reason": "P95 2528 ms over 60 s exceeds the 2500 ms target",
-          "to": "open"
-        },
-        {
-          "at": "2026-12-05T19:37:00.328405+00:00",
-          "from": "open",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:37:15.348482+00:00",
-          "from": "elevated",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "normal"
-        },
-        {
-          "at": "2026-12-05T19:37:25.429321+00:00",
-          "from": "normal",
-          "reason": "P95 2527 ms over 60 s exceeds the 2500 ms target",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:37:40.452129+00:00",
-          "from": "elevated",
-          "reason": "P95 2518 ms over 60 s exceeds the 2500 ms target",
-          "to": "open"
-        },
-        {
-          "at": "2026-12-05T19:38:15.480259+00:00",
-          "from": "open",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:38:30.492051+00:00",
-          "from": "elevated",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "normal"
-        },
-        {
-          "at": "2026-12-05T19:38:45.520311+00:00",
-          "from": "normal",
-          "reason": "P95 2512 ms over 60 s exceeds the 2500 ms target",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:39:00.535105+00:00",
-          "from": "elevated",
-          "reason": "P95 2517 ms over 60 s exceeds the 2500 ms target",
-          "to": "open"
-        },
-        {
-          "at": "2026-12-05T19:39:25.554637+00:00",
-          "from": "open",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-05T19:39:40.570248+00:00",
-          "from": "elevated",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "normal"
-        }
-      ]
-    },
-    {
-      "file": "tests/load/results/collector_timeline_jmeter_8101.jsonl",
-      "polls": 97,
-      "first_at": "2026-12-06T04:18:56.667+00:00",
-      "last_at": "2026-12-06T04:26:56.859+00:00",
-      "poll_errors": 0,
-      "mock_llm": true,
-      "peak_rolling_p95_ms": 2596.0,
-      "peak_rolling_error_rate": 0.0,
-      "last_cache_hit_ratio": 1.0,
-      "caches_at_end": {
-        "answer_exact": {
-          "hits": 19565,
-          "misses": 9519,
-          "ratio": 0.6727
-        },
-        "answer_semantic": {
-          "hits": 8633,
-          "misses": 552,
-          "ratio": 0.9399
-        },
-        "embedding": {
-          "hits": 37761,
-          "misses": 174,
-          "ratio": 0.9954
-        },
-        "negative": {
-          "hits": 0,
-          "misses": 9519,
-          "ratio": 0.0
-        },
-        "rolling_answer_hit_ratio": 1.0,
-        "subgraph": {
-          "hits": 434,
-          "misses": 265,
-          "ratio": 0.6209
-        }
-      },
-      "trace_writer_at_end": {
-        "dropped": 0,
-        "in_flight": 0,
-        "kept_responses": 3000,
-        "queued": 0,
-        "replayed": 0,
-        "sampled_out": 25176,
-        "spool_files": 0,
-        "spooled": 0,
-        "written": 3568
-      },
-      "admission_rejected_at_end": 0,
-      "breaker_opened": true,
-      "ladder_steps_seen": [
-        "normal",
-        "elevated",
-        "open"
-      ],
-      "min_effective_max_hops": 1,
-      "transitions": [
-        {
-          "at": "2026-12-06T04:19:05.032001+00:00",
-          "from": "normal",
-          "reason": "P95 2573 ms over 60 s exceeds the 2500 ms target",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-06T04:19:20.394905+00:00",
-          "from": "elevated",
-          "reason": "P95 2575 ms over 60 s exceeds the 2500 ms target",
-          "to": "open"
-        },
-        {
-          "at": "2026-12-06T04:19:40.643588+00:00",
-          "from": "open",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-06T04:19:55.688061+00:00",
-          "from": "elevated",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "normal"
-        }
-      ]
-    },
-    {
-      "file": "tests/load/results/collector_timeline_jmeter_8102.jsonl",
-      "polls": 97,
-      "first_at": "2026-12-06T04:18:56.672+00:00",
-      "last_at": "2026-12-06T04:26:56.856+00:00",
-      "poll_errors": 0,
-      "mock_llm": true,
-      "peak_rolling_p95_ms": 2658.1,
-      "peak_rolling_error_rate": 0.0,
-      "last_cache_hit_ratio": 1.0,
-      "caches_at_end": {
-        "answer_exact": {
-          "hits": 18709,
-          "misses": 10209,
-          "ratio": 0.647
-        },
-        "answer_semantic": {
-          "hits": 9249,
-          "misses": 569,
-          "ratio": 0.942
-        },
-        "embedding": {
-          "hits": 38171,
-          "misses": 175,
-          "ratio": 0.9954
-        },
-        "negative": {
-          "hits": 0,
-          "misses": 10209,
-          "ratio": 0.0
-        },
-        "rolling_answer_hit_ratio": 1.0,
-        "subgraph": {
-          "hits": 453,
-          "misses": 264,
-          "ratio": 0.6318
-        }
-      },
-      "trace_writer_at_end": {
-        "dropped": 0,
-        "in_flight": 2,
-        "kept_responses": 3000,
-        "queued": 0,
-        "replayed": 0,
-        "sampled_out": 24952,
-        "spool_files": 0,
-        "spooled": 0,
-        "written": 3568
-      },
-      "admission_rejected_at_end": 0,
-      "breaker_opened": true,
-      "ladder_steps_seen": [
-        "normal",
-        "elevated",
-        "open"
-      ],
-      "min_effective_max_hops": 1,
-      "transitions": [
-        {
-          "at": "2026-12-06T04:19:05.022155+00:00",
-          "from": "normal",
-          "reason": "P95 2587 ms over 60 s exceeds the 2500 ms target",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-06T04:19:20.308310+00:00",
-          "from": "elevated",
-          "reason": "P95 2590 ms over 60 s exceeds the 2500 ms target",
-          "to": "open"
-        },
-        {
-          "at": "2026-12-06T04:19:40.642285+00:00",
-          "from": "open",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "elevated"
-        },
-        {
-          "at": "2026-12-06T04:19:55.746591+00:00",
-          "from": "elevated",
-          "reason": "recovered: no alerts for 3 health checks",
-          "to": "normal"
-        }
-      ]
-    },
-    {
-      "file": "tests/load/results/collector_timeline_jmeter_8103.jsonl",
-      "polls": 97,
-      "first_at": "2026-12-06T04:18:56.669+00:00",
-      "last_at": "2026-12-06T04:26:56.852+00:00",
-      "poll_errors": 1,
-      "mock_llm": true,
-      "peak_rolling_p95_ms": 2629.0,
-      "peak_rolling_error_rate": 0.0,
-      "last_cache_hit_ratio": 1.0,
-      "caches_at_end": {
-        "answer_exact": {
-          "hits": 18999,
-          "misses": 10142,
-          "ratio": 0.652
-        },
-        "answer_semantic": {
-          "hits": 9137,
-          "misses": 571,
-          "ratio": 0.9412
-        },
-        "embedding": {
-          "hits": 38242,
-          "misses": 174,
-          "ratio": 0.9955
-        },
-        "negative": {
-          "hits": 0,
-          "misses": 10142,
-          "ratio": 0.0
-        },
-        "rolling_answer_hit_ratio": 1.0,
-        "subgraph": {
-          "hits": 460,
-          "misses": 266,
-          "ratio": 0.6336
+          "hits": 127,
+          "misses": 854,
+          "ratio": 0.1295
         }
       },
       "trace_writer_at_end": {
@@ -919,10 +579,10 @@
         "kept_responses": 3000,
         "queued": 0,
         "replayed": 0,
-        "sampled_out": 25118,
+        "sampled_out": 116957,
         "spool_files": 0,
         "spooled": 0,
-        "written": 3583
+        "written": 14793
       },
       "admission_rejected_at_end": 0,
       "breaker_opened": true,
@@ -934,25 +594,49 @@
       "min_effective_max_hops": 1,
       "transitions": [
         {
-          "at": "2026-12-06T04:19:04.983157+00:00",
+          "at": "2026-12-08T18:19:37.229336+00:00",
           "from": "normal",
-          "reason": "P95 2564 ms over 60 s exceeds the 2500 ms target",
+          "reason": "SLO burn: latency error budget burning 16.4x over 1h and 16.4x over 5m (alert at 14.4x, page)",
           "to": "elevated"
         },
         {
-          "at": "2026-12-06T04:19:20.361570+00:00",
+          "at": "2026-12-08T18:19:52.279058+00:00",
           "from": "elevated",
-          "reason": "P95 2572 ms over 60 s exceeds the 2500 ms target",
+          "reason": "P95 2624 ms over 60 s exceeds the 2500 ms target",
           "to": "open"
         },
         {
-          "at": "2026-12-06T04:19:40.666406+00:00",
+          "at": "2026-12-08T18:20:27.325816+00:00",
           "from": "open",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "elevated"
         },
         {
-          "at": "2026-12-06T04:19:55.700126+00:00",
+          "at": "2026-12-08T18:20:42.355961+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-08T18:20:57.388341+00:00",
+          "from": "normal",
+          "reason": "P95 2523 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:21:12.404388+00:00",
+          "from": "elevated",
+          "reason": "P95 2522 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-08T18:22:02.452742+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:22:17.468017+00:00",
           "from": "elevated",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "normal"
@@ -960,41 +644,149 @@
       ]
     },
     {
-      "file": "tests/load/results/collector_timeline_jmeter_8104.jsonl",
-      "polls": 97,
-      "first_at": "2026-12-06T04:18:56.689+00:00",
-      "last_at": "2026-12-06T04:26:56.852+00:00",
-      "poll_errors": 0,
+      "file": "tests/load/results/collector_timeline_jmeter_8101.jsonl",
+      "polls": 192,
+      "first_at": "2026-12-08T18:38:26.312+00:00",
+      "last_at": "2026-12-08T18:54:47.341+00:00",
+      "poll_errors": 2,
       "mock_llm": true,
-      "peak_rolling_p95_ms": 2649.5,
+      "peak_rolling_p95_ms": 2670.0,
       "peak_rolling_error_rate": 0.0,
-      "last_cache_hit_ratio": 1.0,
+      "last_cache_hit_ratio": 0.0,
       "caches_at_end": {
         "answer_exact": {
-          "hits": 18858,
-          "misses": 10333,
-          "ratio": 0.646
+          "hits": 101195,
+          "misses": 286,
+          "ratio": 0.9972
         },
         "answer_semantic": {
-          "hits": 9358,
-          "misses": 550,
-          "ratio": 0.9445
+          "hits": 24,
+          "misses": 261,
+          "ratio": 0.0842
         },
         "embedding": {
-          "hits": 38498,
-          "misses": 176,
-          "ratio": 0.9954
+          "hits": 101514,
+          "misses": 251,
+          "ratio": 0.9975
         },
         "negative": {
           "hits": 0,
-          "misses": 10333,
+          "misses": 286,
           "ratio": 0.0
         },
-        "rolling_answer_hit_ratio": 1.0,
+        "rolling_answer_hit_ratio": 0.944,
         "subgraph": {
-          "hits": 426,
-          "misses": 256,
-          "ratio": 0.6246
+          "hits": 12,
+          "misses": 401,
+          "ratio": 0.0291
+        }
+      },
+      "trace_writer_at_end": {
+        "dropped": 0,
+        "in_flight": 0,
+        "kept_responses": 3000,
+        "queued": 0,
+        "replayed": 3,
+        "sampled_out": 90787,
+        "spool_files": 0,
+        "spooled": 3,
+        "written": 10687
+      },
+      "admission_rejected_at_end": 0,
+      "breaker_opened": true,
+      "ladder_steps_seen": [
+        "normal",
+        "elevated",
+        "open"
+      ],
+      "min_effective_max_hops": 1,
+      "transitions": [
+        {
+          "at": "2026-12-08T18:38:40.699669+00:00",
+          "from": "normal",
+          "reason": "SLO burn: latency error budget burning 16.8x over 1h and 16.8x over 5m (alert at 14.4x, page)",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:38:55.725894+00:00",
+          "from": "elevated",
+          "reason": "P95 2576 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-08T18:39:20.751925+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:39:35.770697+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-08T18:49:22.498155+00:00",
+          "from": "normal",
+          "reason": "P95 2580 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:49:37.575076+00:00",
+          "from": "elevated",
+          "reason": "P95 2625 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-08T18:50:32.667897+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:50:47.694156+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        }
+      ]
+    },
+    {
+      "file": "tests/load/results/collector_timeline_jmeter_8102.jsonl",
+      "polls": 192,
+      "first_at": "2026-12-08T18:38:26.276+00:00",
+      "last_at": "2026-12-08T18:54:47.258+00:00",
+      "poll_errors": 5,
+      "mock_llm": true,
+      "peak_rolling_p95_ms": 2694.7,
+      "peak_rolling_error_rate": 0.0,
+      "last_cache_hit_ratio": 0.0,
+      "caches_at_end": {
+        "answer_exact": {
+          "hits": 101290,
+          "misses": 275,
+          "ratio": 0.9973
+        },
+        "answer_semantic": {
+          "hits": 18,
+          "misses": 257,
+          "ratio": 0.0655
+        },
+        "embedding": {
+          "hits": 101599,
+          "misses": 241,
+          "ratio": 0.9976
+        },
+        "negative": {
+          "hits": 0,
+          "misses": 275,
+          "ratio": 0.0
+        },
+        "rolling_answer_hit_ratio": 0.948,
+        "subgraph": {
+          "hits": 9,
+          "misses": 396,
+          "ratio": 0.0222
         }
       },
       "trace_writer_at_end": {
@@ -1003,10 +795,10 @@
         "kept_responses": 3000,
         "queued": 0,
         "replayed": 0,
-        "sampled_out": 25199,
+        "sampled_out": 90867,
         "spool_files": 0,
         "spooled": 0,
-        "written": 3561
+        "written": 10692
       },
       "admission_rejected_at_end": 0,
       "breaker_opened": true,
@@ -1018,25 +810,265 @@
       "min_effective_max_hops": 1,
       "transitions": [
         {
-          "at": "2026-12-06T04:19:04.915744+00:00",
+          "at": "2026-12-08T18:38:40.614309+00:00",
           "from": "normal",
-          "reason": "P95 2602 ms over 60 s exceeds the 2500 ms target",
+          "reason": "SLO burn: latency error budget burning 18.1x over 1h and 18.1x over 5m (alert at 14.4x, page)",
           "to": "elevated"
         },
         {
-          "at": "2026-12-06T04:19:20.244549+00:00",
+          "at": "2026-12-08T18:38:55.643900+00:00",
           "from": "elevated",
-          "reason": "P95 2662 ms over 60 s exceeds the 2500 ms target",
+          "reason": "P95 2579 ms over 60 s exceeds the 2500 ms target",
           "to": "open"
         },
         {
-          "at": "2026-12-06T04:19:40.483757+00:00",
+          "at": "2026-12-08T18:39:20.664774+00:00",
           "from": "open",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "elevated"
         },
         {
-          "at": "2026-12-06T04:19:55.519777+00:00",
+          "at": "2026-12-08T18:39:35.677001+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-08T18:49:31.879623+00:00",
+          "from": "normal",
+          "reason": "P95 2619 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:49:46.948536+00:00",
+          "from": "elevated",
+          "reason": "P95 2620 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-08T18:50:32.047913+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:50:47.066887+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        }
+      ]
+    },
+    {
+      "file": "tests/load/results/collector_timeline_jmeter_8103.jsonl",
+      "polls": 192,
+      "first_at": "2026-12-08T18:38:26.303+00:00",
+      "last_at": "2026-12-08T18:54:47.221+00:00",
+      "poll_errors": 1,
+      "mock_llm": true,
+      "peak_rolling_p95_ms": 2659.1,
+      "peak_rolling_error_rate": 0.0,
+      "last_cache_hit_ratio": 0.0,
+      "caches_at_end": {
+        "answer_exact": {
+          "hits": 101184,
+          "misses": 261,
+          "ratio": 0.9974
+        },
+        "answer_semantic": {
+          "hits": 56,
+          "misses": 204,
+          "ratio": 0.2154
+        },
+        "embedding": {
+          "hits": 101518,
+          "misses": 186,
+          "ratio": 0.9982
+        },
+        "negative": {
+          "hits": 0,
+          "misses": 261,
+          "ratio": 0.0
+        },
+        "rolling_answer_hit_ratio": 0.96,
+        "subgraph": {
+          "hits": 14,
+          "misses": 309,
+          "ratio": 0.0433
+        }
+      },
+      "trace_writer_at_end": {
+        "dropped": 0,
+        "in_flight": 0,
+        "kept_responses": 3000,
+        "queued": 0,
+        "replayed": 3,
+        "sampled_out": 90804,
+        "spool_files": 0,
+        "spooled": 3,
+        "written": 10634
+      },
+      "admission_rejected_at_end": 0,
+      "breaker_opened": true,
+      "ladder_steps_seen": [
+        "normal",
+        "elevated",
+        "open"
+      ],
+      "min_effective_max_hops": 1,
+      "transitions": [
+        {
+          "at": "2026-12-08T18:38:40.502746+00:00",
+          "from": "normal",
+          "reason": "SLO burn: latency error budget burning 18.8x over 1h and 18.8x over 5m (alert at 14.4x, page)",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:38:55.552285+00:00",
+          "from": "elevated",
+          "reason": "P95 2574 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-08T18:39:15.568179+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:39:30.585520+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-08T18:49:30.694821+00:00",
+          "from": "normal",
+          "reason": "P95 2621 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:49:45.755976+00:00",
+          "from": "elevated",
+          "reason": "P95 2622 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-08T18:50:30.845316+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:50:45.863556+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        }
+      ]
+    },
+    {
+      "file": "tests/load/results/collector_timeline_jmeter_8104.jsonl",
+      "polls": 192,
+      "first_at": "2026-12-08T18:38:26.286+00:00",
+      "last_at": "2026-12-08T18:54:47.215+00:00",
+      "poll_errors": 0,
+      "mock_llm": true,
+      "peak_rolling_p95_ms": 2668.3,
+      "peak_rolling_error_rate": 0.0,
+      "last_cache_hit_ratio": 0.0,
+      "caches_at_end": {
+        "answer_exact": {
+          "hits": 101188,
+          "misses": 267,
+          "ratio": 0.9974
+        },
+        "answer_semantic": {
+          "hits": 61,
+          "misses": 198,
+          "ratio": 0.2355
+        },
+        "embedding": {
+          "hits": 101525,
+          "misses": 181,
+          "ratio": 0.9982
+        },
+        "negative": {
+          "hits": 0,
+          "misses": 267,
+          "ratio": 0.0
+        },
+        "rolling_answer_hit_ratio": 0.964,
+        "subgraph": {
+          "hits": 22,
+          "misses": 295,
+          "ratio": 0.0694
+        }
+      },
+      "trace_writer_at_end": {
+        "dropped": 0,
+        "in_flight": 0,
+        "kept_responses": 3000,
+        "queued": 0,
+        "replayed": 0,
+        "sampled_out": 90807,
+        "spool_files": 0,
+        "spooled": 0,
+        "written": 10634
+      },
+      "admission_rejected_at_end": 0,
+      "breaker_opened": true,
+      "ladder_steps_seen": [
+        "normal",
+        "elevated",
+        "open"
+      ],
+      "min_effective_max_hops": 1,
+      "transitions": [
+        {
+          "at": "2026-12-08T18:38:40.828154+00:00",
+          "from": "normal",
+          "reason": "SLO burn: latency error budget burning 16.4x over 1h and 16.4x over 5m (alert at 14.4x, page)",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:38:55.864132+00:00",
+          "from": "elevated",
+          "reason": "P95 2579 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-08T18:39:15.884076+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:39:30.900643+00:00",
+          "from": "elevated",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "normal"
+        },
+        {
+          "at": "2026-12-08T18:49:33.981295+00:00",
+          "from": "normal",
+          "reason": "P95 2616 ms over 60 s exceeds the 2500 ms target",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:49:49.046598+00:00",
+          "from": "elevated",
+          "reason": "P95 2620 ms over 60 s exceeds the 2500 ms target",
+          "to": "open"
+        },
+        {
+          "at": "2026-12-08T18:50:34.142395+00:00",
+          "from": "open",
+          "reason": "recovered: no alerts for 3 health checks",
+          "to": "elevated"
+        },
+        {
+          "at": "2026-12-08T18:50:49.171714+00:00",
           "from": "elevated",
           "reason": "recovered: no alerts for 3 health checks",
           "to": "normal"

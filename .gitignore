@@ -17,6 +17,8 @@ __pycache__/
 .hypothesis/
 *.egg-info/
 dist/
+# ...but the JMeter dashboard loads its theme, jQuery and Bootstrap from dist/ folders.
+!tests/load/results/jmeter_html/**/dist/
 build/
 
 # node

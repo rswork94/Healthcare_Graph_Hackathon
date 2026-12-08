@@ -124,6 +124,10 @@ def read_jtl(path: Path) -> dict[str, Any]:
     first_ts: int | None = None
     last_ts: int | None = None
     groups: dict[str, dict[str, Any]] = defaultdict(lambda: {"elapsed": [], "errors": 0, "threads": 0})
+    # The cache-miss stream ("miss [mode]" samples) is reported on its own, never mixed into the above.
+    miss_elapsed: list[float] = []
+    miss_modes: Counter[str] = Counter()
+    miss_errors = 0
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames or "elapsed" not in reader.fieldnames:
@@ -132,6 +136,11 @@ def read_jtl(path: Path) -> dict[str, Any]:
             )
         for row in reader:
             label = row.get("label") or ""
+            if label.startswith("miss"):
+                miss_elapsed.append(float(row["elapsed"]))
+                miss_modes[mode_of(label)] += 1
+                miss_errors += 0 if (row.get("success") or "").lower() == "true" else 1
+                continue
             if not label.startswith("query"):
                 continue  # the setUp sampler that fetches demo keys
             ms = float(row["elapsed"])
@@ -166,6 +175,21 @@ def read_jtl(path: Path) -> dict[str, Any]:
             "peak_threads": g["threads"],
         }
     answered = requests - modes.get("refused", 0)
+    miss_elapsed.sort()
+    misses = (
+        {
+            "requests": len(miss_elapsed),
+            "p50_ms": rnd(percentile(miss_elapsed, 50)),
+            "p95_ms": rnd(percentile(miss_elapsed, 95)),
+            "p99_ms": rnd(percentile(miss_elapsed, 99)),
+            "max_ms": rnd(miss_elapsed[-1]),
+            "error_rate": rnd(miss_errors / len(miss_elapsed), 4),
+            "cache_hits": sum(miss_modes.get(m, 0) for m in CACHE_MODES),
+            "answer_modes": dict(sorted(miss_modes.items())),
+        }
+        if miss_elapsed
+        else None
+    )
     return {
         "tool": "JMeter",
         "source": "jtl",
@@ -184,6 +208,7 @@ def read_jtl(path: Path) -> dict[str, Any]:
         "error_rate": rnd(errors / requests, 4) if requests else None,
         "answer_modes": dict(sorted(modes.items())),
         "by_thread_group": by_group,
+        "misses": misses,
     }
 
 
@@ -306,6 +331,9 @@ def build_summary(
         "cache_hit_ratio": primary.get("cache_hit_ratio"),
         "error_rate": primary.get("error_rate"),
         "answer_modes": primary.get("answer_modes") or {},
+        #: Questions no cache could answer, sent alongside the main pool (k6 "misses" scenario,
+        #: JMeter "Cache-miss stream"); their latency is the uncached path under the same load.
+        "misses": primary.get("misses"),
         "breaker_opened": opened,
         "ladder_steps_seen": ladder_order(steps),
         "targets": TARGETS,

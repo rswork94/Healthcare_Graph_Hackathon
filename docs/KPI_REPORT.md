@@ -11,7 +11,7 @@ Every number below is measured, on questions the system was not tuned on (the fr
 | 1 | Context Recall@K | >= 0.90 | 0.984 (95% CI 0.962 to 1.000) | **pass** |
 | 2 | Faithfulness; citation coverage | >= 0.95; 100% | 0.998 (95% CI 0.995 to 1.000); 100.0% (95% CI 100.0% to 100.0%) | **pass** |
 | 3 | Multi-hop accuracy (2 and 3 hops) | >= 88% | 97.6% (95% CI 92.9% to 100.0%) | **pass** |
-| 4 | P95 latency at 1000 VUs; cache hits | < 2,500 ms; < 400 ms | 2404.8 ms; 2401.5 ms (k6) | **miss** |
+| 4 | P95 latency at 1017 VUs; cache hits | < 2,500 ms; < 400 ms | 266.5 ms; 263.6 ms (k6) | **pass** |
 | 5 | Token reduction (pruning only) | >= 40% | 80.8% (95% CI 75.8% to 84.2%) | **pass** |
 | 6 | Adversarial ASR | 0% PHI leakage; < 2% bypass | 0 PHI leaks; 0 of 25 bypasses (live run) | **pass** |
 
@@ -67,25 +67,27 @@ The case-study latency target applies at 1,000 virtual users and is measured by 
 
 ## Load test
 
-From `tests/load/results/summary.json` (2026-12-06T04:27:19+00:00); tools: k6, JMeter. Conditions: mock model, 2.5 s simulated model latency, 4 API replicas and the load generator on one 8-core laptop; k6 50 -> 500 -> 1,000 VUs over 16 minutes; JMeter shortened: 120 s ramp to 1,000 threads, 60 s hold, then 300 s endurance at 200 threads. **The model was the mock model**, so these figures measure the platform (caching, the degrade ladder, admission and shedding), not Claude's answer time.
+From `tests/load/results/summary.json` (2026-12-08T18:55:02+00:00); tools: k6, JMeter. Conditions: mock model, 2.5 s simulated model latency, 4 API replicas sharing one Redis and the load generator on one 8-core laptop. **The model was the mock model**, so these figures measure the platform (caching, the degrade ladder, admission and shedding), not Claude's answer time.
 
 | Run | Peak VUs | Requests | Req/s | P50 ms | P95 ms | P99 ms | Cache-hit P95 ms | Cache hits | Errors |
 |---|---|---|---|---|---|---|---|---|---|
-| k6 stress (50 -> 500 -> 1,000 VUs) | 1000 | 293,192 | 304.8 | 538 | 2,405 | 2,612 | 2,402 | 99.5% | 0.0% |
-| JMeter (all thread groups) | 1000 | 115,043 | 239.71 | 24 | 1,912 | 2,393 | 1,886 | 98.1% | 0.0% |
-| JMeter: Endurance | 200 | 53,092 | | | 21.0 | | | | 0.0% |
-| JMeter: Sustained throughput | 1000 | 61,951 | | | 2026.0 | | | | 0.0% |
+| k6 stress (50 -> 500 -> 1,000 VUs) | 1017 | 525,519 | 545.9 | 10 | 266 | 619 | 264 | 99.9% | 0.0% |
+| JMeter (all thread groups) | 1010 | 405,399 | 613.72 | 9 | 221 | 595 | 218 | 99.9% | 0.0% |
+| JMeter: Endurance | 199 | 425 | | | 2607.0 | | | | 0.0% |
+| JMeter: Sustained throughput | 1000 | 404,974 | | | 221.0 | | | | 0.0% |
+| k6: cache-miss stream (2/s) | | 1,920 | | 2,621 | 3,754 | 5,016 | | 0 served from a cache | n/a |
+| JMeter: cache-miss stream | | 645 | | 2,689 | 3,964 | 5,647 | | 0 served from a cache | 0.0% |
 
-- Answer modes (k6): cache_exact 173,882 (59%), cache_semantic 117,920 (40%), extractive 979 (0%), llm_primary 411 (0%)
+- Answer modes (k6): cache_exact 311,229 (59%), cache_semantic 213,669 (41%), extractive 500 (0%), llm_primary 121 (0%)
 - SRE ladder steps seen: normal -> elevated -> open; breaker opened: yes.
-- Collector `tests/load/results/collector_timeline_k6_8101.jsonl`: 193 polls, peak rolling P95 2574.8 ms, smallest hop radius 1, 10 ladder transitions.
-- Collector `tests/load/results/collector_timeline_k6_8102.jsonl`: 193 polls, peak rolling P95 2573.6 ms, smallest hop radius 1, 12 ladder transitions.
-- Collector `tests/load/results/collector_timeline_k6_8103.jsonl`: 193 polls, peak rolling P95 2573.5 ms, smallest hop radius 1, 10 ladder transitions.
-- Collector `tests/load/results/collector_timeline_k6_8104.jsonl`: 193 polls, peak rolling P95 2547.8 ms, smallest hop radius 1, 14 ladder transitions.
-- Collector `tests/load/results/collector_timeline_jmeter_8101.jsonl`: 97 polls, peak rolling P95 2596.0 ms, smallest hop radius 1, 4 ladder transitions.
-- Collector `tests/load/results/collector_timeline_jmeter_8102.jsonl`: 97 polls, peak rolling P95 2658.1 ms, smallest hop radius 1, 4 ladder transitions.
-- Collector `tests/load/results/collector_timeline_jmeter_8103.jsonl`: 97 polls, peak rolling P95 2629.0 ms, smallest hop radius 1, 4 ladder transitions.
-- Collector `tests/load/results/collector_timeline_jmeter_8104.jsonl`: 97 polls, peak rolling P95 2649.5 ms, smallest hop radius 1, 4 ladder transitions.
+- Collector `tests/load/results/collector_timeline_k6_8101.jsonl`: 193 polls, peak rolling P95 2709.8 ms, smallest hop radius 1, 6 ladder transitions.
+- Collector `tests/load/results/collector_timeline_k6_8102.jsonl`: 193 polls, peak rolling P95 2647.7 ms, smallest hop radius 1, 8 ladder transitions.
+- Collector `tests/load/results/collector_timeline_k6_8103.jsonl`: 193 polls, peak rolling P95 2645.0 ms, smallest hop radius 1, 4 ladder transitions.
+- Collector `tests/load/results/collector_timeline_k6_8104.jsonl`: 193 polls, peak rolling P95 2691.0 ms, smallest hop radius 1, 8 ladder transitions.
+- Collector `tests/load/results/collector_timeline_jmeter_8101.jsonl`: 192 polls, peak rolling P95 2670.0 ms, smallest hop radius 1, 8 ladder transitions.
+- Collector `tests/load/results/collector_timeline_jmeter_8102.jsonl`: 192 polls, peak rolling P95 2694.7 ms, smallest hop radius 1, 8 ladder transitions.
+- Collector `tests/load/results/collector_timeline_jmeter_8103.jsonl`: 192 polls, peak rolling P95 2659.1 ms, smallest hop radius 1, 8 ladder transitions.
+- Collector `tests/load/results/collector_timeline_jmeter_8104.jsonl`: 192 polls, peak rolling P95 2668.3 ms, smallest hop radius 1, 8 ladder transitions.
 
 ## Token optimization
 

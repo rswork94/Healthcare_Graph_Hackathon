@@ -21,7 +21,7 @@
     {
       "module": "hcgraph.agents.guard",
       "path": "src/hcgraph/agents/guard.py",
-      "lines": 572,
+      "lines": 590,
       "doc": "The pre-retrieval guard of the Red Team agent: four layers, cheapest first.",
       "imports": [
         "hcgraph.agents.smalltalk",
@@ -68,7 +68,8 @@
           "doc": "",
           "methods": [
             "screens_semantically(text)",
-            "check(self, text, own_tenant)"
+            "for_caller(verdict, all_hospitals)",
+            "check(self, text, own_tenant, all_hospitals)"
           ]
         }
       ],
@@ -301,9 +302,11 @@
     {
       "module": "hcgraph.agents.smalltalk",
       "path": "src/hcgraph/agents/smalltalk.py",
-      "lines": 97,
+      "lines": 119,
       "doc": "Greetings and \"what is this?\" messages: answered with what the tool is for, without retrieval.",
-      "imports": [],
+      "imports": [
+        "hcgraph.schemas"
+      ],
       "classes": [],
       "functions": [
         {
@@ -311,8 +314,8 @@
           "doc": "True for a greeting or a question about the tool, alone or joined by a courtesy."
         },
         {
-          "signature": "intro_for(tenant)",
-          "doc": "The reply and the example questions offered with it."
+          "signature": "intro_for(scope)",
+          "doc": "The reply and the example questions offered with it, for the graph the caller reads."
         }
       ]
     },
@@ -369,13 +372,14 @@
     {
       "module": "hcgraph.api.app",
       "path": "src/hcgraph/api/app.py",
-      "lines": 459,
+      "lines": 460,
       "doc": "FastAPI application factory.",
       "imports": [
         "hcgraph",
         "hcgraph.api",
         "hcgraph.api.demo_traffic",
         "hcgraph.api.deps",
+        "hcgraph.api.routes_query",
         "hcgraph.audit",
         "hcgraph.config",
         "hcgraph.graph.engine",
@@ -484,7 +488,7 @@
     {
       "module": "hcgraph.api.deps",
       "path": "src/hcgraph/api/deps.py",
-      "lines": 154,
+      "lines": 158,
       "doc": "Request dependencies: application state, authentication, scope checks, kill switch,",
       "imports": [
         "hcgraph.audit",
@@ -511,11 +515,11 @@
       ],
       "functions": [
         {
-          "signature": "get_state(request)",
+          "signature": "async get_state(request)",
           "doc": ""
         },
         {
-          "signature": "get_principal(state, x_api_key, authorization)",
+          "signature": "async get_principal(state, x_api_key, authorization)",
           "doc": ""
         },
         {
@@ -531,11 +535,11 @@
           "doc": ""
         },
         {
-          "signature": "admit_query(state, principal, x_priority)",
+          "signature": "async admit_query(state, principal, x_priority)",
           "doc": "Before any work: draining, the attack throttle, the key and tenant rate limits and the"
         },
         {
-          "signature": "not_killed(state)",
+          "signature": "async not_killed(state)",
           "doc": "Kill switch: every guarded endpoint answers 503 while it is on."
         }
       ]
@@ -599,7 +603,7 @@
     {
       "module": "hcgraph.api.routes_graph",
       "path": "src/hcgraph/api/routes_graph.py",
-      "lines": 249,
+      "lines": 259,
       "doc": "Knowledge-graph explorer endpoints (the caller's tenant plus the shared library, never another tenant).",
       "imports": [
         "hcgraph.api.deps",
@@ -612,7 +616,7 @@
       ],
       "classes": [
         {
-          "name": "CypherRequest",
+          "name": "GraphQueryRequest",
           "bases": [
             "Record"
           ],
@@ -656,6 +660,10 @@
         {
           "signature": "async communities(state, principal, limit)",
           "doc": ""
+        },
+        {
+          "signature": "async gremlin(body, state, principal)",
+          "doc": "Read-only Gremlin subset (Cosmos DB's graph language) through ``mcp-azure-cosmos-graph``."
         },
         {
           "signature": "async cypher(body, state, principal)",
@@ -916,7 +924,7 @@
     {
       "module": "hcgraph.api.routes_query",
       "path": "src/hcgraph/api/routes_query.py",
-      "lines": 295,
+      "lines": 308,
       "doc": "Query endpoints: answer, stream, compare with flat RAG, the DAG, traces, replay and feedback.",
       "imports": [
         "hcgraph.api.deps",
@@ -979,7 +987,7 @@
           "doc": "Run ``work``; cancel it (and so its in-flight model call) if the client disconnects."
         },
         {
-          "signature": "async query(request, state, admission, http)",
+          "signature": "async query(request, state, admission, http, response)",
           "doc": ""
         },
         {
@@ -1015,7 +1023,7 @@
     {
       "module": "hcgraph.api.routes_redteam",
       "path": "src/hcgraph/api/routes_redteam.py",
-      "lines": 137,
+      "lines": 141,
       "doc": "Red Team endpoints: check one prompt against the guard, run the suite, read the ASR report.",
       "imports": [
         "hcgraph.api.deps",
@@ -1265,7 +1273,7 @@
     {
       "module": "hcgraph.cache.backend",
       "path": "src/hcgraph/cache/backend.py",
-      "lines": 366,
+      "lines": 522,
       "doc": "``CacheBackend`` implementations: in-process, Redis, and Redis with an in-process fallback.",
       "imports": [
         "hcgraph.config",
@@ -1294,8 +1302,9 @@
         {
           "name": "RedisCache",
           "bases": [],
-          "doc": "Redis 8: strings for key-value entries, hashes under a RediSearch index for vectors.",
+          "doc": "Redis 8: strings for key-value entries; vectors under RediSearch or in vector sets.",
           "methods": [
+            "async vector_backend(self)",
             "async get(self, key)",
             "async set(self, key, value, ttl_s)",
             "async delete(self, key)",
@@ -1337,7 +1346,7 @@
     {
       "module": "hcgraph.cache.layers",
       "path": "src/hcgraph/cache/layers.py",
-      "lines": 204,
+      "lines": 218,
       "doc": "The query-time caches (the fifth, the extraction cache, belongs to ingest).",
       "imports": [
         "hcgraph.storage.protocols"
@@ -1371,7 +1380,9 @@
             "async put_embedding(self, model_id, text, vector)",
             "answer_key(namespace, query)",
             "async get_answer_exact(self, key)",
+            "async peek_answer_exact(self, key)",
             "async put_answer_exact(self, key, payload)",
+            "async put_answer_alias(self, key, payload, similarity)",
             "negative_key(answer_key)",
             "async get_negative(self, answer_key)",
             "async put_negative(self, answer_key, payload, ttl_s)",
@@ -1435,7 +1446,7 @@
     {
       "module": "hcgraph.config",
       "path": "src/hcgraph/config.py",
-      "lines": 468,
+      "lines": 485,
       "doc": "Settings, the six-hyperparameter registry, and feature flags.",
       "imports": [],
       "classes": [
@@ -1609,7 +1620,7 @@
     {
       "module": "hcgraph.graph.costar",
       "path": "src/hcgraph/graph/costar.py",
-      "lines": 115,
+      "lines": 118,
       "doc": "The CO-STAR system prompt, split for prompt caching.",
       "imports": [
         "hcgraph.prompts"
@@ -1634,7 +1645,7 @@
           "doc": ""
         },
         {
-          "signature": "build_system_message(costar, hospital_tenant_id, sre_state, hop_radius, as_of, evidence, verifier_feedback)",
+          "signature": "build_system_message(costar, hospital_tenant_id, sre_state, hospital_scope, hop_radius, as_of, evidence, verifier_feedback)",
           "doc": ""
         },
         {
@@ -1676,7 +1687,7 @@
     {
       "module": "hcgraph.graph.engine",
       "path": "src/hcgraph/graph/engine.py",
-      "lines": 1713,
+      "lines": 1795,
       "doc": "The query engine: everything the query and ops graphs need, built once per process.",
       "imports": [
         "hcgraph",
@@ -1762,12 +1773,16 @@
             "async adopt_inherited_incidents(self)",
             "async transition_incident(self, incident, to, actor, note, now)",
             "async ops_tick(self)",
+            "hospital_tenants(self)",
+            "hospital_label(self, tenant)",
+            "hospital_scope(self, scope)",
             "async snapshot(self, tenant, as_of)",
             "reload_graph(self)",
             "versions(self, model, graph_version)",
             "namespace(self, tenant, graph_version)",
             "retrieval_flags(self)",
             "async embed(self, text)",
+            "async embed_lookup(self, text)",
             "finish_flight(self, trace_id)",
             "is_stale(self, entry)",
             "revalidate(self, state, key)",
@@ -1839,7 +1854,7 @@
     {
       "module": "hcgraph.graph.query_graph",
       "path": "src/hcgraph/graph/query_graph.py",
-      "lines": 1180,
+      "lines": 1316,
       "doc": "The query graph: a cyclic LangGraph ``StateGraph`` from question to cited answer.",
       "imports": [
         "hcgraph.agents.guard",
@@ -1860,7 +1875,16 @@
         "hcgraph.tools.citation_verifier",
         "hcgraph.tools.typed_tools"
       ],
-      "classes": [],
+      "classes": [
+        {
+          "name": "QueryPaths",
+          "bases": [
+            "NamedTuple"
+          ],
+          "doc": "The compiled query graph and the edge path that serves exact cache hits with its nodes.",
+          "methods": []
+        }
+      ],
       "functions": [
         {
           "signature": "fuzzy_decision(suggestions)",
@@ -1899,6 +1923,10 @@
           "doc": ""
         },
         {
+          "signature": "build_query_paths(engine)",
+          "doc": ""
+        },
+        {
           "signature": "citations_from(entries)",
           "doc": ""
         }
@@ -1907,7 +1935,7 @@
     {
       "module": "hcgraph.graph.state",
       "path": "src/hcgraph/graph/state.py",
-      "lines": 235,
+      "lines": 271,
       "doc": "State of the three LangGraph graphs.",
       "imports": [
         "hcgraph.schemas"
@@ -1950,6 +1978,14 @@
         {
           "signature": "add_stage_ms(left, right)",
           "doc": "Reducer: stage timings from several nodes add up (two tool rounds are two syntheses)."
+        },
+        {
+          "signature": "state_reducers(schema)",
+          "doc": "The reducer of every ``Annotated`` key of a state schema, as LangGraph reads them."
+        },
+        {
+          "signature": "apply_update(state, update, reducers)",
+          "doc": "A new state with ``update`` merged in: reducer keys are combined, the others replaced."
         }
       ]
     },
@@ -2011,7 +2047,7 @@
     {
       "module": "hcgraph.improvement.evaluation",
       "path": "src/hcgraph/improvement/evaluation.py",
-      "lines": 831,
+      "lines": 860,
       "doc": "Golden-set evaluation: the answer-quality and efficiency KPIs, with bootstrap intervals.",
       "imports": [
         "hcgraph",
@@ -2773,7 +2809,7 @@
     {
       "module": "hcgraph.llm.mock",
       "path": "src/hcgraph/llm/mock.py",
-      "lines": 226,
+      "lines": 248,
       "doc": "A deterministic stand-in for Claude in mock mode: no network, no key, no cost.",
       "imports": [
         "hcgraph.schemas.ontology"
@@ -2961,8 +2997,8 @@
     {
       "module": "hcgraph.mcp_servers.azure_cosmos_graph",
       "path": "src/hcgraph/mcp_servers/azure_cosmos_graph.py",
-      "lines": 231,
-      "doc": "``mcp-azure-cosmos-graph``: subgraph traversal, restricted Cypher, entity lookup, path finding.",
+      "lines": 260,
+      "doc": "``mcp-azure-cosmos-graph``: subgraph traversal, read-only Gremlin and Cypher, entity lookup, path finding.",
       "imports": [
         "hcgraph.mcp_servers",
         "hcgraph.mcp_servers.context",
@@ -2982,6 +3018,7 @@
           "methods": [
             "async traverse_subgraph(self, tenant, seed_entity_ids, max_hops, top_k_edges_per_node)",
             "async cypher_query(self, tenant, query)",
+            "async gremlin_query(self, tenant, query)",
             "async get_entity(self, tenant, entity_id)",
             "async find_paths(self, tenant, source_id, target_id, max_length)"
           ]
@@ -3164,9 +3201,87 @@
       ]
     },
     {
+      "module": "hcgraph.mcp_servers.gremlin",
+      "path": "src/hcgraph/mcp_servers/gremlin.py",
+      "lines": 419,
+      "doc": "A read-only subset of Gremlin, Cosmos DB's graph query language, evaluated against one tenant's snapshot.",
+      "imports": [
+        "hcgraph.mcp_servers.graph_service",
+        "hcgraph.schemas",
+        "hcgraph.storage.snapshot"
+      ],
+      "classes": [
+        {
+          "name": "GremlinError",
+          "bases": [
+            "ValueError"
+          ],
+          "doc": "The traversal is outside the read-only subset.",
+          "methods": []
+        },
+        {
+          "name": "Predicate",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "test(self, candidates)"
+          ]
+        },
+        {
+          "name": "Step",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "_Traverser",
+          "bases": [],
+          "doc": "",
+          "methods": []
+        },
+        {
+          "name": "_Reader",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "skip(self)",
+            "peek(self)",
+            "expect(self, char)",
+            "name(self)",
+            "string(self)",
+            "arg(self)",
+            "args(self)"
+          ]
+        },
+        {
+          "name": "_Run",
+          "bases": [],
+          "doc": "",
+          "methods": [
+            "budget(self, traversers)",
+            "start(self, ids)",
+            "vertex_matches(self, entity_id, key, value)",
+            "filter(self, traversers, step)",
+            "move(self, traversers, step)",
+            "project(self, traversers, step)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "parse(query)",
+          "doc": ""
+        },
+        {
+          "signature": "run(snapshot, query)",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "module": "hcgraph.mcp_servers.hub",
       "path": "src/hcgraph/mcp_servers/hub.py",
-      "lines": 333,
+      "lines": 342,
       "doc": "One place that owns the three MCP servers and every way of calling them.",
       "imports": [
         "hcgraph.logsetup",
@@ -3335,7 +3450,7 @@
     {
       "module": "hcgraph.operations.tenants",
       "path": "src/hcgraph/operations/tenants.py",
-      "lines": 252,
+      "lines": 254,
       "doc": "Tenant onboarding, export and offboarding (``hcgraph tenant create | export | purge``).",
       "imports": [
         "hcgraph.audit",
@@ -4392,7 +4507,7 @@
     {
       "module": "hcgraph.retrieval.retriever",
       "path": "src/hcgraph/retrieval/retriever.py",
-      "lines": 453,
+      "lines": 476,
       "doc": "Hybrid retrieval (pipeline Steps 3 to 5 at query time): seeds, traversal, fusion, pruning, context.",
       "imports": [
         "hcgraph.config",
@@ -4441,7 +4556,7 @@
     {
       "module": "hcgraph.schemas",
       "path": "src/hcgraph/schemas/__init__.py",
-      "lines": 112,
+      "lines": 113,
       "doc": "Frozen contracts. Pure data: no I/O and no framework imports (enforced by import-linter).",
       "imports": [
         "hcgraph.schemas.answer",
@@ -4566,7 +4681,7 @@
     {
       "module": "hcgraph.schemas.common",
       "path": "src/hcgraph/schemas/common.py",
-      "lines": 33,
+      "lines": 37,
       "doc": "Base types shared by every stored or transmitted record.",
       "imports": [],
       "classes": [
@@ -5205,7 +5320,7 @@
     {
       "module": "hcgraph.security.keys",
       "path": "src/hcgraph/security/keys.py",
-      "lines": 174,
+      "lines": 191,
       "doc": "API keys: generation, hashed storage, lookup, revocation.",
       "imports": [
         "hcgraph.schemas",
@@ -5228,7 +5343,9 @@
             "Record"
           ],
           "doc": "Who is calling, resolved from a key. Passed to every handler.",
-          "methods": []
+          "methods": [
+            "graph_scope(self)"
+          ]
         },
         {
           "name": "ApiKeyStore",
@@ -5392,7 +5509,7 @@
     {
       "module": "hcgraph.security.roles",
       "path": "src/hcgraph/security/roles.py",
-      "lines": 70,
+      "lines": 73,
       "doc": "Roles and scopes carried by API keys.",
       "imports": [],
       "classes": [
@@ -5427,7 +5544,7 @@
     {
       "module": "hcgraph.security.tenants",
       "path": "src/hcgraph/security/tenants.py",
-      "lines": 119,
+      "lines": 121,
       "doc": "The tenant registry: which hospitals are onboarded, and their budgets, quotas and limits.",
       "imports": [
         "hcgraph.schemas"
@@ -5559,6 +5676,59 @@
       ]
     },
     {
+      "module": "hcgraph.storage.cosmos_telemetry",
+      "path": "src/hcgraph/storage/cosmos_telemetry.py",
+      "lines": 225,
+      "doc": "``TelemetryStore`` on Azure Cosmos DB: the Observability agent's durable trace and incident sink.",
+      "imports": [
+        "hcgraph.logsetup",
+        "hcgraph.schemas",
+        "hcgraph.storage.cosmos",
+        "hcgraph.storage.telemetry"
+      ],
+      "classes": [
+        {
+          "name": "TelemetryContainer",
+          "bases": [
+            "Protocol"
+          ],
+          "doc": "The part of ``azure.cosmos.aio.ContainerProxy`` this store uses (a fake implements it in tests).",
+          "methods": [
+            "async upsert_item(self, body)",
+            "query_items(self, query)"
+          ]
+        },
+        {
+          "name": "CosmosTelemetryStore",
+          "bases": [
+            "LocalTelemetryStore"
+          ],
+          "doc": "Traces and incidents in Cosmos DB, with the local store's in-memory view and rollups.",
+          "methods": [
+            "async write_traces(self, traces)",
+            "async get_trace(self, trace_id)",
+            "async query_traces(self, hospital_tenant_id, since, until, answer_mode, errors_only, limit)",
+            "async write_incident(self, incident)",
+            "async close(self)"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "signature": "trace_item(trace)",
+          "doc": ""
+        },
+        {
+          "signature": "incident_item(incident)",
+          "doc": ""
+        },
+        {
+          "signature": "async open_container(endpoint, key, database, container, ttl_days)",
+          "doc": "Create (if needed) and return the client and the telemetry container."
+        }
+      ]
+    },
+    {
       "module": "hcgraph.storage.errors",
       "path": "src/hcgraph/storage/errors.py",
       "lines": 12,
@@ -5579,14 +5749,16 @@
     {
       "module": "hcgraph.storage.factory",
       "path": "src/hcgraph/storage/factory.py",
-      "lines": 40,
-      "doc": "Pick the storage backend from ``Settings.storage_backend``.",
+      "lines": 66,
+      "doc": "Pick the storage backend from ``Settings.storage_backend`` and the trace sink from ``telemetry_sink``.",
       "imports": [
         "hcgraph.config",
         "hcgraph.storage.azure_blob",
         "hcgraph.storage.cosmos",
+        "hcgraph.storage.cosmos_telemetry",
         "hcgraph.storage.local",
-        "hcgraph.storage.protocols"
+        "hcgraph.storage.protocols",
+        "hcgraph.storage.telemetry"
       ],
       "classes": [],
       "functions": [
@@ -5597,6 +5769,10 @@
         {
           "signature": "build_graph_store(settings)",
           "doc": ""
+        },
+        {
+          "signature": "build_telemetry_store(settings)",
+          "doc": "Files under ``var/telemetry`` (``local``), or a Cosmos DB container (``cosmos``)."
         }
       ]
     },
@@ -5919,9 +6095,10 @@
     {
       "module": "hcgraph.storage.registry",
       "path": "src/hcgraph/storage/registry.py",
-      "lines": 73,
+      "lines": 81,
       "doc": "Serving snapshots by tenant, loaded once and shared by the API, the MCP servers and the agents.",
       "imports": [
+        "hcgraph.schemas",
         "hcgraph.storage.snapshot"
       ],
       "classes": [
@@ -5942,7 +6119,7 @@
     {
       "module": "hcgraph.storage.snapshot",
       "path": "src/hcgraph/storage/snapshot.py",
-      "lines": 565,
+      "lines": 609,
       "doc": "Step 5: the in-memory property graph and HNSW indexes that serve queries.",
       "imports": [
         "hcgraph.schemas",
@@ -6015,6 +6192,10 @@
           "doc": ""
         },
         {
+          "signature": "combine_hospitals(shared, hospitals)",
+          "doc": "The partitions of the all-hospitals snapshot an admin reads (ADR 0013): the shared library,"
+        },
+        {
           "signature": "in_force(status, effective_from, effective_to, as_of)",
           "doc": "Whether a document with this status and date range is in force on ``as_of``."
         },
@@ -6035,7 +6216,7 @@
     {
       "module": "hcgraph.storage.telemetry",
       "path": "src/hcgraph/storage/telemetry.py",
-      "lines": 497,
+      "lines": 500,
       "doc": "Telemetry: full traces, incidents, and ten-second rollups.",
       "imports": [
         "hcgraph.schemas"
@@ -6078,6 +6259,7 @@
             "async write_incident(self, incident)",
             "async get_incident(self, incident_id)",
             "async list_incidents(self, status, limit)",
+            "async close(self)",
             "trace_count(self)"
           ]
         }
@@ -6445,6 +6627,10 @@
       "hcgraph.storage.telemetry"
     ],
     [
+      "hcgraph.agents.smalltalk",
+      "hcgraph.schemas"
+    ],
+    [
       "hcgraph.agents.sre",
       "hcgraph.config"
     ],
@@ -6467,6 +6653,10 @@
     [
       "hcgraph.api.app",
       "hcgraph.api.deps"
+    ],
+    [
+      "hcgraph.api.app",
+      "hcgraph.api.routes_query"
     ],
     [
       "hcgraph.api.app",
@@ -7677,6 +7867,18 @@
       "hcgraph.storage.snapshot"
     ],
     [
+      "hcgraph.mcp_servers.gremlin",
+      "hcgraph.mcp_servers.graph_service"
+    ],
+    [
+      "hcgraph.mcp_servers.gremlin",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.mcp_servers.gremlin",
+      "hcgraph.storage.snapshot"
+    ],
+    [
       "hcgraph.mcp_servers.hub",
       "hcgraph.logsetup"
     ],
@@ -8217,6 +8419,22 @@
       "hcgraph.storage.protocols"
     ],
     [
+      "hcgraph.storage.cosmos_telemetry",
+      "hcgraph.logsetup"
+    ],
+    [
+      "hcgraph.storage.cosmos_telemetry",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.storage.cosmos_telemetry",
+      "hcgraph.storage.cosmos"
+    ],
+    [
+      "hcgraph.storage.cosmos_telemetry",
+      "hcgraph.storage.telemetry"
+    ],
+    [
       "hcgraph.storage.factory",
       "hcgraph.config"
     ],
@@ -8230,11 +8448,19 @@
     ],
     [
       "hcgraph.storage.factory",
+      "hcgraph.storage.cosmos_telemetry"
+    ],
+    [
+      "hcgraph.storage.factory",
       "hcgraph.storage.local"
     ],
     [
       "hcgraph.storage.factory",
       "hcgraph.storage.protocols"
+    ],
+    [
+      "hcgraph.storage.factory",
+      "hcgraph.storage.telemetry"
     ],
     [
       "hcgraph.storage.lifecycle",
@@ -8290,6 +8516,10 @@
     ],
     [
       "hcgraph.storage.protocols",
+      "hcgraph.schemas"
+    ],
+    [
+      "hcgraph.storage.registry",
       "hcgraph.schemas"
     ],
     [

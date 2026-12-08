@@ -133,7 +133,7 @@ $(document).ready(function() {
         widgets: ['zebra']
     });
 
-    var data = {"OkPercent": 100.0, "KoPercent": 0.0};
+    var data = {"OkPercent": 99.96749120784939, "KoPercent": 0.03250879215060437};
     var dataset = [
         {
             "label" : "FAIL",
@@ -173,7 +173,7 @@ $(document).ready(function() {
     });
 
     // Creates APDEX table
-    createTable($("#apdexTable"), {"supportsControllersDiscrimination": true, "overall": {"data": [0.7568691706579279, 500, 1500, "Total"], "isController": false}, "titles": ["Apdex", "T (Toleration threshold)", "F (Frustration threshold)", "Label"], "items": [{"data": [0.5451368666278392, 500, 1500, "query [extractive]"], "isController": false}, {"data": [0.0, 500, 1500, "query [llm_primary]"], "isController": false}, {"data": [0.76592186429061, 500, 1500, "query [cache_semantic]"], "isController": false}, {"data": [0.7622724296005239, 500, 1500, "query [cache_exact]"], "isController": false}]}, function(index, item){
+    createTable($("#apdexTable"), {"supportsControllersDiscrimination": true, "overall": {"data": [0.9901291485651801, 500, 1500, "Total"], "isController": false}, "titles": ["Apdex", "T (Toleration threshold)", "F (Frustration threshold)", "Label"], "items": [{"data": [0.0, 500, 1500, "query [extractive]"], "isController": false}, {"data": [0.0, 500, 1500, "query [llm_primary]"], "isController": false}, {"data": [0.9923921407128846, 500, 1500, "query [cache_semantic]"], "isController": false}, {"data": [0.0, 500, 1500, "query [http_Non HTTP response code: java.net.SocketException]"], "isController": false}, {"data": [0.0, 500, 1500, "miss [llm_primary]"], "isController": false}, {"data": [0.9927518483240351, 500, 1500, "query [cache_exact]"], "isController": false}, {"data": [0.4074074074074074, 500, 1500, "miss [extractive]"], "isController": false}]}, function(index, item){
         switch(index){
             case 0:
                 item = item.toFixed(3);
@@ -187,7 +187,7 @@ $(document).ready(function() {
     }, [[0, 0]], 3);
 
     // Create statistics table
-    createTable($("#statisticsTable"), {"supportsControllersDiscrimination": true, "overall": {"data": ["Total", 115043, 0, 0.0, 501.0188885894875, 6, 3650, 10.0, 18.0, 22.0, 39.9900000000016, 239.71336829756686, 1953.8248943115923, 88.42163298324822], "isController": false}, "titles": ["Label", "#Samples", "FAIL", "Error %", "Average", "Min", "Max", "Median", "90th pct", "95th pct", "99th pct", "Transactions/s", "Received", "Sent"], "items": [{"data": ["query [extractive]", 1717, 0, 0.0, 990.7495631916144, 9, 3384, 722.0, 2238.0, 2451.1, 2920.0999999999995, 29.33438119319347, 252.3230982357941, 10.892846274260235], "isController": false}, {"data": ["query [llm_primary]", 501, 0, 0.0, 2787.9840319361265, 2523, 3650, 2737.0, 3125.4, 3261.7999999999997, 3431.84, 6.965201796215713, 63.527543219702764, 2.566074814226529], "isController": false}, {"data": ["query [cache_semantic]", 36475, 0, 0.0, 479.5134749828728, 6, 2972, 12.0, 1277.0, 1906.9500000000007, 2362.980000000003, 77.52242783878735, 635.4274767957414, 28.64532828410296], "isController": false}, {"data": ["query [cache_exact]", 76350, 0, 0.0, 485.272626064176, 6, 3398, 10.0, 18.0, 21.0, 38.0, 163.37281955595117, 1325.3096156325428, 60.203326173513275], "isController": false}]}, function(index, item){
+    createTable($("#statisticsTable"), {"supportsControllersDiscrimination": true, "overall": {"data": ["Total", 406044, 132, 0.03250879215060437, 46.696668341361594, 0, 7437, 15.0, 82.0, 307.0, 586.0, 613.6533657355561, 5121.601789548867, 226.30184689789144], "isController": false}, "titles": ["Label", "#Samples", "FAIL", "Error %", "Average", "Min", "Max", "Median", "90th pct", "95th pct", "99th pct", "Transactions/s", "Received", "Sent"], "items": [{"data": ["query [extractive]", 112, 0, 0.0, 1819.75, 1806, 1908, 1811.5, 1844.7, 1861.1, 1906.44, 0.17347719549331028, 1.5051606198440872, 0.06447764728910904], "isController": false}, {"data": ["query [llm_primary]", 139, 0, 0.0, 2592.5395683453235, 2516, 2903, 2581.0, 2663.0, 2691.0, 2897.4, 0.21042656037349958, 1.9855310687625556, 0.07751732707554011], "isController": false}, {"data": ["query [cache_semantic]", 184546, 0, 0.0, 41.09810020265995, 2, 2225, 18.0, 330.90000000000146, 543.9500000000007, 923.9900000000016, 285.15845913747546, 2384.4610311167276, 106.84124305147797], "isController": false}, {"data": ["query [http_Non HTTP response code: java.net.SocketException]", 132, 132, 100.0, 131.68181818181813, 0, 601, 5.0, 486.7, 554.4, 601.0, 99.39759036144578, 239.85272143260542, 0.0], "isController": false}, {"data": ["miss [llm_primary]", 591, 0, 0.0, 2974.235194585447, 2562, 7437, 2740.0, 3593.000000000001, 4056.2, 6167.360000000013, 0.8944665664743033, 9.088416686341903, 0.34183655950472885], "isController": false}, {"data": ["query [cache_exact]", 220470, 0, 0.0, 40.72052887014138, 2, 2312, 15.0, 156.0, 347.0, 619.0, 344.70520176988384, 2871.5554883670593, 125.48102257158882], "isController": false}, {"data": ["miss [extractive]", 54, 0, 0.0, 1100.4999999999998, 49, 1844, 1810.0, 1823.0, 1835.5, 1844.0, 0.08339755459837127, 0.7724846298499926, 0.03171598624944209], "isController": false}]}, function(index, item){
         switch(index){
             // Errors pct
             case 3:
@@ -217,7 +217,7 @@ $(document).ready(function() {
     }, [[0, 0]], 0, summaryTableHeader);
 
     // Create error table
-    createTable($("#errorsTable"), {"supportsControllersDiscrimination": false, "titles": ["Type of error", "Number of errors", "% in errors", "% in all samples"], "items": []}, function(index, item){
+    createTable($("#errorsTable"), {"supportsControllersDiscrimination": false, "titles": ["Type of error", "Number of errors", "% in errors", "% in all samples"], "items": [{"data": ["Non HTTP response code: java.net.SocketException/Non HTTP response message: Connection reset by peer (connect failed)", 71, 53.78787878787879, 0.017485789717370533], "isController": false}, {"data": ["Non HTTP response code: java.net.SocketException/Non HTTP response message: Connection reset", 58, 43.93939393939394, 0.014284166247992829], "isController": false}, {"data": ["Non HTTP response code: java.net.SocketException/Non HTTP response message: Broken pipe", 3, 2.272727272727273, 7.388361852410084E-4], "isController": false}]}, function(index, item){
         switch(index){
             case 2:
             case 3:
@@ -228,7 +228,7 @@ $(document).ready(function() {
     }, [[1, 1]]);
 
         // Create top5 errors by sampler
-    createTable($("#top5ErrorsBySamplerTable"), {"supportsControllersDiscrimination": false, "overall": {"data": ["Total", 115043, 0, "", "", "", "", "", "", "", "", "", ""], "isController": false}, "titles": ["Sample", "#Samples", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors"], "items": [{"data": [], "isController": false}, {"data": [], "isController": false}, {"data": [], "isController": false}, {"data": [], "isController": false}]}, function(index, item){
+    createTable($("#top5ErrorsBySamplerTable"), {"supportsControllersDiscrimination": false, "overall": {"data": ["Total", 406044, 132, "Non HTTP response code: java.net.SocketException/Non HTTP response message: Connection reset by peer (connect failed)", 71, "Non HTTP response code: java.net.SocketException/Non HTTP response message: Connection reset", 58, "Non HTTP response code: java.net.SocketException/Non HTTP response message: Broken pipe", 3, "", "", "", ""], "isController": false}, "titles": ["Sample", "#Samples", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors", "Error", "#Errors"], "items": [{"data": [], "isController": false}, {"data": [], "isController": false}, {"data": [], "isController": false}, {"data": ["query [http_Non HTTP response code: java.net.SocketException]", 132, 132, "Non HTTP response code: java.net.SocketException/Non HTTP response message: Connection reset by peer (connect failed)", 71, "Non HTTP response code: java.net.SocketException/Non HTTP response message: Connection reset", 58, "Non HTTP response code: java.net.SocketException/Non HTTP response message: Broken pipe", 3, "", "", "", ""], "isController": false}, {"data": [], "isController": false}, {"data": [], "isController": false}, {"data": [], "isController": false}]}, function(index, item){
         return item;
     }, [[0, 0]], 0);
 

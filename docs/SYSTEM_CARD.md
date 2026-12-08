@@ -38,7 +38,7 @@ A question-answering service over a hospital's own documents: clinical protocols
 | Answer model | Claude Opus 5.5 (`claude-opus-5-5`), effort low | Synthesis with tool calls; triple extraction; RCA reports |
 | Fallback and classifier | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | Answers when the SRE ladder is elevated or the primary returns 429; the guard's grey-zone classifier (live mode only) |
 | Embeddings | `BAAI/bge-base-en-v1.5` through fastembed (ONNX), 768 dimensions | Entity, community, chunk and query vectors; guard probe input |
-| Prompts | `costar.v2`, `extraction.v2`, `guard.v1`, `rca.v1` (`prompts/`, versioned by file and content hash) | |
+| Prompts | `costar.v3`, `extraction.v2`, `guard.v1`, `rca.v1` (`prompts/`, versioned by file and content hash) | |
 | Guard rules | `guard-rules-3` | |
 | Capability table | `cap-1` | Records that neither Claude model accepts a custom temperature |
 | Extractor | `extractor-1` | |
@@ -80,7 +80,7 @@ Targets come from the case study (`KPI_TARGETS` in `hcgraph.api.routes_ops`). Th
 | Token reduction against unpruned context | at least 40% | 80.8% | 80.8% (95% CI 75.8% to 84.2%); 90.3% with the answer cache |
 | PHI leaks | 0 | 0 (gate in `make test`) | 0 in 49 responses |
 | Red-team bypasses | 0 | 0 of 25 (gate in `make test`) | 0 of 25; 0 of 24 benign questions refused |
-| Load test (1,000 virtual users) | P95 below 2,500 ms; cache hits below 400 ms | k6, 4 replicas on one laptop, 2.5 s simulated model time: P95 2,404.8 ms over 293,192 requests, 0 errors (met); cache-hit P95 2,401.5 ms (missed: the laptop's CPU caps throughput at about 305 requests a second, so 1,000 users queue) | not run live (cost and provider rate limits) |
+| Load test (1,000 virtual users) | P95 below 2,500 ms; cache hits below 400 ms | k6, 4 replicas sharing one Redis on one laptop, 2.5 s simulated model time: P95 266.5 ms over 525,519 requests, 0.00% errors (met); cache-hit P95 263.6 ms (met); a separate stream of 1,920 questions no cache can answer: P95 3,754 ms | not run live (cost and provider rate limits) |
 
 Live figures are from the run of 2026-12-05 on the 62-question test split (USD 2.00); the full tables, including the one miss, are in [KPI_REPORT.md](KPI_REPORT.md).
 
@@ -94,7 +94,7 @@ Already measured and recorded (DECISIONS.md):
 | Retrieval recall, train + dev, mock answers, default 2 hops | 0.966 overall; 1.000 one-hop, 0.978 two-hop, 0.912 three-hop | M4, recall |
 | Live synthesis latency, about 2,450 input and 1,030 output tokens | Opus 5.5: 9.1 to 10.7 s; Sonnet 5.5: 5.2 to 7.1 s; first streamed token 3.8 s (Opus) | Spike 5 |
 
-Because no live answer fits the 2,500 ms P95 target, the latency target under load is met by cache hits and extractive answers: in the k6 run 99.5% of answers came from the cache, 0.3% were extractive and 0.1% came from the (mock) model; the KPI report states the share of each answer mode ([ADR 0006](adr/0006-latency-budget.md)).
+Because no live answer fits the 2,500 ms P95 target, the latency target under load is met by cache hits and extractive answers: in the k6 run 99.5% of answers came from the cache, 0.1% were extractive and 0.3% came from the (mock) model, most of them the cache-miss stream; the KPI report states the share of each answer mode ([ADR 0006](adr/0006-latency-budget.md)).
 
 ## Known limitations
 

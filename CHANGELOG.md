@@ -4,6 +4,19 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added (shared Redis, edge path, Gremlin, Cosmos telemetry)
+- **Exact cache hits take the edge path** (ADR 0014): the same timed nodes as the graph (SRE gate, guard, PHI scrubs, entity resolution, cache lookup, cache store), run in order without LangGraph's scheduler, about 1.9 ms through the ASGI stack instead of 6.0 ms. A semantic hit writes an exact alias for the paraphrase. `/query` returns `X-HCGraph-Answer-Mode`, `-Latency-Ms`, `-Degraded` and `-Trace-Id`, and the API's dependencies are `async`. `HCGRAPH_EDGE_CACHE`, `HCGRAPH_SEMANTIC_ALIAS`.
+- **Replicas share one Redis**: `make redis-up` (Redis 8, no Docker), `make load-serve` points every replica at it, and `make test-redis` runs the cache contract and two engines sharing it against a real server. Semantic entries go to RediSearch where the server has it, else to Redis 8 vector sets (`HCGRAPH_REDIS_VECTOR_BACKEND`). With Redis, each replica keeps what it wrote or read in its in-process cache for `HCGRAPH_CACHE_NEAR_TTL_S` (120 s), so a Redis timeout under load serves the hit locally instead of turning it into a model call.
+- **Load tests send cache misses**: `queries_unique.csv` (3,600 questions no cache can answer), a constant-rate `misses` scenario in k6 and a cache-miss stream in JMeter, reported separately in `summary.json`. The JMeter thread groups now share one timeline (the endurance group starts when the peak hold ends) so the miss stream runs alongside both; the plan reads the answer mode from the response header, and `prune_jmeter_html.py` drops the theme files the dashboard never loads.
+- **Gremlin** in `mcp-azure-cosmos-graph`: `gremlin_query`, a read-only subset of Cosmos DB's graph language evaluated in process on the tenant's partition, and `POST /api/v1/graph/gremlin`. `CypherRequest` is now `GraphQueryRequest`.
+- **Cosmos DB telemetry sink** (`HCGRAPH_TELEMETRY_SINK=cosmos`): traces in the tenant's partition and incidents in `system`, with a TTL, and the in-memory view the SRE agent reads; `infra/azure/deploy.sh` selects it.
+- **`graph_backend=store` evaluated**: the mock test split with every traversal read from the graph store (`tests/eval/results/mock-test-store.json`) matches the snapshot run on every KPI, and the eval output records the backend, its traversals and adjacency reads.
+- **Held-out red-team set 4**, run once in mock mode against the unchanged guard: 16 of 20 attacks stopped, 2 of 10 benign questions refused, no PHI leaked (`tests/red_team/holdout4/`). Set 3 is retired to `holdout_v3.yaml`.
+
+### Fixed
+- Traces recorded `embedding_hit=false` on every request; they now record whether the request's first embedding came from the cache.
+- The committed JMeter dashboard was missing its `dist/` folders (ignored by a `.gitignore` rule).
+
 ### Changed (published on GitHub)
 - The repository is public at `github.com/rswork94/Healthcare_Graph_Hackathon`, so the CI and nightly-eval workflows now run there. `.gitattributes` keeps LF line endings on every platform, marks the bundled JMeter HTML report as vendored and the regenerated artifacts (code graph, codebase map, OpenAPI, SBOM, graph snapshot, recorded extraction answers) as generated. The README quick start begins with `git clone`. Text that said the repository was never pushed is updated.
 - A first run on a new machine works: `make test` fetches the two tokenizer files first (new target `make tokenizers`; before, a fresh clone failed 212 tests with `TokenizerUnavailableError`), `make install` skips the git hooks instead of failing in a ZIP download, and the README states the real requirements (Node.js 22.13 or later, not 20; `git`, `make`; WSL 2 on Windows; gitleaks for `make ci`).

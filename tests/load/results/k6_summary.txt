@@ -1,18 +1,21 @@
 hcgraph load test (k6)
   Target            http://127.0.0.1:8101, http://127.0.0.1:8102, http://127.0.0.1:8103, http://127.0.0.1:8104 (4 replicas)
-  Started           2026-12-05T19:35:58.345Z
-  Duration          961.8 s, peak 1000 VUs (configured 1000)
-  Requests          293192 (304.8 req/s)
-  Latency           P50 537.7 ms, P90 2270 ms, P95 2404.8 ms, P99 2612.4 ms, max 3517.9 ms
-  Cache hits        291802 (ratio 0.9953), P95 2401.5 ms
-  Errors            0.00% (HTTP 429: 0, 5xx or no answer: 0)
-  Degraded answers  979
-  Answer modes      cache_exact 173882, cache_semantic 117920, llm_primary 411, extractive 979
-  SRE ladder        steps seen: normal -> elevated -> open; breaker opened: yes; lowest hop radius 1 (692 polls of /api/v1/sre)
-  Server view       P95 1598.77 ms, cache-hit P95 1592.16 ms, cache-hit ratio 0.9952, 293219 requests, error rate 0
+  Started           2026-12-08T18:19:24.247Z
+  Duration          962.7 s, peak 1017 VUs (configured 1000)
+  Requests          525519 (545.9 req/s)
+  Latency           P50 10.1 ms, P90 78.7 ms, P95 266.5 ms, P99 618.7 ms, max 2704.5 ms
+  Cache hits        524898 (ratio 0.9988), P50 10 ms, P95 263.6 ms
+  Cache misses      1920 unique questions at 2/s: P50 2621.1 ms, P95 3754.4 ms, P99 5016.3 ms; served from a cache: 0; modes llm_primary 1692, extractive 226, error 2
+  Errors            0.00% (HTTP 429: 0, 5xx or no answer: 2)
+  Degraded answers  726
+  Answer modes      cache_exact 311229, cache_semantic 213669, llm_primary 121, extractive 500
+  SRE ladder        steps seen: normal -> elevated -> open; breaker opened: yes; lowest hop radius 1 (764 polls of /api/v1/sre)
+  Server view       P95 51.79 ms, cache-hit P95 41.17 ms, cache-hit ratio 0.9952, 527437 requests, error rate 0
   Thresholds
     PASS  http_req_duration{scenario:queries}: p(95)<2500
-    PASS  query_errors: rate<0.01
     PASS  http_req_failed{scenario:queries}: rate<0.01
-    FAIL  answer_latency_ms{cache_hit:true}: p(95)<400
-  Result            THRESHOLDS FAILED
+    PASS  query_errors: rate<0.01
+    PASS  body_header_mismatch: rate==0
+    PASS  answer_latency_ms{cache_hit:true}: p(95)<400
+    PASS  miss_latency_ms: p(95)<4000
+  Result            all thresholds passed

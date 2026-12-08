@@ -70,6 +70,7 @@ filterwarnings = [
 markers = [
     "live: calls a real LLM and costs money; excluded from make test",
     "emulator: needs real Azure Blob and Cosmos DB endpoints set in .env; run with make test-azure",
+    "redis: needs a scratch Redis 8 database in HCGRAPH_TEST_REDIS_URL (flushed); run with make test-redis",
 ]
 
 [tool.ruff]

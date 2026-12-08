@@ -89,7 +89,8 @@ async def test_stale_answers_are_served_at_once_and_refreshed_in_the_background(
         llm_calls = engine.deps[LLM].calls
         stale = await ask(engine)
         assert stale.answer_mode is AnswerMode.CACHE_EXACT
-        assert detail(stale, "cache_lookup") == {"hit": "exact", "stale": True}
+        # A repeat is an exact hit, served by the edge path with the graph's own nodes.
+        assert detail(stale, "cache_lookup") == {"hit": "exact", "stale": True, "path": "edge"}
         await asyncio.gather(*list(engine.background))
         assert engine.counters["swr_stale_served"] == 1 and engine.counters["swr_revalidations"] == 1
         assert engine.deps[LLM].calls > llm_calls, "the refresh asked the model again"

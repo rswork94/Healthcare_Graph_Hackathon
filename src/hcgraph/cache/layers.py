@@ -3,7 +3,7 @@
 | Layer | Key | Holds |
 |---|---|---|
 | L0 query embedding | model + hash of the scrubbed query | the query vector |
-| L1 answer, exact | namespace + normalized query + the settings that change an answer | a verified answer |
+| L1 answer, exact | namespace + normalized query + answer-changing settings | a verified answer or L2 alias |
 | L2 answer, semantic | tenant, namespace, entity set, hops, mode; then cosine | a verified answer |
 | L3 subgraph | namespace + seeds + hop radius + pruning settings | the retrieved context |
 
@@ -26,6 +26,8 @@ import numpy as np
 from hcgraph.storage.protocols import CacheBackend
 
 SEMANTIC_INDEX = "hcg_semantic"
+#: Field of an exact entry written for a paraphrase after a semantic hit: the cosine of that hit.
+SEMANTIC_ALIAS = "semantic_alias"
 
 _WS = re.compile(r"\s+")
 _TRAILING = re.compile(r"[\s?.!]+$")
@@ -130,12 +132,24 @@ class QueryCaches:
         return f"{namespace}:ans:" + _digest(normalize_query(query), shape)
 
     async def get_answer_exact(self, key: str) -> dict[str, Any] | None:
+        entry = await self.peek_answer_exact(key)
+        self.counters.answer_exact.record(entry is not None)
+        return entry
+
+    async def peek_answer_exact(self, key: str) -> dict[str, Any] | None:
+        """The entry without counting a hit or a miss (the edge path's check; ``cache_lookup`` counts)."""
         raw = await self.backend.get(key)
-        self.counters.answer_exact.record(raw is not None)
         return json.loads(raw) if raw is not None else None
 
     async def put_answer_exact(self, key: str, payload: dict[str, Any]) -> None:
         await self.backend.set(key, json.dumps(payload, default=str).encode(), self.answer_ttl_s)
+
+    async def put_answer_alias(self, key: str, payload: dict[str, Any], similarity: float) -> None:
+        """An exact entry for a paraphrase that a semantic hit answered: the same verified answer,
+        marked with the hit's cosine. It keeps the original ``stored_at``, so it goes stale (and is
+        refreshed) with the answer it copies, and it lives in the same namespace, so a new graph,
+        prompt or model version retires it with everything else."""
+        await self.put_answer_exact(key, {**payload, SEMANTIC_ALIAS: round(similarity, 4)})
 
     # --- L1n: negative cache (M11) --------------------------------------------
 

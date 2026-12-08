@@ -21,7 +21,7 @@ router = APIRouter(prefix="/graph", tags=["graph"])
 GraphCaller = Annotated[Principal, Depends(require(Scope.GRAPH_READ))]
 
 
-class CypherRequest(Record):
+class GraphQueryRequest(Record):
     query: str = Field(min_length=5, max_length=2000)
 
 
@@ -240,8 +240,17 @@ async def communities(
     }
 
 
+@router.post("/gremlin")
+async def gremlin(body: GraphQueryRequest, state: State, principal: GraphCaller) -> dict[str, Any]:
+    """Read-only Gremlin subset (Cosmos DB's graph language) through ``mcp-azure-cosmos-graph``."""
+    engine = state.require_engine()
+    with tenant_scope(principal.graph_scope):
+        result, call = await engine.hub.call(GRAPH, "gremlin_query", {"query": body.query})
+    return {**result, "mcp": call.model_dump(mode="json")}
+
+
 @router.post("/cypher")
-async def cypher(body: CypherRequest, state: State, principal: GraphCaller) -> dict[str, Any]:
+async def cypher(body: GraphQueryRequest, state: State, principal: GraphCaller) -> dict[str, Any]:
     """Read-only Cypher subset through ``mcp-azure-cosmos-graph`` (the tenant comes from the key)."""
     engine = state.require_engine()
     with tenant_scope(principal.graph_scope):

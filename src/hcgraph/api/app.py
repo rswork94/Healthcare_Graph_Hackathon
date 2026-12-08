@@ -43,6 +43,7 @@ from hcgraph.api import (
 )
 from hcgraph.api.demo_traffic import run_demo_traffic
 from hcgraph.api.deps import AppState, State, not_killed, require
+from hcgraph.api.routes_query import ANSWER_HEADERS
 from hcgraph.audit import AuditLog
 from hcgraph.config import (
     HYPERPARAMETER_REGISTRY,
@@ -347,7 +348,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=cfg.cors_origins,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["X-API-Key", "Authorization", "Content-Type", "X-HCGraph-Priority"],
-        expose_headers=["Retry-After"],
+        expose_headers=["Retry-After", *ANSWER_HEADERS],
         allow_credentials=False,
         max_age=600,
     )

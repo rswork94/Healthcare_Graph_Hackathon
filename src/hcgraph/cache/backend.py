@@ -1,21 +1,32 @@
 """``CacheBackend`` implementations: in-process, Redis, and Redis with an in-process fallback.
 
 The in-process backend is the test and zero-Docker default. The Redis backend
-keeps key-value entries as strings and semantic entries as hashes under one
-RediSearch index per name, with tag filters, so the gated lookup is a single
-command. ``ResilientCache`` puts the two together: a Redis failure costs a
-cache hit, never an answer.
+keeps key-value entries as strings. Semantic entries go to one of two places,
+each a single command per lookup:
+
+- **RediSearch** (``FT.*``, the search module of Redis Stack and of Redis 8 builds
+  with modules): hashes under one index per name, tag-filtered KNN.
+- **Vector sets** (``VADD``/``VSIM``, built into every Redis 8, Homebrew's
+  included): one vector set per index and filter combination, so the gate is the
+  key itself and one tenant's set never holds another's vectors. Each element
+  carries its expiry as an attribute and ``VSIM ... FILTER`` skips expired ones,
+  which is what a hash TTL does under RediSearch.
+
+``redis_vector_backend="auto"`` uses RediSearch when the server has it, else
+vector sets. ``ResilientCache`` puts Redis and the in-process cache together: a
+Redis failure costs a cache hit, never an answer.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import re
 import time
 from collections import OrderedDict
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 
@@ -127,11 +138,20 @@ class InProcessCache:
         self._vectors.clear()
 
 
+VectorBackend = Literal["auto", "search", "vset"]
+
+
 class RedisCache:
-    """Redis 8: strings for key-value entries, hashes under a RediSearch index for vectors."""
+    """Redis 8: strings for key-value entries; vectors under RediSearch or in vector sets."""
 
     def __init__(
-        self, url: str, *, dim: int, filter_fields: tuple[str, ...], timeout_s: float = 0.25
+        self,
+        url: str,
+        *,
+        dim: int,
+        filter_fields: tuple[str, ...],
+        timeout_s: float = 0.25,
+        vector_backend: VectorBackend = "auto",
     ) -> None:
         import redis.asyncio as redis_async
 
@@ -141,6 +161,18 @@ class RedisCache:
         self._dim = dim
         self._filter_fields = filter_fields
         self._indexes: set[str] = set()
+        self._vector_backend: VectorBackend = vector_backend
+
+    async def vector_backend(self) -> Literal["search", "vset"]:
+        """Which semantic store this server gets; ``auto`` is settled once, on first use."""
+        if self._vector_backend == "auto":
+            names: set[str] = set()
+            for module in await self._redis.module_list() or []:
+                if isinstance(module, dict):
+                    raw = module.get(b"name", module.get("name", b""))
+                    names.add(raw.decode() if isinstance(raw, bytes) else str(raw))
+            self._vector_backend = "search" if "search" in names else "vset"
+        return "search" if self._vector_backend == "search" else "vset"
 
     async def get(self, key: str) -> bytes | None:
         value = await self._redis.get(key)
@@ -185,6 +217,9 @@ class RedisCache:
     async def vector_put(
         self, index: str, key: str, vector: Vector, fields: Mapping[str, str], ttl_s: int | None = None
     ) -> None:
+        if await self.vector_backend() == "vset":
+            await self._vset_put(index, key, vector, fields, ttl_s)
+            return
         await self._ensure_index(index)
         mapping: dict[str, bytes | str] = {"vec": _unit(vector).tobytes(), "_key": key}
         for name, value in fields.items():
@@ -199,6 +234,8 @@ class RedisCache:
     async def vector_search(
         self, index: str, vector: Vector, filters: Mapping[str, str], k: int = 1
     ) -> list[tuple[str, float, dict[str, str]]]:
+        if await self.vector_backend() == "vset":
+            return await self._vset_search(index, vector, filters, k)
         from redis.commands.search.query import Query
 
         await self._ensure_index(index)
@@ -216,11 +253,83 @@ class RedisCache:
             hits.append((fields.pop("_key", str(doc.id)), 1.0 - distance, fields))
         return hits
 
+    # --- vector sets (Redis 8 built-in) ---------------------------------------
+
+    def _vset_key(self, index: str, gate: Mapping[str, str]) -> str:
+        """One vector set per index and filter combination: the gate is part of the key."""
+        canonical = json.dumps({name: str(gate[name]) for name in self._filter_fields}, sort_keys=True)
+        return f"{index}:vset:" + hashlib.sha1(canonical.encode(), usedforsecurity=False).hexdigest()
+
+    async def _vset_put(
+        self, index: str, key: str, vector: Vector, fields: Mapping[str, str], ttl_s: int | None
+    ) -> None:
+        if any(name not in fields for name in self._filter_fields):
+            raise ValueError(f"a vector-set entry needs every filter field: {self._filter_fields}")
+        name = self._vset_key(index, fields)
+        attributes = {**{f: str(v) for f, v in fields.items()}, "exp": time.time() + ttl_s if ttl_s else 0}
+        pipe = self._redis.pipeline()
+        pipe.execute_command(
+            "VADD", name, "FP32", _unit(vector).tobytes(), key, "NOQUANT", "SETATTR", json.dumps(attributes)
+        )
+        if ttl_s is not None:
+            # The set lives as long as its longest-lived entry: NX sets the first expiry, GT only
+            # ever extends it. Expired entries inside a live set are skipped by ``exp``.
+            pipe.expire(name, ttl_s, nx=True)
+            pipe.expire(name, ttl_s, gt=True)
+        await pipe.execute()
+
+    async def _vset_search(
+        self, index: str, vector: Vector, filters: Mapping[str, str], k: int
+    ) -> list[tuple[str, float, dict[str, str]]]:
+        if set(filters) != set(self._filter_fields):
+            # The gate is the key: a search that does not name every filter field cannot match one.
+            return []
+        reply = await self._redis.execute_command(
+            "VSIM",
+            self._vset_key(index, filters),
+            "FP32",
+            _unit(vector).tobytes(),
+            "WITHSCORES",
+            "WITHATTRIBS",
+            "COUNT",
+            k,
+            "FILTER",
+            f"(.exp == 0) or (.exp > {time.time():.3f})",
+        )
+        hits: list[tuple[str, float, dict[str, str]]] = []
+        for element, score, raw_attributes in _vsim_entries(reply):
+            attributes = json.loads(raw_attributes) if raw_attributes else {}
+            attributes.pop("exp", None)
+            # VSIM scores similarity as (1 + cosine) / 2.
+            cosine = 2.0 * float(score) - 1.0
+            name = element.decode() if isinstance(element, bytes) else str(element)
+            hits.append((name, cosine, {str(f): str(v) for f, v in attributes.items()}))
+        return hits
+
     async def ping(self) -> bool:
         return bool(await self._redis.ping())
 
     async def close(self) -> None:
         await self._redis.aclose()
+
+
+def _vsim_entries(reply: Any) -> list[tuple[Any, Any, Any]]:
+    """``(element, score, attributes)`` from a ``VSIM ... WITHSCORES WITHATTRIBS`` reply, nearest first.
+
+    redis-py parses the reply into ``{element: [score, attributes]}``; a raw RESP2 reply is a flat
+    ``element, score, attributes, ...`` list. Both keep the server's order.
+    """
+    if isinstance(reply, dict):
+        return [
+            (element, value[0], value[1]) if isinstance(value, list | tuple) else (element, value, None)
+            for element, value in reply.items()
+        ]
+    items = list(reply or [])
+    return [(items[at], items[at + 1], items[at + 2]) for at in range(0, len(items) - 2, 3)]
+
+
+#: ``ResilientCache._try_primary``'s marker for "the primary did not answer".
+_FELL_BACK: Any = object()
 
 
 class ResilientCache:
@@ -231,6 +340,15 @@ class ResilientCache:
     primary is left alone until a single trial call succeeds, so a dead server
     does not add its timeout to every request. ``faults`` lets the chaos endpoint
     take the primary down (``redis_down``) to prove the fallback.
+
+    With a remote primary the fallback is also a **near cache** (``near_ttl_s``):
+    every write goes to both, and a value read from the primary is copied into
+    the fallback for ``near_ttl_s`` seconds. Reads still go to the primary first,
+    so replicas see each other's entries and the primary stays the source of truth.
+    When a call fails (a Redis outage, or a timeout because the event loop is
+    saturated) the fallback already holds what this replica wrote or read
+    recently, and a cache hit stays a hit. Without it, the fallback starts cold,
+    hits turn into model calls, and the extra load keeps the timeouts firing.
     """
 
     def __init__(
@@ -242,6 +360,7 @@ class ResilientCache:
         dependency: Dependency | None = None,
         faults: FaultInjector | None = None,
         remote: bool = True,
+        near_ttl_s: int | None = None,
     ) -> None:
         self.primary = primary
         self.fallback = fallback
@@ -254,6 +373,7 @@ class ResilientCache:
         )
         self.faults = faults
         self.remote = remote
+        self.near_ttl_s = near_ttl_s if near_ttl_s and near_ttl_s > 0 else None
         self.failures = 0
 
     @property
@@ -265,7 +385,8 @@ class ResilientCache:
             raise InjectedFaultError(FaultKind.REDIS_DOWN, "cache backend unreachable (injected)")
         return await getattr(self.primary, name)(*args, **kwargs)
 
-    async def _call(self, name: str, *args: Any, **kwargs: Any) -> Any:
+    async def _try_primary(self, name: str, *args: Any, **kwargs: Any) -> Any:
+        """The primary's result, or ``_FELL_BACK`` when it failed or its breaker refused the call."""
         try:
             return await self.dependency.call(
                 lambda: self._primary(name, *args, **kwargs),
@@ -283,16 +404,35 @@ class ResilientCache:
                 error=type(exc).__name__,
             )
         self.dependency.fell_back()
-        return await getattr(self.fallback, name)(*args, **kwargs)
+        return _FELL_BACK
+
+    async def _call(self, name: str, *args: Any, **kwargs: Any) -> Any:
+        result = await self._try_primary(name, *args, **kwargs)
+        if result is _FELL_BACK:
+            return await getattr(self.fallback, name)(*args, **kwargs)
+        return result
 
     async def get(self, key: str) -> bytes | None:
-        value: bytes | None = await self._call("get", key)
-        return value
+        if self.near_ttl_s is None:
+            value: bytes | None = await self._call("get", key)
+            return value
+        result = await self._try_primary("get", key)
+        if result is _FELL_BACK:
+            return await self.fallback.get(key)
+        if result is not None:
+            await self.fallback.set(key, result, self.near_ttl_s)
+        return result  # type: ignore[no-any-return]
 
     async def set(self, key: str, value: bytes, ttl_s: int | None = None) -> None:
-        await self._call("set", key, value, ttl_s)
+        if self.near_ttl_s is None:
+            await self._call("set", key, value, ttl_s)
+            return
+        await self.fallback.set(key, value, ttl_s)
+        await self._try_primary("set", key, value, ttl_s)
 
     async def delete(self, key: str) -> None:
+        if self.near_ttl_s is not None:
+            await self.fallback.delete(key)
         await self._call("delete", key)
 
     async def incr(self, key: str, amount: int = 1, ttl_s: int | None = None) -> int:
@@ -301,7 +441,11 @@ class ResilientCache:
     async def vector_put(
         self, index: str, key: str, vector: Vector, fields: Mapping[str, str], ttl_s: int | None = None
     ) -> None:
-        await self._call("vector_put", index, key, vector, fields, ttl_s)
+        if self.near_ttl_s is None:
+            await self._call("vector_put", index, key, vector, fields, ttl_s)
+            return
+        await self.fallback.vector_put(index, key, vector, fields, ttl_s)
+        await self._try_primary("vector_put", index, key, vector, fields, ttl_s)
 
     async def vector_search(
         self, index: str, vector: Vector, filters: Mapping[str, str], k: int = 1
@@ -350,7 +494,12 @@ def build_cache_backend(
     primary: CacheBackend | None = None
     if cfg.redis_url:
         try:
-            primary = RedisCache(cfg.redis_url, dim=cfg.embedding_dim, filter_fields=SEMANTIC_FILTER_FIELDS)
+            primary = RedisCache(
+                cfg.redis_url,
+                dim=cfg.embedding_dim,
+                filter_fields=SEMANTIC_FILTER_FIELDS,
+                vector_backend=cfg.redis_vector_backend,
+            )
         except Exception as exc:
             log(
                 logger,
@@ -359,7 +508,14 @@ def build_cache_backend(
                 error=type(exc).__name__,
             )
     if primary is not None:
-        return ResilientCache(primary, local, dependency=dependency, faults=faults, remote=True)
+        return ResilientCache(
+            primary,
+            local,
+            dependency=dependency,
+            faults=faults,
+            remote=True,
+            near_ttl_s=cfg.cache_near_ttl_s,
+        )
     if dependency is None:
         return local
     return ResilientCache(local, InProcessCache(), dependency=dependency, faults=faults, remote=False)

@@ -56,7 +56,7 @@ Clinical-safety hazards of hcgraph: ways an answer, or the lack of one, could co
 | Causes | The model paraphrases a number (15 to 29 becomes 15 to 30), swaps units or lab measures (eGFR versus creatinine clearance), attaches a threshold to the wrong drug, or combines two rules; the extractor recorded a wrong triple; the source itself is wrong |
 | Effect | A clinician doses outside the protocol; possible toxicity or under-treatment |
 | Initial risk | 4 x 4 = 16 |
-| Controls | Every factual sentence must cite an edge; the citation verifier removes any sentence its evidence does not support and scores faithfulness (`hcgraph.tools.citation_verifier`); below 0.95 one retry with feedback, then an extractive answer that quotes the triples (`citation_verify`). The CO-STAR prompt (`prompts/costar.v2.md`) asks for numbers copied exactly. Triples are validated against the chunk text at ingest. Only verified answers are cached. The answer shows its sources, so the clinician can open the cited passage. |
+| Controls | Every factual sentence must cite an edge; the citation verifier removes any sentence its evidence does not support and scores faithfulness (`hcgraph.tools.citation_verifier`); below 0.95 one retry with feedback, then an extractive answer that quotes the triples (`citation_verify`). The CO-STAR prompt (`prompts/costar.v3.md`) asks for numbers copied exactly. Triples are validated against the chunk text at ingest. Only verified answers are cached. The answer shows its sources, so the clinician can open the cited passage. |
 | Residual risk | 4 x 2 = 8. The verifier checks support by evidence, not clinical correctness; a wrong source is repeated faithfully |
 | Verification | `tests/unit/test_citation_verifier.py`; `tests/integration/test_query_graph.py::test_multi_hop_answer_is_cited_and_verified`, `::test_a_failing_draft_is_retried_once_then_answered_extractively`; live test split: faithfulness 0.998 on the model's draft and 1.000 as delivered, multi-hop accuracy 97.6% (KPI_REPORT); extraction strict F1 0.949 (DECISIONS, M1) |
 | Actions | Document governance for source protocols (outside the system); a clinician review of the golden set's dose questions in live mode before any pilot |
@@ -166,7 +166,7 @@ Clinical-safety hazards of hcgraph: ways an answer, or the lack of one, could co
 | Initial risk | 2 x 3 = 6 |
 | Controls | The SRE ladder keeps answering (Sonnet, then extractive) instead of failing; MCP and cache fallbacks; incidents with RCA reports; probes and a single kill switch. The intended use excludes time-critical decisions. |
 | Residual risk | 2 x 2 = 4 |
-| Verification | `tests/integration/test_query_graph.py::test_chaos_429s_trip_the_ladder_and_open_an_incident_with_an_rca`; `docs/RCA_report.md` (`make chaos-rca`); under load, P95 2,404.8 ms at 1,000 VUs with 0 errors (k6, mock model), the ladder reaching open on every replica and the incidents it opened resolved ([RCA_load_test.md](RCA_load_test.md)) |
+| Verification | `tests/integration/test_query_graph.py::test_chaos_429s_trip_the_ladder_and_open_an_incident_with_an_rca`; `docs/RCA_report.md` (`make chaos-rca`); under load, P95 266.5 ms at 1,000 VUs with 0.00% errors (k6, mock model, replicas sharing Redis), the ladder reaching open on every replica during the ramp and the incidents it opened resolved ([RCA_load_test.md](RCA_load_test.md)) |
 | Actions | The source documents stay available outside the system |
 
 ### H11 A cached answer is served after the source changed

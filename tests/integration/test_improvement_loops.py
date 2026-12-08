@@ -114,10 +114,11 @@ def worse_prompts(tmp_path: Path) -> Path:
     """A copy of the prompts with a newer CO-STAR version that drops the evidence block."""
     target = tmp_path / "prompts"
     shutil.copytree(get_settings().prompts_dir, target)
-    text = (target / "costar.v2.md").read_text(encoding="utf-8")
+    latest = max(int(p.stem.rsplit(".v", 1)[1]) for p in target.glob("costar.v*.md"))
+    text = (target / f"costar.v{latest}.md").read_text(encoding="utf-8")
     # The last <evidence> element is the block in the dynamic part (the static part mentions the tag).
     start, end = text.rindex("<evidence>"), text.rindex("</evidence>") + len("</evidence>")
-    (target / "costar.v3.md").write_text(text[:start] + text[end:], encoding="utf-8")
+    (target / f"costar.v{latest + 1}.md").write_text(text[:start] + text[end:], encoding="utf-8")
     return target
 
 

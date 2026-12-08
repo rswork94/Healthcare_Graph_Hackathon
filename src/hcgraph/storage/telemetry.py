@@ -457,6 +457,9 @@ class LocalTelemetryStore:
             incidents = [i for i in incidents if i.status.value == status]
         return incidents[:limit]
 
+    async def close(self) -> None:
+        """Nothing to release here; remote stores close their clients."""
+
     def trace_count(self) -> int:
         return len(self._traces)
 

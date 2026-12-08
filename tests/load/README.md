@@ -7,20 +7,23 @@ merges everything into `results/summary.json`, which `GET /api/v1/kpis` and `doc
 
 The tests run against the API started directly (`hcgraph serve`), on the local storage backend, with
 no Docker. The full runs use several API replicas on one machine, the way Azure Container Apps runs
-replicas behind its ingress: `make load-serve` starts them, and k6 and JMeter spread their users over
-them.
+replicas behind its ingress: `make load-serve` starts them on one shared Redis (`make redis-up`), and
+k6 and JMeter spread their users over them. Besides the cached question pool, both tools send a steady
+stream of questions no cache can answer, and report those separately.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `build_queries.py` | Builds `queries.csv` from `tests/eval/golden_set.yaml`: deterministic, no network, no model. `--check` fails when the CSV is stale. |
+| `build_queries.py` | Builds `queries.csv` from `tests/eval/golden_set.yaml`, and `queries_unique.csv` from the drug names in it: deterministic, no network, no model. `--check` fails when either CSV is stale. |
 | `queries.csv` | 184 questions, columns `id, tenant, kind, hops, question_type, source_id, query`. `kind` is `golden` (the 83 golden 2-hop and 3-hop questions), `paraphrase` (a reworded copy of each, for the semantic cache) or `novel` (18 templated questions, about 10%). |
-| `k6_stress_test.js` | Ramps 50 → 500 → 1,000 VUs, jittered ~1 s think time, the API key picked by the question's tenant. Thresholds: P95 < 2,500 ms, errors < 1%, cache-hit P95 < 400 ms. Counts answers per `answer_mode`; a second scenario polls the SRE state and records whether the breaker opened and which ladder steps were seen. Writes JSON, text and HTML summaries. |
-| `jmeter_plan.jmx` | setUp group (demo keys), a sustained-throughput group (linear ramp to the 1,000-thread peak, then a hold) and an endurance group (`-Jendurance_seconds`), run one after the other. CSV Data Set on `queries.csv`; assertions on HTTP 200 and an `answer_mode` in the JSON; each sample is labelled `query [<answer_mode>]`, so the dashboard shows latency per answer mode. |
-| `serve_replicas.sh` | Starts N mock-mode replicas of the API (`make load-serve`), each with its own `var/` directory, sharing one key file. Creates three test keys and writes them, mode 0600, to `<scratch>/keys.env` and `<scratch>/keys.properties`; stopping it deletes them. |
+| `queries_unique.csv` | 3,600 cache-miss questions, same columns: each names a pair or a triple of drugs that no other question in either file names together, so neither the exact nor the semantic cache can serve it. Each is sent once. |
+| `k6_stress_test.js` | Ramps 50 → 500 → 1,000 VUs, jittered ~1 s think time, the API key picked by the question's tenant. A second scenario, `misses`, sends `queries_unique.csv` at a constant arrival rate (`MISS_RATE`, 2 a second) for the whole run. Thresholds: P95 < 2,500 ms, errors < 1%, cache-hit P95 < 400 ms, cache-miss P95 < `MISS_P95_MS` (4,000: the 2.5 s mock model plus 1.5 s). Reads the answer mode and server latency from the `X-HCGraph-*` response headers and parses 1% of bodies to check them. Counts answers per `answer_mode`; a third scenario polls the SRE state and records whether the breaker opened and which ladder steps were seen. Writes JSON, text and HTML summaries. |
+| `jmeter_plan.jmx` | setUp group (demo keys), a sustained-throughput group (linear ramp to the 1,000-thread peak, then a hold), an endurance group that starts when the hold ends (`-Jendurance_seconds`), and a cache-miss stream (`queries_unique.csv` at `miss_per_minute`) alongside both. Assertions on HTTP 200 and an `X-HCGraph-Answer-Mode` header; each sample is labelled `query [<answer_mode>]` or `miss [<answer_mode>]`, so the dashboard shows latency per answer mode. |
+| `prune_jmeter_html.py` | Deletes the theme files JMeter copies into its dashboard that no page loads (READMEs, LESS and SCSS sources, package manifests); `make load-jmeter` runs it. |
+| `serve_replicas.sh` | Starts N mock-mode replicas of the API (`make load-serve`), each with its own `var/` directory, sharing one key file and, when `HCGRAPH_REDIS_URL` is set, one Redis database, which it flushes first. Creates three test keys and writes them, mode 0600, to `<scratch>/keys.env` and `<scratch>/keys.properties`; stopping it deletes them. |
 | `collector.py` | Polls `/api/v1/telemetry/summary` and the SRE state of one replica every few seconds into a JSONL timeline: requests, P95, cache-hit P95 and ratio, error rate, answer modes, breaker state, hop radius, model, deadline, transitions, cache hit and miss counters, trace-writer drops. The Make targets run one per replica. |
-| `summarize.py` | Reads the k6 summary, the JMeter JTL (or the dashboard's `statistics.json`) and the collector timelines, and writes `summary.json`. Works with any subset; at least one of k6 and JMeter. |
+| `summarize.py` | Reads the k6 summary, the JMeter JTL (or the dashboard's `statistics.json`) and the collector timelines, and writes `summary.json`, with the cache-miss stream in its own `misses` block. Works with any subset; at least one of k6 and JMeter. |
 | `incident_report.py` | Saves the incidents each replica's SRE agent opened during a run, with the RCA agent's reports (`--save`, run by `load-k6` and `load-jmeter` before they return), and renders the saved runs into `docs/RCA_load_test.md` (`--from`, `make load-rca`). |
 | `results/` | The committed outputs of the full run. Smoke runs write elsewhere. |
 
@@ -49,6 +52,7 @@ headers.
 ## Starting the API for a load run
 
 ```bash
+make redis-up      # a local Redis 8 on 6390 (Homebrew's redis; no Docker, no persistence)
 make load-serve    # 4 replicas on 8101..8104; LOAD_REPLICAS, LOAD_FIRST_PORT, LOAD_LATENCY_MS, LOAD_SCRATCH
 ```
 
@@ -62,13 +66,15 @@ starts each replica with these settings:
 | `HCGRAPH_MOCK_LLM_LATENCY_MS` (`LOAD_LATENCY_MS`, 2500) | Simulated model time. Without it a mock answer takes about 100 ms and the SRE ladder has nothing to react to; 2,000 to 3,000 ms imitates a live Claude Opus 5.5 answer. `LOAD_NOTE` records it in the summary. |
 | `HCGRAPH_LOAD_PROFILE=load_test` | Lifts the per-key and per-tenant rate limits and the daily request quotas, so three keys can carry 1,000 VUs and the run measures the SRE ladder and load shedding, not the limiter (next section). Refused when `HCGRAPH_ENV=prod`. |
 | `HCGRAPH_DEMO_MODE=false` and a scratch `HCGRAPH_API_KEYS_FILE` | The test keys are created in a key file all replicas share; `config/api_keys.yaml`, and a server already running on it, stay untouched. |
+| `HCGRAPH_REDIS_URL` (`LOAD_REDIS_URL`, `redis://127.0.0.1:6390/1`) | One cache for every replica, as behind one ingress: an answer one replica computed is a hit on the others. The database is flushed when the replicas start. Each replica also keeps what it wrote or read in its in-process cache for `HCGRAPH_CACHE_NEAR_TTL_S` (120 s), so a Redis call that times out under load still finds the hit. Set `LOAD_REDIS_URL=` to give each replica its own in-process cache instead. |
 | `HCGRAPH_VAR_DIR` per replica (scratch path) | Traces, incidents, audit log, spend ledger and the rest of a replica's state stay out of the repository's `var/`, one directory per replica as in a deployment. |
-| `--workers 1` per replica (the default) | The SRE ladder, caches, rollups, breakers, the load shedder and single-flight live in one process, so a replica is one process; scaling out means more replicas, each with its own ladder and caches. |
+| `--workers 1` per replica (the default) | The SRE ladder, rollups, breakers, the load shedder and single-flight live in one process, so a replica is one process; scaling out means more replicas, each with its own ladder, sharing the Redis cache. |
 
-Why replicas: one Python process serves a cache hit in about 6 ms of CPU through the whole graph (guard,
-PHI scrub, entity resolution, cache lookup, output scrub, telemetry). At 1,000 VUs with a 1 s think time
-the users ask for up to about 900 requests a second, so a single process saturates near 90 requests a
-second and queues the rest; the first full run on one process measured exactly that (see
+Why replicas: one Python process serves a cache hit in about 2 ms of CPU through the whole stack (guard,
+PHI scrub, entity resolution, cache lookup, output scrub, telemetry; the edge path of
+[ADR 0014](../../docs/adr/0014-edge-path-and-shared-redis.md)). At 1,000 VUs with a 1 s think time
+the users ask for up to about 900 requests a second, more than one process serves; the first full run on
+one process (then about 11.5 ms a hit) saturated near 90 requests a second and queued the rest (see
 `docs/DECISIONS.md`, "Final integration"). On one laptop the replicas share its 8 cores with k6 or
 JMeter, which is the remaining limit.
 
@@ -128,21 +134,24 @@ too: without it, it writes `jmeter.log` into the current directory.
 
 ## Full runs
 
-Run the two tools one after the other and restart the replicas between them: the answer caches and the
-SRE ladder live in each process, so a second run on warm replicas would start with every answer cached.
+Run the two tools one after the other and restart the replicas between them: the restart flushes the
+shared Redis and resets each SRE ladder, so the second run does not start with every answer cached.
 
 ```bash
+make redis-up                         # once
 make load-serve                       # terminal 1: start the replicas
 make load-k6                          # terminal 2: 50 -> 500 -> 1,000 VUs, 16 minutes; saves its incidents
 # Ctrl-C in terminal 1, then make load-serve again
 make load-jmeter                      # ramp to 1,000 threads over 300 s, hold 300 s, then 200 threads for
-                                      # ENDURANCE_SECONDS (1,800); saves its incidents
+                                      # ENDURANCE_SECONDS (1,800), misses throughout; saves its incidents
 make load-summary load-rca kpi-report # summary.json, docs/RCA_load_test.md, docs/KPI_REPORT.md
 ```
 
-The committed JMeter results come from a shortened run, to keep it to 8 minutes on one laptop:
-`make load-jmeter ENDURANCE_SECONDS=300 JMETER_ARGS="-Jramp_seconds=120 -Jpeak_hold_seconds=60"`
-(the same 1,000-thread peak, a 120 s ramp and a 60 s hold, then 5 minutes at 200 threads).
+The full plan takes 41 minutes with the 30-minute endurance group. The committed JMeter results cover its
+first 11 minutes, the ramp to 1,000 threads and the hold, with the miss stream throughout; the run was
+then stopped (`shutdown.sh`, which still writes the dashboard), so the endurance group barely started.
+For a quick look, shorten it, for example
+`make load-jmeter ENDURANCE_SECONDS=300 JMETER_ARGS="-Jramp_seconds=120 -Jpeak_hold_seconds=60"`.
 
 Each run target starts one collector per replica (`collector_timeline_<run>_<port>.jsonl`), runs the tool
 against all replicas, and before returning saves the incidents the replicas' SRE agents opened during
@@ -159,14 +168,16 @@ replicas), `STAGE_TARGETS` (`50,500,1000`),
 (1), `REQUEST_TIMEOUT` (`30s`), `SRE_POLL_S` (5; 0 switches the watcher off), `SRE_PATH` (auto:
 `/api/v1/sre/state`, else `/api/v1/sre`), `EXPECT_BREAKER=1` (fail unless the breaker opened),
 `RESULTS_DIR` (`tests/load/results`, relative to where k6 runs) or `SUMMARY_JSON`, `SUMMARY_TXT`,
-`SUMMARY_HTML`.
+`SUMMARY_HTML`, `MISS_RATE` (2 a second; 0 switches the cache-miss scenario off), `MISS_CSV`,
+`MISS_P95_MS` (4000), `VALIDATE_SHARE` (0.01).
 
 JMeter properties (`-Jname=value`): `host` (127.0.0.1), `port` (8100; the first replica's port),
 `replicas` (1; thread N goes to `port + N mod replicas`), `protocol` (http), `peak_threads`
 (1000; 0 skips the group), `ramp_seconds` (300), `peak_hold_seconds` (300), `endurance_threads` (200; 0
 skips), `endurance_ramp_seconds` (60), `endurance_seconds` (1800), `think_base_ms` (500) and
 `think_jitter_ms` (1000), `response_timeout_ms` (30000), `queries_csv` (relative to the plan),
-`key_hosp_alpha`, `key_hosp_beta`. Relative `-l` and `-o` paths are relative to the current directory.
+`miss_csv` (`queries_unique.csv`), `miss_threads` (10; 0 skips the cache-miss stream), `miss_per_minute`
+(60), `key_hosp_alpha`, `key_hosp_beta`. Relative `-l` and `-o` paths are relative to the current directory.
 Without `-f`, JMeter appends to an existing JTL and refuses a non-empty `-o` directory.
 
 On macOS `kern.ipc.somaxconn` (128 by default) caps the listen backlog; keep-alive connections are opened
@@ -177,7 +188,7 @@ once per VU, so it only matters while VUs ramp up. Connection resets during a ra
 | File | Written by |
 |---|---|
 | `results/k6_summary.json`, `k6_summary.txt`, `k6_report.html` | k6 `handleSummary` (the JSON has the raw k6 metrics plus an `hcgraph` block) |
-| `results/jmeter.jtl`, `results/jmeter_html/` | JMeter results (the JTL is not committed) and its HTML dashboard, with `statistics.json` |
+| `results/jmeter.jtl`, `results/jmeter_html/` | JMeter results (the JTL is not committed) and its HTML dashboard, with `statistics.json`, pruned to the files it loads |
 | `results/collector_timeline_<run>_<port>.jsonl` | `collector.py`, one line per poll, one file per replica |
 | `results/incidents_<run>.json` | `incident_report.py --save`: the incidents opened during the run, with their RCA reports |
 | `results/summary.json` | `summarize.py` |
@@ -185,7 +196,8 @@ once per VU, so it only matters while VUs ramp up. Connection resets during a ra
 
 `summary.json` holds, from the primary tool (k6 when present): `tool`, `peak_vus`, `requests`,
 `throughput_rps`, `p50_ms`, `p95_ms`, `p99_ms`, `cache_hit_p95_ms`, `cache_hit_ratio`, `error_rate`,
-`answer_modes`, the targets and whether they were met; `breaker_opened` and `ladder_steps_seen` combine the
+`answer_modes`, the targets and whether they were met; `misses` the cache-miss stream's count, latency
+percentiles and answer modes; `breaker_opened` and `ladder_steps_seen` combine the
 k6 watcher and the collector timelines; `k6`, `jmeter` (with per-thread-group figures) and `collector`
 (one entry per timeline) hold each source's details, `mock_llm` comes from the API itself, and `note`
 records the run conditions.

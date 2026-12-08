@@ -5,37 +5,40 @@ body{font:14px/1.45 system-ui,sans-serif;margin:2rem auto;max-width:960px;color:
 h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:1.6rem}table{border-collapse:collapse;width:100%}
 th,td{border-bottom:1px solid #dde2ea;padding:.35rem .6rem;text-align:left;vertical-align:top}
 th{font-weight:600}.pass{color:#0a7a3e;font-weight:700}.fail{color:#b3261e;font-weight:700}
-.verdict{padding:.6rem .8rem;border-radius:6px;background:#fdecea}
+.verdict{padding:.6rem .8rem;border-radius:6px;background:#e7f6ee}
 </style></head><body>
 <h1>hcgraph load test (k6)</h1>
-<p class="verdict">One or more thresholds failed.</p>
+<p class="verdict">All thresholds passed.</p>
 <h2>Run</h2>
 <table>
 <tr><th>Target</th><td>http://127.0.0.1:8101, http://127.0.0.1:8102, http://127.0.0.1:8103, http://127.0.0.1:8104 (4 replicas)</td></tr>
-<tr><th>Started</th><td>2026-12-05T19:35:58.345Z</td></tr>
-<tr><th>Duration</th><td>961.8 s, peak 1000 VUs (configured 1000)</td></tr>
-<tr><th>Requests</th><td>293192 (304.8 req/s)</td></tr>
-<tr><th>Latency</th><td>P50 537.7 ms, P90 2270 ms, P95 2404.8 ms, P99 2612.4 ms, max 3517.9 ms</td></tr>
-<tr><th>Cache hits</th><td>291802 (ratio 0.9953), P95 2401.5 ms</td></tr>
-<tr><th>Errors</th><td>0.00% (HTTP 429: 0, 5xx or no answer: 0)</td></tr>
-<tr><th>Degraded answers</th><td>979</td></tr>
-<tr><th>Answer modes</th><td>cache_exact 173882, cache_semantic 117920, llm_primary 411, extractive 979</td></tr>
-<tr><th>SRE ladder</th><td>steps seen: normal -&gt; elevated -&gt; open; breaker opened: yes; lowest hop radius 1 (692 polls of /api/v1/sre)</td></tr>
-<tr><th>Server view</th><td>P95 1598.77 ms, cache-hit P95 1592.16 ms, cache-hit ratio 0.9952, 293219 requests, error rate 0</td></tr>
+<tr><th>Started</th><td>2026-12-08T18:19:24.247Z</td></tr>
+<tr><th>Duration</th><td>962.7 s, peak 1017 VUs (configured 1000)</td></tr>
+<tr><th>Requests</th><td>525519 (545.9 req/s)</td></tr>
+<tr><th>Latency</th><td>P50 10.1 ms, P90 78.7 ms, P95 266.5 ms, P99 618.7 ms, max 2704.5 ms</td></tr>
+<tr><th>Cache hits</th><td>524898 (ratio 0.9988), P50 10 ms, P95 263.6 ms</td></tr>
+<tr><th>Cache misses</th><td>1920 unique questions at 2/s: P50 2621.1 ms, P95 3754.4 ms, P99 5016.3 ms; served from a cache: 0; modes llm_primary 1692, extractive 226, error 2</td></tr>
+<tr><th>Errors</th><td>0.00% (HTTP 429: 0, 5xx or no answer: 2)</td></tr>
+<tr><th>Degraded answers</th><td>726</td></tr>
+<tr><th>Answer modes</th><td>cache_exact 311229, cache_semantic 213669, llm_primary 121, extractive 500</td></tr>
+<tr><th>SRE ladder</th><td>steps seen: normal -&gt; elevated -&gt; open; breaker opened: yes; lowest hop radius 1 (764 polls of /api/v1/sre)</td></tr>
+<tr><th>Server view</th><td>P95 51.79 ms, cache-hit P95 41.17 ms, cache-hit ratio 0.9952, 527437 requests, error rate 0</td></tr>
 </table>
 <h2>Latency by answer mode (client side)</h2>
 <table>
 <tr><th>Answer mode</th><th>Answers</th><th>P50 ms</th><th>P95 ms</th><th>Max ms</th></tr>
-<tr><td>cache_exact</td><td>173882</td><td>533.3</td><td>2385</td><td>3320.1</td></tr>
-<tr><td>cache_semantic</td><td>117920</td><td>540.1</td><td>2426.5</td><td>3517.9</td></tr>
-<tr><td>llm_primary</td><td>411</td><td>2527.3</td><td>2578.6</td><td>2770</td></tr>
-<tr><td>extractive</td><td>979</td><td>59</td><td>1818.6</td><td>1916.2</td></tr>
+<tr><td>cache_exact</td><td>311229</td><td>10.1</td><td>262.4</td><td>2334.2</td></tr>
+<tr><td>cache_semantic</td><td>213669</td><td>10</td><td>265.3</td><td>2336.9</td></tr>
+<tr><td>llm_primary</td><td>121</td><td>2539.3</td><td>2614.9</td><td>2704.5</td></tr>
+<tr><td>extractive</td><td>500</td><td>23.5</td><td>1817.5</td><td>2024.4</td></tr>
 </table>
 <h2>Thresholds</h2>
 <table>
 <tr><td class="pass">PASS</td><td>http_req_duration{scenario:queries}: p(95)&lt;2500</td></tr>
-<tr><td class="pass">PASS</td><td>query_errors: rate&lt;0.01</td></tr>
 <tr><td class="pass">PASS</td><td>http_req_failed{scenario:queries}: rate&lt;0.01</td></tr>
-<tr><td class="fail">FAIL</td><td>answer_latency_ms{cache_hit:true}: p(95)&lt;400</td></tr>
+<tr><td class="pass">PASS</td><td>query_errors: rate&lt;0.01</td></tr>
+<tr><td class="pass">PASS</td><td>body_header_mismatch: rate==0</td></tr>
+<tr><td class="pass">PASS</td><td>answer_latency_ms{cache_hit:true}: p(95)&lt;400</td></tr>
+<tr><td class="pass">PASS</td><td>miss_latency_ms: p(95)&lt;4000</td></tr>
 </table>
 </body></html>

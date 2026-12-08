@@ -1,10 +1,15 @@
-"""``mcp-azure-cosmos-graph``: subgraph traversal, restricted Cypher, entity lookup, path finding.
+"""``mcp-azure-cosmos-graph``: subgraph traversal, read-only Gremlin and Cypher, entity lookup, path finding.
 
 The server answers from the tenant's serving snapshot (the in-memory copy of
 what the graph store holds), or, with ``backend="store"``, by point-reading
 adjacency lists from the graph store itself (Cosmos DB in Azure, files
 locally). Either way the partition is chosen here from the caller's tenant:
 no tool takes a tenant.
+
+``gremlin_query`` speaks the language of Cosmos DB's graph API (a read-only
+subset, ``hcgraph.mcp_servers.gremlin``) and ``cypher_query`` a Cypher subset;
+both are parsed and evaluated in this process, so no query text reaches a
+database.
 """
 
 from __future__ import annotations
@@ -14,7 +19,7 @@ from typing import Any, Literal
 
 from fastmcp import FastMCP
 
-from hcgraph.mcp_servers import cypher, graph_service
+from hcgraph.mcp_servers import cypher, graph_service, gremlin
 from hcgraph.mcp_servers.context import current_as_of, current_tenant
 from hcgraph.reliability.dependency import Dependency
 from hcgraph.schemas import Edge
@@ -50,6 +55,9 @@ class GraphService:
         self.throttles = 0
         self.bypassed = 0
         self.request_charge = 0.0
+        #: Traversals answered from the graph store, and the adjacency point reads they made.
+        self.store_traversals = 0
+        self.adjacency_reads = 0
 
     async def _guard(self) -> None:
         if self.faults is None:
@@ -134,6 +142,7 @@ class GraphService:
             following: list[str] = []
             for node in frontier:
                 lists = await asyncio.gather(*(self.store.adjacency(p, node) for p in partitions))
+                self.adjacency_reads += len(partitions)
                 charge += await self.store.last_request_charge()
                 merged: dict[str, Edge] = {}
                 for edges in lists:
@@ -153,6 +162,7 @@ class GraphService:
             if not frontier:
                 break
         self.request_charge += charge
+        self.store_traversals += 1
         edges_out = sorted(kept.values(), key=lambda e: (e["hop"], -e["weight"], e["edge_id"]))
         node_ids = dict.fromkeys(
             [*seeds, *(e["head_id"] for e in edges_out), *(e["tail_id"] for e in edges_out)]
@@ -177,6 +187,11 @@ class GraphService:
         if await self._use_store():
             self._store_ok()
         return cypher.run(await self._snapshot(tenant), query)
+
+    async def gremlin_query(self, tenant: str, query: str) -> dict[str, Any]:
+        if await self._use_store():
+            self._store_ok()
+        return gremlin.run(await self._snapshot(tenant), query)
 
     async def get_entity(self, tenant: str, entity_id: str) -> dict[str, Any]:
         if await self._use_store():
@@ -217,6 +232,19 @@ def build_server(service: GraphService, auth: Any = None) -> FastMCP:
             return await service.cypher_query(current_tenant(), query)
         except cypher.CypherError as exc:
             return {"error": "query_rejected", "detail": str(exc), "rows": [], "row_count": 0}
+
+    @server.tool
+    async def gremlin_query(query: str) -> dict[str, Any]:
+        """Run a read-only Gremlin traversal (the Cosmos DB graph language) over the knowledge graph.
+
+        Starts at g.V() or g.V('<id>'); steps: has, hasLabel, hasId, out, in, both, outE, inE, bothE,
+        inV, outV, otherV, dedup, limit, then values, valueMap, id, label, path or count.
+        Example: g.V().has('Drug', 'name', 'clarithromycin').out('INHIBITS').values('name')
+        """
+        try:
+            return await service.gremlin_query(current_tenant(), query)
+        except gremlin.GremlinError as exc:
+            return {"error": "query_rejected", "detail": str(exc), "results": [], "result_count": 0}
 
     @server.tool
     async def get_entity(entity_id: str) -> dict[str, Any]:

@@ -9,12 +9,19 @@ The pool is made of three parts, all derived from ``tests/eval/golden_set.yaml``
   entity names (drugs, billed services, privacy topics) found in the golden set.
 
 Each row carries the tenant of its source question; the load tools send it with
-that tenant's API key (the tenant itself is never sent). The script is
-deterministic (fixed seed, sorted inputs), reads no network and calls no model,
-so the CSV can be rebuilt and diffed at any time::
+that tenant's API key (the tenant itself is never sent).
 
-    uv run python tests/load/build_queries.py            # write the CSV
-    uv run python tests/load/build_queries.py --check    # fail if the CSV is stale
+It also builds ``tests/load/queries_unique.csv``, the pool of the cache-miss
+scenarios: questions about every pair and a sample of triples of the harvested
+drugs. No two share an entity set, and the semantic cache is gated on the entity
+set, so no question can be answered from another's cache entry, exact or
+semantic; the load tools send each one once.
+
+The script is deterministic (fixed seed, sorted inputs), reads no network and
+calls no model, so the CSVs can be rebuilt and diffed at any time::
+
+    uv run python tests/load/build_queries.py            # write the CSVs
+    uv run python tests/load/build_queries.py --check    # fail if a CSV is stale
 """
 
 from __future__ import annotations
@@ -27,6 +34,7 @@ import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +43,9 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GOLDEN_SET = REPO_ROOT / "tests" / "eval" / "golden_set.yaml"
 OUTPUT = Path(__file__).resolve().parent / "queries.csv"
+UNIQUE_OUTPUT = Path(__file__).resolve().parent / "queries_unique.csv"
+#: Questions in the cache-miss pool: 30 minutes at 2 a second, more than any default run sends.
+UNIQUE_COUNT = 3600
 SEED = 20261205
 #: Share of the final pool that is novel templated questions.
 NOVEL_SHARE = 0.10
@@ -47,7 +58,7 @@ JSON_UNSAFE = re.compile(r'["\\\x00-\x1f]')
 class Row:
     id: str
     tenant: str
-    kind: str  # golden | paraphrase | novel
+    kind: str  # golden | paraphrase | novel | unique
     hops: int
     question_type: str
     source_id: str
@@ -214,6 +225,32 @@ NOVEL_TEMPLATES: tuple[tuple[str, int, str], ...] = (
 
 TENANTS = ("hosp_alpha", "hosp_beta")
 
+#: Cache-miss pool templates by number of drugs. Every question names a different set of drugs.
+UNIQUE_TEMPLATES: dict[int, tuple[tuple[str, int, str], ...]] = {
+    2: (
+        (
+            "unique_pair_interaction",
+            2,
+            "What happens when {a} and {b} are prescribed together: which enzyme or transporter links them, "
+            "and what monitoring does the combination need?",
+        ),
+    ),
+    3: (
+        (
+            "unique_triple_formulary",
+            2,
+            "On our formulary, which of {a}, {b} and {c} need prior authorization, and does any pair of them "
+            "interact?",
+        ),
+        (
+            "unique_triple_renal",
+            2,
+            "For a patient taking {a}, {b} and {c}, which of them need a renal dose adjustment and which "
+            "enzyme links any two of them?",
+        ),
+    ),
+}
+
 
 def novel_questions(
     count: int, drugs: list[str], services: list[str], topics: list[str], taken: set[str]
@@ -245,6 +282,59 @@ def novel_questions(
                 query=text,
             )
         )
+    return rows
+
+
+def drugs_named(text: str, drugs: list[str]) -> frozenset[str]:
+    folded = text.casefold()
+    return frozenset(d for d in drugs if re.search(rf"(?<![\w/]){re.escape(d.casefold())}(?![\w/])", folded))
+
+
+def unique_questions(count: int, drugs: list[str], taken: set[str]) -> list[Row]:
+    """``count`` questions, each about a set of drugs no other question names: pairs, then triples.
+
+    A set that a question of the main pool names (``taken``) is left out, so the main pool's
+    cached answers cannot serve a question of this one either.
+    """
+    rng = random.Random(SEED + 1)
+    used = {drugs_named(text, drugs) for text in taken}
+    sets: list[tuple[str, ...]] = [tuple(p) for p in combinations(drugs, 2) if frozenset(p) not in used]
+    triples = [tuple(t) for t in combinations(drugs, 3) if frozenset(t) not in used]
+    rng.shuffle(triples)
+    sets += triples[: max(0, count - len(sets))]
+    if len(sets) < count:
+        raise RuntimeError(f"only {len(sets)} distinct drug sets for {count} unique questions")
+    rng.shuffle(sets)
+    rows: list[Row] = []
+    for index, names in enumerate(sets[:count], start=1):
+        qtype, hops, template = rng.choice(UNIQUE_TEMPLATES[len(names)])
+        order = list(names)
+        rng.shuffle(order)
+        text = template.format(**dict(zip("abc", order, strict=False)))
+        if text in taken:
+            raise RuntimeError(f"unique question {index} repeats a question of the main pool")
+        rows.append(
+            Row(
+                id=f"U-{index:04d}",
+                tenant=TENANTS[index % 2],
+                kind="unique",
+                hops=hops,
+                question_type=qtype,
+                source_id="",
+                query=text,
+            )
+        )
+    return rows
+
+
+def build_unique_rows(golden_path: Path = GOLDEN_SET, main_pool: list[Row] | None = None) -> list[Row]:
+    data = yaml.safe_load(golden_path.read_text(encoding="utf-8"))
+    drugs, _, _ = harvest(list(data["questions"]))
+    taken = {r.query for r in (main_pool if main_pool is not None else build_rows(golden_path))}
+    rows = unique_questions(UNIQUE_COUNT, drugs, taken)
+    unsafe = [r.id for r in rows if JSON_UNSAFE.search(r.query)]
+    if unsafe:
+        raise RuntimeError(f"questions with a quote, backslash or control character: {', '.join(unsafe)}")
     return rows
 
 
@@ -314,26 +404,31 @@ def render(rows: list[Row]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
-    parser.add_argument("--out", type=Path, default=OUTPUT, help="where to write the CSV")
-    parser.add_argument("--check", action="store_true", help="fail if the CSV differs from a fresh build")
+    parser.add_argument("--out", type=Path, default=OUTPUT, help="where to write the main pool")
+    parser.add_argument("--unique-out", type=Path, default=UNIQUE_OUTPUT, help="where to write the miss pool")
+    parser.add_argument("--check", action="store_true", help="fail if a CSV differs from a fresh build")
     args = parser.parse_args(argv)
     rows = build_rows()
-    text = render(rows)
-    if args.check:
-        current = args.out.read_text(encoding="utf-8") if args.out.exists() else ""
-        if current != text:
-            print(f"{args.out} is stale: run uv run python tests/load/build_queries.py", file=sys.stderr)
-            return 1
-        print(f"{args.out} is up to date ({len(rows)} questions)")
-        return 0
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(text, encoding="utf-8")
-    kinds: dict[str, int] = {}
-    for r in rows:
-        kinds[r.kind] = kinds.get(r.kind, 0) + 1
-    summary = ", ".join(f"{k} {v}" for k, v in kinds.items())
-    print(f"wrote {args.out} ({len(rows)} questions: {summary})")
-    return 0
+    pools = ((args.out, rows), (args.unique_out, build_unique_rows(main_pool=rows)))
+    stale = False
+    for path, pool in pools:
+        text = render(pool)
+        if args.check:
+            current = path.read_text(encoding="utf-8") if path.exists() else ""
+            if current != text:
+                print(f"{path} is stale: run uv run python tests/load/build_queries.py", file=sys.stderr)
+                stale = True
+            else:
+                print(f"{path} is up to date ({len(pool)} questions)")
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        kinds: dict[str, int] = {}
+        for r in pool:
+            kinds[r.kind] = kinds.get(r.kind, 0) + 1
+        summary = ", ".join(f"{k} {v}" for k, v in kinds.items())
+        print(f"wrote {path} ({len(pool)} questions: {summary})")
+    return 1 if stale else 0
 
 
 if __name__ == "__main__":

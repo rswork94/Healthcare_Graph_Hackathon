@@ -8,34 +8,34 @@
  "incidents": [
   {
    "alert": {
-    "alert_id": "alt-b122c600e7",
-    "message": "P95 2513 ms over 60 s exceeds the 2500 ms target",
-    "raised_at": "2026-12-05T19:37:35.213775Z",
+    "alert_id": "al-258dcd78865b",
+    "message": "SLO burn: latency error budget burning 18.2x over 1h and 18.2x over 5m (alert at 14.4x, page)",
+    "raised_at": "2026-12-08T18:19:37.168027Z",
     "sample": {
-     "cache_hit_ratio": 0.5993,
+     "cache_hit_ratio": 0.0909,
      "citation_coverage": 1.0,
      "cosmos_ru_charge": 0.0,
      "cosmos_throttles": 0,
      "error_rate": 0.0,
-     "in_flight": 7,
+     "in_flight": 5,
      "llm_429s": 0,
      "mcp_timeouts": 0,
      "p95_by_stage_ms": {
-      "cache_lookup": 0.64,
-      "citation_verification": 5.32,
-      "embedding": 0.21,
-      "entity_resolution": 0.45,
-      "graph_traversal": 9.27,
-      "guard": 31.84,
-      "llm_synthesis": 2502.12,
-      "phi_scrub": 1.05,
-      "rrf_pruning": 1.16,
-      "sre_gate": 0.09,
-      "understand_query": 0.45,
-      "vector_search": 0.8
+      "cache_lookup": 5.22,
+      "citation_verification": 8.96,
+      "embedding": 0.62,
+      "entity_resolution": 1.97,
+      "graph_traversal": 67.66,
+      "guard": 52.36,
+      "llm_synthesis": 2504.4,
+      "phi_scrub": 1.82,
+      "rrf_pruning": 5.24,
+      "sre_gate": 0.26,
+      "understand_query": 0.06,
+      "vector_search": 0.99
      },
-     "p95_ms": 2512.92,
-     "requests": 544,
+     "p95_ms": 2640.09,
+     "requests": 11,
      "rolling_faithfulness": 1.0,
      "schema_version": 1,
      "window_s": 60
@@ -45,12 +45,12 @@
     "type": "latency_spike"
    },
    "confidence": 0.6,
-   "incident_id": "inc-20261205193735-08d149",
-   "mitigated_at": "2026-12-05T19:38:25.282842Z",
-   "opened_at": "2026-12-05T19:37:35.213843Z",
+   "incident_id": "inc-20261208181937-ca0331",
+   "mitigated_at": "2026-12-08T18:20:32.258876Z",
+   "opened_at": "2026-12-08T18:19:37.168173Z",
    "remediation": [
     {
-     "action": "Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.",
+     "action": "Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.",
      "done": true,
      "kind": "immediate",
      "requires_approval": false,
@@ -79,58 +79,58 @@
     }
    ],
    "replica": "8102",
-   "report_markdown": "# RCA inc-20261205193735-08d149: latency_spike\n\n## Summary\n\nP95 2513 ms over 60 s exceeds the 2500 ms target. Severity warning. End-to-end P95 rose because the cache_lookup stage slowed down.\n\n## Timeline\n\n- 2026-12-05 19:37:35 UTC: alert alt-b122c600e7 raised by the SRE agent.\n- 2026-12-05T19:37:15+00:00: operator event incident inc-20261205193459-3fd843 mitigated by sre-agent\n- 2026-12-05T19:37:25+00:00: operator event ladder elevated->normal\n- 2026-12-05T19:37:30+00:00: operator event incident inc-20261205193459-3fd843 resolved by sre-agent\n- 2026-12-05T19:37:35+00:00: operator event ladder normal->elevated\n- 2026-12-05T19:37:35+00:00: operator event incident inc-20261205193735-08d149 opened for latency_spike\n- 2026-12-05T19:37:35+00:00: operator event remediation rem-9f286d234a proposed: change_routing (dry run, needs approval)\n- 2026-12-05T19:36:45.163073+00:00: degrade ladder elevated -> open.\n- 2026-12-05T19:37:10.189082+00:00: degrade ladder open -> elevated.\n- 2026-12-05T19:37:25.203173+00:00: degrade ladder elevated -> normal.\n- 2026-12-05T19:37:35.213792+00:00: degrade ladder normal -> elevated.\n\n## Evidence\n\nHealth sample over 60 s: 544 requests, P95 2513 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.60, rolling faithfulness 1.0.\n\n- Requests: 545 in the alert window versus 100 before; P95 2514 ms versus 2571 ms.\n- Cache hit ratio moved +0.42 to 0.60.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 179, cache_semantic 147, extractive 188, llm_primary 31.\n- Operator event at 2026-12-05T19:37:15+00:00: incident inc-20261205193459-3fd843 mitigated by sre-agent\n- Operator event at 2026-12-05T19:37:25+00:00: ladder elevated->normal\n- Operator event at 2026-12-05T19:37:30+00:00: incident inc-20261205193459-3fd843 resolved by sre-agent\n- Operator event at 2026-12-05T19:37:35+00:00: ladder normal->elevated\n- Operator event at 2026-12-05T19:37:35+00:00: incident inc-20261205193735-08d149 opened for latency_spike\n- Operator event at 2026-12-05T19:37:35+00:00: remediation rem-9f286d234a proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved open -> elevated at 2026-12-05T19:37:10.189082+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-05T19:37:25.203173+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved normal -> elevated at 2026-12-05T19:37:35.213792+00:00 (P95 2513 ms over 60 s exceeds the 2500 ms target).\n- Similar resolved incident inc-20261205193459-3fd843 (similarity 0.86, resolved 2026-12-05): root cause was End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target; it was fixed by: Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.; Serve extractive answers for cache misses if P95 stays above twice the target (breaker open)..\n\n## Root cause\n\nEnd-to-end P95 rose because the cache_lookup stage slowed down.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
-   "resolved_at": "2026-12-05T19:38:40.296640Z",
-   "root_cause": "End-to-end P95 rose because the cache_lookup stage slowed down.",
+   "report_markdown": "# RCA inc-20261208181937-ca0331: latency_spike\n\n## Summary\n\nSLO burn: latency error budget burning 18.2x over 1h and 18.2x over 5m (alert at 14.4x, page). Severity warning. End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\n## Timeline\n\n- 2026-12-08 18:19:37 UTC: alert al-258dcd78865b raised by the SRE agent.\n- 2026-12-08T18:19:17+00:00: operator event warmup cache warm-up ran 6 question(s)\n- 2026-12-08T18:19:37+00:00: operator event slo SLO burn: latency error budget burning 18.2x over 1h and 18.2x over 5m (alert at 14.4x, page)\n- 2026-12-08T18:19:37+00:00: operator event ladder normal->elevated\n- 2026-12-08T18:19:37+00:00: operator event incident inc-20261208181937-ca0331 opened for latency_spike\n- 2026-12-08T18:19:37+00:00: operator event remediation rem-08f60393b1 proposed: change_routing (dry run, needs approval)\n- 2026-12-08T18:19:37.168107+00:00: degrade ladder normal -> elevated.\n\n## Evidence\n\nHealth sample over 60 s: 11 requests, P95 2640 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.09, rolling faithfulness 1.0.\n\n- Requests: 11 in the alert window versus 0 before; P95 2640 ms versus 0 ms.\n- The stage whose P95 rose most is llm_synthesis: 2504 ms, up 2504 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_semantic 1, llm_primary 10.\n- Operator event at 2026-12-08T18:19:17+00:00: warmup cache warm-up ran 6 question(s)\n- Operator event at 2026-12-08T18:19:37+00:00: slo SLO burn: latency error budget burning 18.2x over 1h and 18.2x over 5m (alert at 14.4x, page)\n- Operator event at 2026-12-08T18:19:37+00:00: ladder normal->elevated\n- Operator event at 2026-12-08T18:19:37+00:00: incident inc-20261208181937-ca0331 opened for latency_spike\n- Operator event at 2026-12-08T18:19:37+00:00: remediation rem-08f60393b1 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved normal -> elevated at 2026-12-08T18:19:37.168107+00:00 (SLO burn: latency error budget burning 18.2x over 1h and 18.2x over 5m (alert at 14.4x, page)).\n\n## Root cause\n\nEnd-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:20:47.296018Z",
+   "root_cause": "End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.",
    "schema_version": 1,
    "status": "resolved",
    "trace_ids": []
   },
   {
    "alert": {
-    "alert_id": "al-a0c05f6825de",
-    "message": "SLO burn: latency error budget burning 1.1x over 3d and 1.1x over 6h (alert at 1x, ticket)",
-    "raised_at": "2026-12-05T19:38:40.503013Z",
+    "alert_id": "al-5430c267284a",
+    "message": "SLO burn: latency error budget burning 16.4x over 1h and 16.4x over 5m (alert at 14.4x, page)",
+    "raised_at": "2026-12-08T18:19:37.229293Z",
     "sample": {
-     "cache_hit_ratio": 0.9424,
+     "cache_hit_ratio": 0.1818,
      "citation_coverage": 1.0,
      "cosmos_ru_charge": 0.0,
      "cosmos_throttles": 0,
      "error_rate": 0.0,
-     "in_flight": 7,
+     "in_flight": 4,
      "llm_429s": 0,
      "mcp_timeouts": 0,
      "p95_by_stage_ms": {
-      "cache_lookup": 0.5,
-      "citation_verification": 5.43,
-      "embedding": 0.09,
-      "entity_resolution": 0.31,
-      "graph_traversal": 11.33,
-      "guard": 1.15,
-      "llm_synthesis": 2502.44,
-      "phi_scrub": 0.69,
-      "rrf_pruning": 2.77,
-      "sre_gate": 0.04,
-      "understand_query": 0.33,
-      "vector_search": 0.28
+      "cache_lookup": 5.17,
+      "citation_verification": 5.9,
+      "embedding": 0.76,
+      "entity_resolution": 1.7,
+      "graph_traversal": 81.77,
+      "guard": 53.8,
+      "llm_synthesis": 2504.38,
+      "phi_scrub": 1.94,
+      "rrf_pruning": 4.81,
+      "sre_gate": 0.08,
+      "understand_query": 0.05,
+      "vector_search": 0.89
      },
-     "p95_ms": 36.2,
-     "requests": 590,
+     "p95_ms": 2666.56,
+     "requests": 11,
      "rolling_faithfulness": 1.0,
      "schema_version": 1,
      "window_s": 60
     },
     "schema_version": 1,
-    "severity": "info",
+    "severity": "warning",
     "type": "latency_spike"
    },
    "confidence": 0.6,
-   "incident_id": "inc-20261205193840-319eb7",
-   "mitigated_at": "2026-12-05T19:39:25.554930Z",
-   "opened_at": "2026-12-05T19:38:40.503063Z",
+   "incident_id": "inc-20261208181937-149958",
+   "mitigated_at": "2026-12-08T18:20:32.337869Z",
+   "opened_at": "2026-12-08T18:19:37.229372Z",
    "remediation": [
     {
-     "action": "Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.",
+     "action": "Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.",
      "done": true,
      "kind": "immediate",
      "requires_approval": false,
@@ -159,20 +159,20 @@
     }
    ],
    "replica": "8104",
-   "report_markdown": "# RCA inc-20261205193840-319eb7: latency_spike\n\n## Summary\n\nSLO burn: latency error budget burning 1.1x over 3d and 1.1x over 6h (alert at 1x, ticket). Severity info. End-to-end P95 rose because the rrf_pruning stage slowed down.\n\n## Timeline\n\n- 2026-12-05 19:38:40 UTC: alert al-a0c05f6825de raised by the SRE agent.\n- 2026-12-05T19:38:15+00:00: operator event ladder open->elevated\n- 2026-12-05T19:38:15+00:00: operator event incident inc-20261205193455-4d4e42 mitigated by sre-agent\n- 2026-12-05T19:38:30+00:00: operator event ladder elevated->normal\n- 2026-12-05T19:38:30+00:00: operator event incident inc-20261205193455-4d4e42 resolved by sre-agent\n- 2026-12-05T19:38:40+00:00: operator event incident inc-20261205193840-319eb7 opened for latency_spike\n- 2026-12-05T19:38:40+00:00: operator event remediation rem-ffb57d8946 proposed: change_routing (dry run, needs approval)\n- 2026-12-05T19:37:25.429321+00:00: degrade ladder normal -> elevated.\n- 2026-12-05T19:37:40.452129+00:00: degrade ladder elevated -> open.\n- 2026-12-05T19:38:15.480259+00:00: degrade ladder open -> elevated.\n- 2026-12-05T19:38:30.492051+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 590 requests, P95 36 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.94, rolling faithfulness 1.0.\n\n- Requests: 590 in the alert window versus 562 before; P95 36 ms versus 1908 ms.\n- Cache hit ratio moved +0.19 to 0.94.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 315, cache_semantic 241, extractive 13, llm_primary 21.\n- Operator event at 2026-12-05T19:38:15+00:00: ladder open->elevated\n- Operator event at 2026-12-05T19:38:15+00:00: incident inc-20261205193455-4d4e42 mitigated by sre-agent\n- Operator event at 2026-12-05T19:38:30+00:00: ladder elevated->normal\n- Operator event at 2026-12-05T19:38:30+00:00: incident inc-20261205193455-4d4e42 resolved by sre-agent\n- Operator event at 2026-12-05T19:38:40+00:00: incident inc-20261205193840-319eb7 opened for latency_spike\n- Operator event at 2026-12-05T19:38:40+00:00: remediation rem-ffb57d8946 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved elevated -> open at 2026-12-05T19:37:40.452129+00:00 (P95 2518 ms over 60 s exceeds the 2500 ms target).\n- Degrade ladder moved open -> elevated at 2026-12-05T19:38:15.480259+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-05T19:38:30.492051+00:00 (recovered: no alerts for 3 health checks).\n\n## Root cause\n\nEnd-to-end P95 rose because the rrf_pruning stage slowed down.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
-   "resolved_at": "2026-12-05T19:39:40.571592Z",
-   "root_cause": "End-to-end P95 rose because the rrf_pruning stage slowed down.",
+   "report_markdown": "# RCA inc-20261208181937-149958: latency_spike\n\n## Summary\n\nSLO burn: latency error budget burning 16.4x over 1h and 16.4x over 5m (alert at 14.4x, page). Severity warning. End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\n## Timeline\n\n- 2026-12-08 18:19:37 UTC: alert al-5430c267284a raised by the SRE agent.\n- 2026-12-08T18:19:17+00:00: operator event warmup cache warm-up ran 6 question(s)\n- 2026-12-08T18:19:37+00:00: operator event slo SLO burn: latency error budget burning 16.4x over 1h and 16.4x over 5m (alert at 14.4x, page)\n- 2026-12-08T18:19:37+00:00: operator event ladder normal->elevated\n- 2026-12-08T18:19:37+00:00: operator event incident inc-20261208181937-149958 opened for latency_spike\n- 2026-12-08T18:19:37+00:00: operator event remediation rem-6a01a3d829 proposed: change_routing (dry run, needs approval)\n- 2026-12-08T18:19:37.229336+00:00: degrade ladder normal -> elevated.\n\n## Evidence\n\nHealth sample over 60 s: 11 requests, P95 2667 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.18, rolling faithfulness 1.0.\n\n- Requests: 11 in the alert window versus 0 before; P95 2667 ms versus 0 ms.\n- The stage whose P95 rose most is llm_synthesis: 2504 ms, up 2504 ms.\n- Cache hit ratio moved +0.18 to 0.18.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 1, cache_semantic 1, llm_primary 9.\n- Operator event at 2026-12-08T18:19:17+00:00: warmup cache warm-up ran 6 question(s)\n- Operator event at 2026-12-08T18:19:37+00:00: slo SLO burn: latency error budget burning 16.4x over 1h and 16.4x over 5m (alert at 14.4x, page)\n- Operator event at 2026-12-08T18:19:37+00:00: ladder normal->elevated\n- Operator event at 2026-12-08T18:19:37+00:00: incident inc-20261208181937-149958 opened for latency_spike\n- Operator event at 2026-12-08T18:19:37+00:00: remediation rem-6a01a3d829 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved normal -> elevated at 2026-12-08T18:19:37.229336+00:00 (SLO burn: latency error budget burning 16.4x over 1h and 16.4x over 5m (alert at 14.4x, page)).\n\n## Root cause\n\nEnd-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:20:47.364175Z",
+   "root_cause": "End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.",
    "schema_version": 1,
    "status": "resolved",
    "trace_ids": []
   },
   {
    "alert": {
-    "alert_id": "al-5d7c45c674be",
-    "message": "SLO burn: latency error budget burning 1.0x over 3d and 1.0x over 6h (alert at 1x, ticket)",
-    "raised_at": "2026-12-05T19:38:55.310163Z",
+    "alert_id": "al-400384613ff1",
+    "message": "SLO burn: latency error budget burning 18.8x over 1h and 18.8x over 5m (alert at 14.4x, page)",
+    "raised_at": "2026-12-08T18:19:42.176934Z",
     "sample": {
-     "cache_hit_ratio": 0.9397,
+     "cache_hit_ratio": 0.0588,
      "citation_coverage": 1.0,
      "cosmos_ru_charge": 0.0,
      "cosmos_throttles": 0,
@@ -181,196 +181,36 @@
      "llm_429s": 0,
      "mcp_timeouts": 0,
      "p95_by_stage_ms": {
-      "cache_lookup": 0.51,
-      "citation_verification": 4.84,
-      "embedding": 0.09,
-      "entity_resolution": 0.3,
-      "graph_traversal": 11.08,
-      "guard": 1.14,
-      "llm_synthesis": 2505.32,
-      "phi_scrub": 0.75,
-      "rrf_pruning": 2.64,
-      "sre_gate": 0.04,
-      "understand_query": 0.32,
-      "vector_search": 0.46
+      "cache_lookup": 4.41,
+      "citation_verification": 9.61,
+      "embedding": 0.68,
+      "entity_resolution": 1.75,
+      "graph_traversal": 38.37,
+      "guard": 56.45,
+      "llm_synthesis": 2506.41,
+      "phi_scrub": 1.73,
+      "rrf_pruning": 4.84,
+      "sre_gate": 0.1,
+      "understand_query": 0.06,
+      "vector_search": 0.92
      },
-     "p95_ms": 17.18,
-     "requests": 763,
+     "p95_ms": 2626.64,
+     "requests": 17,
      "rolling_faithfulness": 1.0,
      "schema_version": 1,
      "window_s": 60
     },
     "schema_version": 1,
-    "severity": "info",
+    "severity": "warning",
     "type": "latency_spike"
    },
    "confidence": 0.6,
-   "incident_id": "inc-20261205193855-f5b221",
-   "mitigated_at": "2026-12-05T19:39:25.355105Z",
-   "opened_at": "2026-12-05T19:38:55.310205Z",
+   "incident_id": "inc-20261208181942-975734",
+   "mitigated_at": "2026-12-08T18:20:42.298157Z",
+   "opened_at": "2026-12-08T18:19:42.177259Z",
    "remediation": [
     {
-     "action": "Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.",
-     "done": true,
-     "kind": "immediate",
-     "requires_approval": false,
-     "schema_version": 1
-    },
-    {
-     "action": "Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).",
-     "done": false,
-     "kind": "immediate",
-     "requires_approval": false,
-     "schema_version": 1
-    },
-    {
-     "action": "Pre-warm the answer cache with the most frequent questions after each graph release.",
-     "done": false,
-     "kind": "preventive",
-     "requires_approval": false,
-     "schema_version": 1
-    },
-    {
-     "action": "Scale out replicas before the load ramp (Container Apps KEDA HTTP rule).",
-     "done": false,
-     "kind": "preventive",
-     "requires_approval": true,
-     "schema_version": 1
-    }
-   ],
-   "replica": "8102",
-   "report_markdown": "# RCA inc-20261205193855-f5b221: latency_spike\n\n## Summary\n\nSLO burn: latency error budget burning 1.0x over 3d and 1.0x over 6h (alert at 1x, ticket). Severity info. End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\n## Timeline\n\n- 2026-12-05 19:38:55 UTC: alert al-5d7c45c674be raised by the SRE agent.\n- 2026-12-05T19:38:25+00:00: operator event ladder open->elevated\n- 2026-12-05T19:38:25+00:00: operator event incident inc-20261205193735-08d149 mitigated by sre-agent\n- 2026-12-05T19:38:40+00:00: operator event ladder elevated->normal\n- 2026-12-05T19:38:40+00:00: operator event incident inc-20261205193735-08d149 resolved by sre-agent\n- 2026-12-05T19:38:55+00:00: operator event incident inc-20261205193855-f5b221 opened for latency_spike\n- 2026-12-05T19:38:55+00:00: operator event remediation rem-9f286d234a proposed: change_routing (dry run, needs approval)\n- 2026-12-05T19:37:35.213792+00:00: degrade ladder normal -> elevated.\n- 2026-12-05T19:37:50.251776+00:00: degrade ladder elevated -> open.\n- 2026-12-05T19:38:25.282539+00:00: degrade ladder open -> elevated.\n- 2026-12-05T19:38:40.295691+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 763 requests, P95 17 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.94, rolling faithfulness 1.0.\n\n- Requests: 763 in the alert window versus 728 before; P95 17 ms versus 1810 ms.\n- Cache hit ratio moved +0.19 to 0.94.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 413, cache_semantic 304, extractive 16, llm_primary 30.\n- Operator event at 2026-12-05T19:38:25+00:00: ladder open->elevated\n- Operator event at 2026-12-05T19:38:25+00:00: incident inc-20261205193735-08d149 mitigated by sre-agent\n- Operator event at 2026-12-05T19:38:40+00:00: ladder elevated->normal\n- Operator event at 2026-12-05T19:38:40+00:00: incident inc-20261205193735-08d149 resolved by sre-agent\n- Operator event at 2026-12-05T19:38:55+00:00: incident inc-20261205193855-f5b221 opened for latency_spike\n- Operator event at 2026-12-05T19:38:55+00:00: remediation rem-9f286d234a proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved elevated -> open at 2026-12-05T19:37:50.251776+00:00 (P95 2511 ms over 60 s exceeds the 2500 ms target).\n- Degrade ladder moved open -> elevated at 2026-12-05T19:38:25.282539+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-05T19:38:40.295691+00:00 (recovered: no alerts for 3 health checks).\n- Similar resolved incident inc-20261205193735-08d149 (similarity 0.52, resolved 2026-12-05): root cause was End-to-end P95 rose because the cache_lookup stage slowed down; it was fixed by: Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.; Serve extractive answers for cache misses if P95 stays above twice the target (breaker open)..\n\n## Root cause\n\nEnd-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
-   "resolved_at": "2026-12-05T19:39:40.370721Z",
-   "root_cause": "End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.",
-   "schema_version": 1,
-   "status": "resolved",
-   "trace_ids": []
-  },
-  {
-   "alert": {
-    "alert_id": "al-83e7de3e88a8",
-    "message": "SLO burn: latency error budget burning 1.1x over 3d and 1.1x over 6h (alert at 1x, ticket)",
-    "raised_at": "2026-12-05T19:39:10.305615Z",
-    "sample": {
-     "cache_hit_ratio": 0.9227,
-     "citation_coverage": 1.0,
-     "cosmos_ru_charge": 0.0,
-     "cosmos_throttles": 0,
-     "error_rate": 0.0,
-     "in_flight": 9,
-     "llm_429s": 0,
-     "mcp_timeouts": 0,
-     "p95_by_stage_ms": {
-      "cache_lookup": 0.52,
-      "citation_verification": 4.62,
-      "embedding": 0.09,
-      "entity_resolution": 0.29,
-      "graph_traversal": 8.07,
-      "guard": 1.09,
-      "llm_synthesis": 2502.41,
-      "phi_scrub": 0.71,
-      "rrf_pruning": 2.12,
-      "sre_gate": 0.04,
-      "understand_query": 0.3,
-      "vector_search": 0.44
-     },
-     "p95_ms": 1805.31,
-     "requests": 724,
-     "rolling_faithfulness": 1.0,
-     "schema_version": 1,
-     "window_s": 60
-    },
-    "schema_version": 1,
-    "severity": "info",
-    "type": "latency_spike"
-   },
-   "confidence": 0.6,
-   "incident_id": "inc-20261205193910-b0b8a2",
-   "mitigated_at": "2026-12-05T19:39:35.345092Z",
-   "opened_at": "2026-12-05T19:39:10.305654Z",
-   "remediation": [
-    {
-     "action": "Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.",
-     "done": true,
-     "kind": "immediate",
-     "requires_approval": false,
-     "schema_version": 1
-    },
-    {
-     "action": "Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).",
-     "done": false,
-     "kind": "immediate",
-     "requires_approval": false,
-     "schema_version": 1
-    },
-    {
-     "action": "Pre-warm the answer cache with the most frequent questions after each graph release.",
-     "done": false,
-     "kind": "preventive",
-     "requires_approval": false,
-     "schema_version": 1
-    },
-    {
-     "action": "Scale out replicas before the load ramp (Container Apps KEDA HTTP rule).",
-     "done": false,
-     "kind": "preventive",
-     "requires_approval": true,
-     "schema_version": 1
-    }
-   ],
-   "replica": "8101",
-   "report_markdown": "# RCA inc-20261205193910-b0b8a2: latency_spike\n\n## Summary\n\nSLO burn: latency error budget burning 1.1x over 3d and 1.1x over 6h (alert at 1x, ticket). Severity info. End-to-end P95 rose because the sre_gate stage slowed down.\n\n## Timeline\n\n- 2026-12-05 19:39:10 UTC: alert al-83e7de3e88a8 raised by the SRE agent.\n- 2026-12-05T19:38:40+00:00: operator event ladder open->elevated\n- 2026-12-05T19:38:45+00:00: operator event incident inc-20261205193454-6a8995 mitigated by sre-agent\n- 2026-12-05T19:38:55+00:00: operator event ladder elevated->normal\n- 2026-12-05T19:39:00+00:00: operator event incident inc-20261205193454-6a8995 resolved by sre-agent\n- 2026-12-05T19:39:10+00:00: operator event incident inc-20261205193910-b0b8a2 opened for latency_spike\n- 2026-12-05T19:39:10+00:00: operator event remediation rem-916913469e proposed: change_routing (dry run, needs approval)\n- 2026-12-05T19:37:40.208103+00:00: degrade ladder normal -> elevated.\n- 2026-12-05T19:37:55.221998+00:00: degrade ladder elevated -> open.\n- 2026-12-05T19:38:40.276960+00:00: degrade ladder open -> elevated.\n- 2026-12-05T19:38:55.290885+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 724 requests, P95 1805 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.92, rolling faithfulness 1.0.\n\n- Requests: 726 in the alert window versus 672 before; P95 1805 ms versus 2520 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 406, cache_semantic 264, extractive 28, llm_primary 28.\n- Operator event at 2026-12-05T19:38:40+00:00: ladder open->elevated\n- Operator event at 2026-12-05T19:38:45+00:00: incident inc-20261205193454-6a8995 mitigated by sre-agent\n- Operator event at 2026-12-05T19:38:55+00:00: ladder elevated->normal\n- Operator event at 2026-12-05T19:39:00+00:00: incident inc-20261205193454-6a8995 resolved by sre-agent\n- Operator event at 2026-12-05T19:39:10+00:00: incident inc-20261205193910-b0b8a2 opened for latency_spike\n- Operator event at 2026-12-05T19:39:10+00:00: remediation rem-916913469e proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved elevated -> open at 2026-12-05T19:37:55.221998+00:00 (P95 2521 ms over 60 s exceeds the 2500 ms target).\n- Degrade ladder moved open -> elevated at 2026-12-05T19:38:40.276960+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-05T19:38:55.290885+00:00 (recovered: no alerts for 3 health checks).\n- Similar resolved incident inc-20261205193454-6a8995 (similarity 0.62, resolved 2026-12-05): root cause was End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target; it was fixed by: Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.; Serve extractive answers for cache misses if P95 stays above twice the target (breaker open)..\n\n## Root cause\n\nEnd-to-end P95 rose because the sre_gate stage slowed down.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
-   "resolved_at": "2026-12-05T19:39:50.367141Z",
-   "root_cause": "End-to-end P95 rose because the sre_gate stage slowed down.",
-   "schema_version": 1,
-   "status": "resolved",
-   "trace_ids": []
-  },
-  {
-   "alert": {
-    "alert_id": "al-b005ed0a2ddd",
-    "message": "SLO burn: latency error budget burning 1.1x over 3d and 1.1x over 6h (alert at 1x, ticket)",
-    "raised_at": "2026-12-05T19:39:10.527482Z",
-    "sample": {
-     "cache_hit_ratio": 0.9437,
-     "citation_coverage": 1.0,
-     "cosmos_ru_charge": 0.0,
-     "cosmos_throttles": 0,
-     "error_rate": 0.0,
-     "in_flight": 8,
-     "llm_429s": 0,
-     "mcp_timeouts": 0,
-     "p95_by_stage_ms": {
-      "cache_lookup": 0.53,
-      "citation_verification": 5.36,
-      "embedding": 0.09,
-      "entity_resolution": 0.29,
-      "graph_traversal": 13.78,
-      "guard": 1.14,
-      "llm_synthesis": 2502.28,
-      "phi_scrub": 0.66,
-      "rrf_pruning": 2.73,
-      "sre_gate": 0.04,
-      "understand_query": 0.32,
-      "vector_search": 0.55
-     },
-     "p95_ms": 542.86,
-     "requests": 746,
-     "rolling_faithfulness": 1.0,
-     "schema_version": 1,
-     "window_s": 60
-    },
-    "schema_version": 1,
-    "severity": "info",
-    "type": "latency_spike"
-   },
-   "confidence": 0.6,
-   "incident_id": "inc-20261205193910-cc99ba",
-   "mitigated_at": "2026-12-05T19:39:35.560542Z",
-   "opened_at": "2026-12-05T19:39:10.527528Z",
-   "remediation": [
-    {
-     "action": "Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.",
+     "action": "Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.",
      "done": true,
      "kind": "immediate",
      "requires_approval": false,
@@ -399,16 +239,732 @@
     }
    ],
    "replica": "8103",
-   "report_markdown": "# RCA inc-20261205193910-cc99ba: latency_spike\n\n## Summary\n\nSLO burn: latency error budget burning 1.1x over 3d and 1.1x over 6h (alert at 1x, ticket). Severity info. End-to-end P95 rose because the graph_traversal stage slowed down.\n\n## Timeline\n\n- 2026-12-05 19:39:10 UTC: alert al-b005ed0a2ddd raised by the SRE agent.\n- 2026-12-05T19:38:40+00:00: operator event ladder open->elevated\n- 2026-12-05T19:38:45+00:00: operator event incident inc-20261205193450-c95fb2 mitigated by sre-agent\n- 2026-12-05T19:38:55+00:00: operator event ladder elevated->normal\n- 2026-12-05T19:39:00+00:00: operator event incident inc-20261205193450-c95fb2 resolved by sre-agent\n- 2026-12-05T19:39:10+00:00: operator event incident inc-20261205193910-cc99ba opened for latency_spike\n- 2026-12-05T19:39:10+00:00: operator event remediation rem-bf5e175118 proposed: change_routing (dry run, needs approval)\n- 2026-12-05T19:37:40.440150+00:00: degrade ladder normal -> elevated.\n- 2026-12-05T19:37:55.452185+00:00: degrade ladder elevated -> open.\n- 2026-12-05T19:38:40.498213+00:00: degrade ladder open -> elevated.\n- 2026-12-05T19:38:55.513975+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 746 requests, P95 543 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.94, rolling faithfulness 1.0.\n\n- Requests: 746 in the alert window versus 685 before; P95 543 ms versus 2518 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 396, cache_semantic 308, extractive 13, llm_primary 29.\n- Operator event at 2026-12-05T19:38:40+00:00: ladder open->elevated\n- Operator event at 2026-12-05T19:38:45+00:00: incident inc-20261205193450-c95fb2 mitigated by sre-agent\n- Operator event at 2026-12-05T19:38:55+00:00: ladder elevated->normal\n- Operator event at 2026-12-05T19:39:00+00:00: incident inc-20261205193450-c95fb2 resolved by sre-agent\n- Operator event at 2026-12-05T19:39:10+00:00: incident inc-20261205193910-cc99ba opened for latency_spike\n- Operator event at 2026-12-05T19:39:10+00:00: remediation rem-bf5e175118 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved elevated -> open at 2026-12-05T19:37:55.452185+00:00 (P95 2519 ms over 60 s exceeds the 2500 ms target).\n- Degrade ladder moved open -> elevated at 2026-12-05T19:38:40.498213+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-05T19:38:55.513975+00:00 (recovered: no alerts for 3 health checks).\n\n## Root cause\n\nEnd-to-end P95 rose because the graph_traversal stage slowed down.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Sonnet 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
-   "resolved_at": "2026-12-05T19:39:50.582149Z",
+   "report_markdown": "# RCA inc-20261208181942-975734: latency_spike\n\n## Summary\n\nSLO burn: latency error budget burning 18.8x over 1h and 18.8x over 5m (alert at 14.4x, page). Severity warning. End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\n## Timeline\n\n- 2026-12-08 18:19:42 UTC: alert al-400384613ff1 raised by the SRE agent.\n- 2026-12-08T18:19:17+00:00: operator event warmup cache warm-up ran 6 question(s)\n- 2026-12-08T18:19:42+00:00: operator event slo SLO burn: latency error budget burning 18.8x over 1h and 18.8x over 5m (alert at 14.4x, page)\n- 2026-12-08T18:19:42+00:00: operator event ladder normal->elevated\n- 2026-12-08T18:19:42+00:00: operator event incident inc-20261208181942-975734 opened for latency_spike\n- 2026-12-08T18:19:42+00:00: operator event remediation rem-e1cb78e633 proposed: change_routing (dry run, needs approval)\n- 2026-12-08T18:19:42.177131+00:00: degrade ladder normal -> elevated.\n\n## Evidence\n\nHealth sample over 60 s: 17 requests, P95 2627 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.06, rolling faithfulness 1.0.\n\n- Requests: 17 in the alert window versus 0 before; P95 2627 ms versus 0 ms.\n- The stage whose P95 rose most is llm_synthesis: 2506 ms, up 2506 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_semantic 1, llm_primary 16.\n- Operator event at 2026-12-08T18:19:17+00:00: warmup cache warm-up ran 6 question(s)\n- Operator event at 2026-12-08T18:19:42+00:00: slo SLO burn: latency error budget burning 18.8x over 1h and 18.8x over 5m (alert at 14.4x, page)\n- Operator event at 2026-12-08T18:19:42+00:00: ladder normal->elevated\n- Operator event at 2026-12-08T18:19:42+00:00: incident inc-20261208181942-975734 opened for latency_spike\n- Operator event at 2026-12-08T18:19:42+00:00: remediation rem-e1cb78e633 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved normal -> elevated at 2026-12-08T18:19:42.177131+00:00 (SLO burn: latency error budget burning 18.8x over 1h and 18.8x over 5m (alert at 14.4x, page)).\n\n## Root cause\n\nEnd-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:20:57.321449Z",
+   "root_cause": "End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "al-600806236ad3",
+    "message": "SLO burn: latency error budget burning 18.5x over 1h and 18.5x over 5m (alert at 14.4x, page)",
+    "raised_at": "2026-12-08T18:19:42.187192Z",
+    "sample": {
+     "cache_hit_ratio": 0.0769,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 3,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 3.97,
+      "citation_verification": 7.98,
+      "embedding": 0.93,
+      "entity_resolution": 1.31,
+      "graph_traversal": 60.05,
+      "guard": 62.36,
+      "llm_synthesis": 2504.38,
+      "phi_scrub": 1.55,
+      "rrf_pruning": 6.78,
+      "sre_gate": 0.2,
+      "understand_query": 0.07,
+      "vector_search": 0.98
+     },
+     "p95_ms": 2704.46,
+     "requests": 13,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "warning",
+    "type": "latency_spike"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261208181942-4c8d5b",
+   "mitigated_at": "2026-12-08T18:20:37.352394Z",
+   "opened_at": "2026-12-08T18:19:42.187348Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).",
+     "done": false,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Pre-warm the answer cache with the most frequent questions after each graph release.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Scale out replicas before the load ramp (Container Apps KEDA HTTP rule).",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": true,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8101",
+   "report_markdown": "# RCA inc-20261208181942-4c8d5b: latency_spike\n\n## Summary\n\nSLO burn: latency error budget burning 18.5x over 1h and 18.5x over 5m (alert at 14.4x, page). Severity warning. End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\n## Timeline\n\n- 2026-12-08 18:19:42 UTC: alert al-600806236ad3 raised by the SRE agent.\n- 2026-12-08T18:19:17+00:00: operator event warmup cache warm-up ran 6 question(s)\n- 2026-12-08T18:19:42+00:00: operator event slo SLO burn: latency error budget burning 18.5x over 1h and 18.5x over 5m (alert at 14.4x, page)\n- 2026-12-08T18:19:42+00:00: operator event ladder normal->elevated\n- 2026-12-08T18:19:42+00:00: operator event incident inc-20261208181942-4c8d5b opened for latency_spike\n- 2026-12-08T18:19:42+00:00: operator event remediation rem-092d6c6cc7 proposed: change_routing (dry run, needs approval)\n- 2026-12-08T18:19:42.187278+00:00: degrade ladder normal -> elevated.\n\n## Evidence\n\nHealth sample over 60 s: 13 requests, P95 2704 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.08, rolling faithfulness 1.0.\n\n- Requests: 13 in the alert window versus 0 before; P95 2704 ms versus 0 ms.\n- The stage whose P95 rose most is llm_synthesis: 2504 ms, up 2504 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_semantic 1, llm_primary 12.\n- Operator event at 2026-12-08T18:19:17+00:00: warmup cache warm-up ran 6 question(s)\n- Operator event at 2026-12-08T18:19:42+00:00: slo SLO burn: latency error budget burning 18.5x over 1h and 18.5x over 5m (alert at 14.4x, page)\n- Operator event at 2026-12-08T18:19:42+00:00: ladder normal->elevated\n- Operator event at 2026-12-08T18:19:42+00:00: incident inc-20261208181942-4c8d5b opened for latency_spike\n- Operator event at 2026-12-08T18:19:42+00:00: remediation rem-092d6c6cc7 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved normal -> elevated at 2026-12-08T18:19:42.187278+00:00 (SLO burn: latency error budget burning 18.5x over 1h and 18.5x over 5m (alert at 14.4x, page)).\n\n## Root cause\n\nEnd-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:20:52.374229Z",
+   "root_cause": "End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "al-ae01c53ab1c4",
+    "message": "SLO burn: latency error budget burning 1.3x over 3d and 1.3x over 6h (alert at 1x, ticket)",
+    "raised_at": "2026-12-08T18:20:52.305704Z",
+    "sample": {
+     "cache_hit_ratio": 0.7062,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 3,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 2.42,
+      "citation_verification": 6.2,
+      "embedding": 0.74,
+      "entity_resolution": 0.48,
+      "graph_traversal": 16.43,
+      "guard": 32.69,
+      "llm_synthesis": 2502.32,
+      "phi_scrub": 1.17,
+      "rrf_pruning": 1.66,
+      "sre_gate": 0.07,
+      "understand_query": 0.05,
+      "vector_search": 0.74
+     },
+     "p95_ms": 1921.05,
+     "requests": 650,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "info",
+    "type": "latency_spike"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261208182052-ba3350",
+   "mitigated_at": "2026-12-08T18:22:02.393293Z",
+   "opened_at": "2026-12-08T18:20:52.305746Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).",
+     "done": false,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Pre-warm the answer cache with the most frequent questions after each graph release.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Scale out replicas before the load ramp (Container Apps KEDA HTTP rule).",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": true,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8102",
+   "report_markdown": "# RCA inc-20261208182052-ba3350: latency_spike\n\n## Summary\n\nSLO burn: latency error budget burning 1.3x over 3d and 1.3x over 6h (alert at 1x, ticket). Severity info. End-to-end P95 rose because the understand_query stage slowed down.\n\n## Timeline\n\n- 2026-12-08 18:20:52 UTC: alert al-ae01c53ab1c4 raised by the SRE agent.\n- 2026-12-08T18:20:27+00:00: operator event ladder open->elevated\n- 2026-12-08T18:20:32+00:00: operator event incident inc-20261208181937-ca0331 mitigated by sre-agent\n- 2026-12-08T18:20:42+00:00: operator event ladder elevated->normal\n- 2026-12-08T18:20:47+00:00: operator event incident inc-20261208181937-ca0331 resolved by sre-agent\n- 2026-12-08T18:20:52+00:00: operator event incident inc-20261208182052-ba3350 opened for latency_spike\n- 2026-12-08T18:20:52+00:00: operator event remediation rem-08f60393b1 proposed: change_routing (dry run, needs approval)\n- 2026-12-08T18:19:37.168107+00:00: degrade ladder normal -> elevated.\n- 2026-12-08T18:19:52.212712+00:00: degrade ladder elevated -> open.\n- 2026-12-08T18:20:27.246084+00:00: degrade ladder open -> elevated.\n- 2026-12-08T18:20:42.281475+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 650 requests, P95 1921 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.71, rolling faithfulness 1.0.\n\n- Requests: 650 in the alert window versus 108 before; P95 1921 ms versus 2609 ms.\n- Cache hit ratio moved +0.35 to 0.71.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 248, cache_semantic 211, extractive 160, llm_primary 31.\n- Operator event at 2026-12-08T18:20:27+00:00: ladder open->elevated\n- Operator event at 2026-12-08T18:20:32+00:00: incident inc-20261208181937-ca0331 mitigated by sre-agent\n- Operator event at 2026-12-08T18:20:42+00:00: ladder elevated->normal\n- Operator event at 2026-12-08T18:20:47+00:00: incident inc-20261208181937-ca0331 resolved by sre-agent\n- Operator event at 2026-12-08T18:20:52+00:00: incident inc-20261208182052-ba3350 opened for latency_spike\n- Operator event at 2026-12-08T18:20:52+00:00: remediation rem-08f60393b1 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved elevated -> open at 2026-12-08T18:19:52.212712+00:00 (P95 2615 ms over 60 s exceeds the 2500 ms target).\n- Degrade ladder moved open -> elevated at 2026-12-08T18:20:27.246084+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-08T18:20:42.281475+00:00 (recovered: no alerts for 3 health checks).\n- Similar resolved incident inc-20261208181937-ca0331 (similarity 0.79, resolved 2026-12-08): root cause was End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target; it was fixed by: Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.; Serve extractive answers for cache misses if P95 stays above twice the target (breaker open)..\n\n## Root cause\n\nEnd-to-end P95 rose because the understand_query stage slowed down.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:22:17.408881Z",
+   "root_cause": "End-to-end P95 rose because the understand_query stage slowed down.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "al-4f2d3e14b44b",
+    "message": "SLO burn: latency error budget burning 1.3x over 3d and 1.3x over 6h (alert at 1x, ticket)",
+    "raised_at": "2026-12-08T18:20:52.370987Z",
+    "sample": {
+     "cache_hit_ratio": 0.6949,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 6,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 2.15,
+      "citation_verification": 6.4,
+      "embedding": 0.6,
+      "entity_resolution": 0.5,
+      "graph_traversal": 11.93,
+      "guard": 31.5,
+      "llm_synthesis": 2502.63,
+      "phi_scrub": 1.17,
+      "rrf_pruning": 1.95,
+      "sre_gate": 0.06,
+      "understand_query": 0.05,
+      "vector_search": 0.74
+     },
+     "p95_ms": 1990.79,
+     "requests": 544,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "info",
+    "type": "latency_spike"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261208182052-96934d",
+   "mitigated_at": "2026-12-08T18:22:02.453171Z",
+   "opened_at": "2026-12-08T18:20:52.371035Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).",
+     "done": false,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Pre-warm the answer cache with the most frequent questions after each graph release.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Scale out replicas before the load ramp (Container Apps KEDA HTTP rule).",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": true,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8104",
+   "report_markdown": "# RCA inc-20261208182052-96934d: latency_spike\n\n## Summary\n\nSLO burn: latency error budget burning 1.3x over 3d and 1.3x over 6h (alert at 1x, ticket). Severity info. End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\n## Timeline\n\n- 2026-12-08 18:20:52 UTC: alert al-4f2d3e14b44b raised by the SRE agent.\n- 2026-12-08T18:20:27+00:00: operator event ladder open->elevated\n- 2026-12-08T18:20:32+00:00: operator event incident inc-20261208181937-149958 mitigated by sre-agent\n- 2026-12-08T18:20:42+00:00: operator event ladder elevated->normal\n- 2026-12-08T18:20:47+00:00: operator event incident inc-20261208181937-149958 resolved by sre-agent\n- 2026-12-08T18:20:52+00:00: operator event incident inc-20261208182052-96934d opened for latency_spike\n- 2026-12-08T18:20:52+00:00: operator event remediation rem-6a01a3d829 proposed: change_routing (dry run, needs approval)\n- 2026-12-08T18:19:37.229336+00:00: degrade ladder normal -> elevated.\n- 2026-12-08T18:19:52.279058+00:00: degrade ladder elevated -> open.\n- 2026-12-08T18:20:27.325816+00:00: degrade ladder open -> elevated.\n- 2026-12-08T18:20:42.355961+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 544 requests, P95 1991 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.69, rolling faithfulness 1.0.\n\n- Requests: 544 in the alert window versus 96 before; P95 1991 ms versus 2601 ms.\n- Cache hit ratio moved +0.27 to 0.69.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 198, cache_semantic 180, extractive 140, llm_primary 26.\n- Operator event at 2026-12-08T18:20:27+00:00: ladder open->elevated\n- Operator event at 2026-12-08T18:20:32+00:00: incident inc-20261208181937-149958 mitigated by sre-agent\n- Operator event at 2026-12-08T18:20:42+00:00: ladder elevated->normal\n- Operator event at 2026-12-08T18:20:47+00:00: incident inc-20261208181937-149958 resolved by sre-agent\n- Operator event at 2026-12-08T18:20:52+00:00: incident inc-20261208182052-96934d opened for latency_spike\n- Operator event at 2026-12-08T18:20:52+00:00: remediation rem-6a01a3d829 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved elevated -> open at 2026-12-08T18:19:52.279058+00:00 (P95 2624 ms over 60 s exceeds the 2500 ms target).\n- Degrade ladder moved open -> elevated at 2026-12-08T18:20:27.325816+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-08T18:20:42.355961+00:00 (recovered: no alerts for 3 health checks).\n- Similar resolved incident inc-20261208181937-149958 (similarity 0.85, resolved 2026-12-08): root cause was End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target; it was fixed by: Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.; Serve extractive answers for cache misses if P95 stays above twice the target (breaker open)..\n\n## Root cause\n\nEnd-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:22:17.469383Z",
+   "root_cause": "End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "alt-a802a60cd8",
+    "message": "P95 2518 ms over 60 s exceeds the 2500 ms target",
+    "raised_at": "2026-12-08T18:21:52.433611Z",
+    "sample": {
+     "cache_hit_ratio": 0.9433,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 2,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 1.77,
+      "citation_verification": 5.55,
+      "embedding": 0.63,
+      "entity_resolution": 0.53,
+      "graph_traversal": 21.52,
+      "guard": 3.02,
+      "llm_synthesis": 2502.56,
+      "phi_scrub": 0.91,
+      "rrf_pruning": 3.2,
+      "sre_gate": 0.07,
+      "understand_query": 0.05,
+      "vector_search": 0.9
+     },
+     "p95_ms": 2517.52,
+     "requests": 741,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "warning",
+    "type": "latency_spike"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261208182152-30974a",
+   "mitigated_at": "2026-12-08T18:22:07.465118Z",
+   "opened_at": "2026-12-08T18:21:52.433683Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).",
+     "done": false,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Pre-warm the answer cache with the most frequent questions after each graph release.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Scale out replicas before the load ramp (Container Apps KEDA HTTP rule).",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": true,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8101",
+   "report_markdown": "# RCA inc-20261208182152-30974a: latency_spike\n\n## Summary\n\nP95 2518 ms over 60 s exceeds the 2500 ms target. Severity warning. End-to-end P95 rose because the graph_traversal stage slowed down.\n\n## Timeline\n\n- 2026-12-08 18:21:52 UTC: alert alt-a802a60cd8 raised by the SRE agent.\n- 2026-12-08T18:20:37+00:00: operator event incident inc-20261208181942-4c8d5b mitigated by sre-agent\n- 2026-12-08T18:20:52+00:00: operator event ladder elevated->normal\n- 2026-12-08T18:20:52+00:00: operator event incident inc-20261208181942-4c8d5b resolved by sre-agent\n- 2026-12-08T18:21:52+00:00: operator event ladder normal->elevated\n- 2026-12-08T18:21:52+00:00: operator event incident inc-20261208182152-30974a opened for latency_spike\n- 2026-12-08T18:21:52+00:00: operator event remediation rem-092d6c6cc7 proposed: change_routing (dry run, needs approval)\n- 2026-12-08T18:19:57.294109+00:00: degrade ladder elevated -> open.\n- 2026-12-08T18:20:37.352078+00:00: degrade ladder open -> elevated.\n- 2026-12-08T18:20:52.373042+00:00: degrade ladder elevated -> normal.\n- 2026-12-08T18:21:52.433635+00:00: degrade ladder normal -> elevated.\n\n## Evidence\n\nHealth sample over 60 s: 741 requests, P95 2518 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 0.94, rolling faithfulness 1.0.\n\n- Requests: 741 in the alert window versus 683 before; P95 2518 ms versus 1643 ms.\n- Cache hit ratio moved +0.15 to 0.94.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 408, cache_semantic 291, extractive 3, llm_primary 39.\n- Operator event at 2026-12-08T18:20:37+00:00: incident inc-20261208181942-4c8d5b mitigated by sre-agent\n- Operator event at 2026-12-08T18:20:52+00:00: ladder elevated->normal\n- Operator event at 2026-12-08T18:20:52+00:00: incident inc-20261208181942-4c8d5b resolved by sre-agent\n- Operator event at 2026-12-08T18:21:52+00:00: ladder normal->elevated\n- Operator event at 2026-12-08T18:21:52+00:00: incident inc-20261208182152-30974a opened for latency_spike\n- Operator event at 2026-12-08T18:21:52+00:00: remediation rem-092d6c6cc7 proposed: change_routing (dry run, needs approval)\n- Degrade ladder moved open -> elevated at 2026-12-08T18:20:37.352078+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-08T18:20:52.373042+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved normal -> elevated at 2026-12-08T18:21:52.433635+00:00 (P95 2518 ms over 60 s exceeds the 2500 ms target).\n- Similar resolved incident inc-20261208181942-4c8d5b (similarity 0.78, resolved 2026-12-08): root cause was End-to-end P95 rose because the llm_synthesis stage slowed down. Model latency dominates: live answers take several seconds, so a burst of cache misses pushes P95 over the target; it was fixed by: Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.; Serve extractive answers for cache misses if P95 stays above twice the target (breaker open)..\n\n## Root cause\n\nEnd-to-end P95 rose because the graph_traversal stage slowed down.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder moved to elevated: one hop, Haiku 5.5 fallback, 1.8 s deadline.\n- [ ] Serve extractive answers for cache misses if P95 stays above twice the target (breaker open).\n\n### Preventive\n\n- [ ] Pre-warm the answer cache with the most frequent questions after each graph release.\n- [ ] Scale out replicas before the load ramp (Container Apps KEDA HTTP rule). (requires approval)\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:22:22.481677Z",
    "root_cause": "End-to-end P95 rose because the graph_traversal stage slowed down.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "al-303c3877abe4",
+    "message": "dependency cache: circuit breaker open (TimeoutError)",
+    "raised_at": "2026-12-08T18:29:28.894992Z",
+    "sample": {
+     "cache_hit_ratio": 0.9977,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 9,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 0.17,
+      "citation_verification": 5.5,
+      "embedding": 2.24,
+      "entity_resolution": 0.32,
+      "graph_traversal": 507.96,
+      "guard": 13.15,
+      "llm_synthesis": 2671.16,
+      "phi_scrub": 0.21,
+      "rrf_pruning": 4.73,
+      "sre_gate": 0.05,
+      "understand_query": 0.03,
+      "vector_search": 0.72
+     },
+     "p95_ms": 32.67,
+     "requests": 14748,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "info",
+    "type": "error_rate"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261208182928-ea68ab",
+   "mitigated_at": "2026-12-08T18:30:32.505619Z",
+   "opened_at": "2026-12-08T18:29:28.895037Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder stepped up to shed load from the failing dependency.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Add a targeted health check for the failing dependency.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8104",
+   "report_markdown": "# RCA inc-20261208182928-ea68ab: error_rate\n\n## Summary\n\ndependency cache: circuit breaker open (TimeoutError). Severity info. Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\n## Timeline\n\n- 2026-12-08 18:29:28 UTC: alert al-303c3877abe4 raised by the SRE agent.\n- 2026-12-08T18:29:20+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:29:28+00:00: operator event breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- 2026-12-08T18:29:28+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:29:29+00:00: operator event breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- 2026-12-08T18:29:29+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:29:29+00:00: operator event incident inc-20261208182928-ea68ab opened for error_rate\n- 2026-12-08T18:20:57.388341+00:00: degrade ladder normal -> elevated.\n- 2026-12-08T18:21:12.404388+00:00: degrade ladder elevated -> open.\n- 2026-12-08T18:22:02.452742+00:00: degrade ladder open -> elevated.\n- 2026-12-08T18:22:17.468017+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 14748 requests, P95 33 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 1.00, rolling faithfulness 1.0.\n\n- Requests: 14884 in the alert window versus 10980 before; P95 37 ms versus 10 ms.\n- The stage whose P95 rose most is graph_traversal: 503 ms, up 444 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 8753, cache_semantic 6096, llm_primary 35.\n- Operator event at 2026-12-08T18:29:20+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:29:28+00:00: breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- Operator event at 2026-12-08T18:29:28+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:29:29+00:00: breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- Operator event at 2026-12-08T18:29:29+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:29:29+00:00: incident inc-20261208182928-ea68ab opened for error_rate\n- Degrade ladder moved elevated -> open at 2026-12-08T18:21:12.404388+00:00 (P95 2522 ms over 60 s exceeds the 2500 ms target).\n- Degrade ladder moved open -> elevated at 2026-12-08T18:22:02.452742+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-08T18:22:17.468017+00:00 (recovered: no alerts for 3 health checks).\n\n## Root cause\n\nRequests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder stepped up to shed load from the failing dependency.\n\n### Preventive\n\n- [ ] Add a targeted health check for the failing dependency.\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:30:47.840283Z",
+   "root_cause": "Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "al-547d573970ae",
+    "message": "dependency cache: circuit breaker open (TimeoutError)",
+    "raised_at": "2026-12-08T18:29:28.951744Z",
+    "sample": {
+     "cache_hit_ratio": 0.9977,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 20,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 0.15,
+      "citation_verification": 5.34,
+      "embedding": 4.05,
+      "entity_resolution": 0.32,
+      "graph_traversal": 153.4,
+      "guard": 32.6,
+      "llm_synthesis": 2613.56,
+      "phi_scrub": 0.21,
+      "rrf_pruning": 5.26,
+      "sre_gate": 0.04,
+      "understand_query": 0.03,
+      "vector_search": 0.71
+     },
+     "p95_ms": 38.78,
+     "requests": 14765,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "info",
+    "type": "error_rate"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261208182928-e07930",
+   "mitigated_at": "2026-12-08T18:30:12.740394Z",
+   "opened_at": "2026-12-08T18:29:28.951794Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder stepped up to shed load from the failing dependency.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Add a targeted health check for the failing dependency.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8103",
+   "report_markdown": "# RCA inc-20261208182928-e07930: error_rate\n\n## Summary\n\ndependency cache: circuit breaker open (TimeoutError). Severity info. Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\n## Timeline\n\n- 2026-12-08 18:29:28 UTC: alert al-547d573970ae raised by the SRE agent.\n- 2026-12-08T18:29:20+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:29:28+00:00: operator event breaker cache closed -> open: 5 consecutive failures (MaxConnectionsError: Too many connections)\n- 2026-12-08T18:29:28+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:29:28+00:00: operator event breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- 2026-12-08T18:29:28+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:29:29+00:00: operator event incident inc-20261208182928-e07930 opened for error_rate\n- 2026-12-08T18:19:42.177131+00:00: degrade ladder normal -> elevated.\n- 2026-12-08T18:19:57.218383+00:00: degrade ladder elevated -> open.\n- 2026-12-08T18:20:42.297594+00:00: degrade ladder open -> elevated.\n- 2026-12-08T18:20:57.319690+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 14765 requests, P95 39 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 1.00, rolling faithfulness 1.0.\n\n- Requests: 14846 in the alert window versus 11005 before; P95 42 ms versus 10 ms.\n- The stage whose P95 rose most is llm_synthesis: 2614 ms, up 103 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 8909, cache_semantic 5903, llm_primary 34.\n- Operator event at 2026-12-08T18:29:20+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:29:28+00:00: breaker cache closed -> open: 5 consecutive failures (MaxConnectionsError: Too many connections)\n- Operator event at 2026-12-08T18:29:28+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:29:28+00:00: breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- Operator event at 2026-12-08T18:29:28+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:29:29+00:00: incident inc-20261208182928-e07930 opened for error_rate\n- Degrade ladder moved elevated -> open at 2026-12-08T18:19:57.218383+00:00 (P95 2602 ms over 60 s exceeds the 2500 ms target; SLO burn: latency error budget burning 6.2x over 6h and 6.2x over 30m ).\n- Degrade ladder moved open -> elevated at 2026-12-08T18:20:42.297594+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-08T18:20:57.319690+00:00 (recovered: no alerts for 3 health checks).\n\n## Root cause\n\nRequests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder stepped up to shed load from the failing dependency.\n\n### Preventive\n\n- [ ] Add a targeted health check for the failing dependency.\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:30:28.953857Z",
+   "root_cause": "Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "al-cf3c1dbc205f",
+    "message": "dependency cache: circuit breaker open (TimeoutError)",
+    "raised_at": "2026-12-08T18:29:49.553669Z",
+    "sample": {
+     "cache_hit_ratio": 0.998,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 11,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 0.22,
+      "citation_verification": 5.43,
+      "embedding": 3.1,
+      "entity_resolution": 0.37,
+      "graph_traversal": 121.85,
+      "guard": 28.06,
+      "llm_synthesis": 2573.34,
+      "phi_scrub": 0.32,
+      "rrf_pruning": 5.02,
+      "sre_gate": 0.06,
+      "understand_query": 0.04,
+      "vector_search": 0.76
+     },
+     "p95_ms": 65.05,
+     "requests": 15614,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "info",
+    "type": "error_rate"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261208182949-d32cd7",
+   "mitigated_at": "2026-12-08T18:30:19.698950Z",
+   "opened_at": "2026-12-08T18:29:49.553764Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder stepped up to shed load from the failing dependency.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Add a targeted health check for the failing dependency.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8102",
+   "report_markdown": "# RCA inc-20261208182949-d32cd7: error_rate\n\n## Summary\n\ndependency cache: circuit breaker open (TimeoutError). Severity info. Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\n## Timeline\n\n- 2026-12-08 18:29:49 UTC: alert al-cf3c1dbc205f raised by the SRE agent.\n- 2026-12-08T18:29:52+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:29:52+00:00: operator event breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- 2026-12-08T18:29:53+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:29:53+00:00: operator event breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- 2026-12-08T18:29:53+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:29:53+00:00: operator event breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- 2026-12-08T18:20:57.324070+00:00: degrade ladder normal -> elevated.\n- 2026-12-08T18:21:12.345594+00:00: degrade ladder elevated -> open.\n- 2026-12-08T18:22:02.392876+00:00: degrade ladder open -> elevated.\n- 2026-12-08T18:22:17.407489+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 15614 requests, P95 65 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 1.00, rolling faithfulness 1.0.\n\n- Requests: 14259 in the alert window versus 13134 before; P95 288 ms versus 18 ms.\n- The stage whose P95 rose most is llm_synthesis: 2688 ms, up 78 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 8319, cache_semantic 5912, llm_primary 28.\n- Operator event at 2026-12-08T18:29:52+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:29:52+00:00: breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- Operator event at 2026-12-08T18:29:53+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:29:53+00:00: breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- Operator event at 2026-12-08T18:29:53+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:29:53+00:00: breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- Degrade ladder moved elevated -> open at 2026-12-08T18:21:12.345594+00:00 (P95 2518 ms over 60 s exceeds the 2500 ms target).\n- Degrade ladder moved open -> elevated at 2026-12-08T18:22:02.392876+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-08T18:22:17.407489+00:00 (recovered: no alerts for 3 health checks).\n\n## Root cause\n\nRequests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder stepped up to shed load from the failing dependency.\n\n### Preventive\n\n- [ ] Add a targeted health check for the failing dependency.\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:30:35.138261Z",
+   "root_cause": "Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "al-12ab5c872630",
+    "message": "dependency cache: circuit breaker open (TimeoutError)",
+    "raised_at": "2026-12-08T18:29:50.540869Z",
+    "sample": {
+     "cache_hit_ratio": 0.9979,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 2,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 0.25,
+      "citation_verification": 5.4,
+      "embedding": 2.49,
+      "entity_resolution": 0.39,
+      "graph_traversal": 116.83,
+      "guard": 20.12,
+      "llm_synthesis": 2822.36,
+      "phi_scrub": 0.32,
+      "rrf_pruning": 4.72,
+      "sre_gate": 0.06,
+      "understand_query": 0.03,
+      "vector_search": 0.69
+     },
+     "p95_ms": 61.54,
+     "requests": 13683,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "info",
+    "type": "error_rate"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261208182950-bc5932",
+   "mitigated_at": "2026-12-08T18:30:09.013366Z",
+   "opened_at": "2026-12-08T18:29:50.540928Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder stepped up to shed load from the failing dependency.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Add a targeted health check for the failing dependency.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8101",
+   "report_markdown": "# RCA inc-20261208182950-bc5932: error_rate\n\n## Summary\n\ndependency cache: circuit breaker open (TimeoutError). Severity info. Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\n## Timeline\n\n- 2026-12-08 18:29:50 UTC: alert al-12ab5c872630 raised by the SRE agent.\n- 2026-12-08T18:29:46+00:00: operator event breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- 2026-12-08T18:29:47+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:29:47+00:00: operator event breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- 2026-12-08T18:29:47+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:29:47+00:00: operator event breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- 2026-12-08T18:29:50+00:00: operator event incident inc-20261208182950-bc5932 opened for error_rate\n- 2026-12-08T18:20:37.352078+00:00: degrade ladder open -> elevated.\n- 2026-12-08T18:20:52.373042+00:00: degrade ladder elevated -> normal.\n- 2026-12-08T18:21:52.433635+00:00: degrade ladder normal -> elevated.\n- 2026-12-08T18:22:07.463732+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 13683 requests, P95 62 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 1.00, rolling faithfulness 1.0.\n\n- Requests: 13786 in the alert window versus 12937 before; P95 58 ms versus 16 ms.\n- The stage whose P95 rose most is llm_synthesis: 2889 ms, up 371 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 8183, cache_semantic 5573, llm_primary 30.\n- Operator event at 2026-12-08T18:29:46+00:00: breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- Operator event at 2026-12-08T18:29:47+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:29:47+00:00: breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- Operator event at 2026-12-08T18:29:47+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:29:47+00:00: breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- Operator event at 2026-12-08T18:29:50+00:00: incident inc-20261208182950-bc5932 opened for error_rate\n- Degrade ladder moved elevated -> normal at 2026-12-08T18:20:52.373042+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved normal -> elevated at 2026-12-08T18:21:52.433635+00:00 (P95 2518 ms over 60 s exceeds the 2500 ms target).\n- Degrade ladder moved elevated -> normal at 2026-12-08T18:22:07.463732+00:00 (recovered: no alerts for 3 health checks).\n\n## Root cause\n\nRequests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder stepped up to shed load from the failing dependency.\n\n### Preventive\n\n- [ ] Add a targeted health check for the failing dependency.\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:30:24.228998Z",
+   "root_cause": "Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "al-5a25efc5420e",
+    "message": "dependency cache: circuit breaker open (TimeoutError)",
+    "raised_at": "2026-12-08T18:33:20.783934Z",
+    "sample": {
+     "cache_hit_ratio": 0.9978,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 5,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 0.23,
+      "citation_verification": 6.17,
+      "embedding": 6.95,
+      "entity_resolution": 0.36,
+      "graph_traversal": 273.53,
+      "guard": 34.35,
+      "llm_synthesis": 3086.7,
+      "phi_scrub": 0.24,
+      "rrf_pruning": 6.32,
+      "sre_gate": 0.05,
+      "understand_query": 0.03,
+      "vector_search": 0.77
+     },
+     "p95_ms": 106.12,
+     "requests": 14242,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "info",
+    "type": "error_rate"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261208183320-15e466",
+   "mitigated_at": "2026-12-08T18:33:36.565110Z",
+   "opened_at": "2026-12-08T18:33:20.783975Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder stepped up to shed load from the failing dependency.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Add a targeted health check for the failing dependency.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8101",
+   "report_markdown": "# RCA inc-20261208183320-15e466: error_rate\n\n## Summary\n\ndependency cache: circuit breaker open (TimeoutError). Severity info. Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\n## Timeline\n\n- 2026-12-08 18:33:20 UTC: alert al-5a25efc5420e raised by the SRE agent.\n- 2026-12-08T18:33:12+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:33:12+00:00: operator event breaker cache closed -> open: 5 consecutive failures (MaxConnectionsError: Too many connections)\n- 2026-12-08T18:33:12+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:33:20+00:00: operator event breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- 2026-12-08T18:33:20+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:33:21+00:00: operator event incident inc-20261208183320-15e466 opened for error_rate\n- 2026-12-08T18:20:37.352078+00:00: degrade ladder open -> elevated.\n- 2026-12-08T18:20:52.373042+00:00: degrade ladder elevated -> normal.\n- 2026-12-08T18:21:52.433635+00:00: degrade ladder normal -> elevated.\n- 2026-12-08T18:22:07.463732+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 14242 requests, P95 106 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 1.00, rolling faithfulness 1.0.\n\n- Requests: 14352 in the alert window versus 16426 before; P95 108 ms versus 116 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 8581, cache_semantic 5740, llm_primary 31.\n- Operator event at 2026-12-08T18:33:12+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:33:12+00:00: breaker cache closed -> open: 5 consecutive failures (MaxConnectionsError: Too many connections)\n- Operator event at 2026-12-08T18:33:12+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:33:20+00:00: breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- Operator event at 2026-12-08T18:33:20+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:33:21+00:00: incident inc-20261208183320-15e466 opened for error_rate\n- Degrade ladder moved elevated -> normal at 2026-12-08T18:20:52.373042+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved normal -> elevated at 2026-12-08T18:21:52.433635+00:00 (P95 2518 ms over 60 s exceeds the 2500 ms target).\n- Degrade ladder moved elevated -> normal at 2026-12-08T18:22:07.463732+00:00 (recovered: no alerts for 3 health checks).\n- Similar resolved incident inc-20261208182950-bc5932 (similarity 1.00, resolved 2026-12-08): root cause was Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency; it was fixed by: Degrade ladder stepped up to shed load from the failing dependency.; Add a targeted health check for the failing dependency..\n\n## Root cause\n\nRequests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder stepped up to shed load from the failing dependency.\n\n### Preventive\n\n- [ ] Add a targeted health check for the failing dependency.\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:33:51.682636Z",
+   "root_cause": "Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.",
+   "schema_version": 1,
+   "status": "resolved",
+   "trace_ids": []
+  },
+  {
+   "alert": {
+    "alert_id": "al-1339d7e5340d",
+    "message": "dependency cache: circuit breaker open (MaxConnectionsError: Too many connections)",
+    "raised_at": "2026-12-08T18:33:30.247127Z",
+    "sample": {
+     "cache_hit_ratio": 0.9979,
+     "citation_coverage": 1.0,
+     "cosmos_ru_charge": 0.0,
+     "cosmos_throttles": 0,
+     "error_rate": 0.0,
+     "in_flight": 102,
+     "llm_429s": 0,
+     "mcp_timeouts": 0,
+     "p95_by_stage_ms": {
+      "cache_lookup": 0.24,
+      "citation_verification": 6.51,
+      "embedding": 4.68,
+      "entity_resolution": 0.38,
+      "graph_traversal": 384.63,
+      "guard": 29.21,
+      "llm_synthesis": 3008.14,
+      "phi_scrub": 0.25,
+      "rrf_pruning": 5.26,
+      "sre_gate": 0.05,
+      "understand_query": 0.03,
+      "vector_search": 1.24
+     },
+     "p95_ms": 82.23,
+     "requests": 14132,
+     "rolling_faithfulness": 1.0,
+     "schema_version": 1,
+     "window_s": 60
+    },
+    "schema_version": 1,
+    "severity": "info",
+    "type": "error_rate"
+   },
+   "confidence": 0.6,
+   "incident_id": "inc-20261208183330-6011f9",
+   "mitigated_at": "2026-12-08T18:34:12.391372Z",
+   "opened_at": "2026-12-08T18:33:30.247177Z",
+   "remediation": [
+    {
+     "action": "Degrade ladder stepped up to shed load from the failing dependency.",
+     "done": true,
+     "kind": "immediate",
+     "requires_approval": false,
+     "schema_version": 1
+    },
+    {
+     "action": "Add a targeted health check for the failing dependency.",
+     "done": false,
+     "kind": "preventive",
+     "requires_approval": false,
+     "schema_version": 1
+    }
+   ],
+   "replica": "8103",
+   "report_markdown": "# RCA inc-20261208183330-6011f9: error_rate\n\n## Summary\n\ndependency cache: circuit breaker open (MaxConnectionsError: Too many connections). Severity info. Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\n## Timeline\n\n- 2026-12-08 18:33:30 UTC: alert al-1339d7e5340d raised by the SRE agent.\n- 2026-12-08T18:33:30+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:33:30+00:00: operator event breaker cache closed -> open: 5 consecutive failures (MaxConnectionsError: Too many connections)\n- 2026-12-08T18:33:30+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:33:30+00:00: operator event breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- 2026-12-08T18:33:30+00:00: operator event breaker cache open -> closed: trial call succeeded\n- 2026-12-08T18:33:30+00:00: operator event incident inc-20261208183330-6011f9 opened for error_rate\n- 2026-12-08T18:19:42.177131+00:00: degrade ladder normal -> elevated.\n- 2026-12-08T18:19:57.218383+00:00: degrade ladder elevated -> open.\n- 2026-12-08T18:20:42.297594+00:00: degrade ladder open -> elevated.\n- 2026-12-08T18:20:57.319690+00:00: degrade ladder elevated -> normal.\n\n## Evidence\n\nHealth sample over 60 s: 14132 requests, P95 82 ms, error rate 0.0%, LLM 429s 0, graph-store throttles 0, MCP timeouts 0, cache hit ratio 1.00, rolling faithfulness 1.0.\n\n- Requests: 14358 in the alert window versus 16441 before; P95 193 ms versus 118 ms.\n- The stage whose P95 rose most is llm_synthesis: 3017 ms, up 355 ms.\n- Rolling faithfulness 1.0.\n- Answer modes in the window: cache_exact 8401, cache_semantic 5926, llm_primary 31.\n- Operator event at 2026-12-08T18:33:30+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:33:30+00:00: breaker cache closed -> open: 5 consecutive failures (MaxConnectionsError: Too many connections)\n- Operator event at 2026-12-08T18:33:30+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:33:30+00:00: breaker cache closed -> open: 5 consecutive failures (TimeoutError)\n- Operator event at 2026-12-08T18:33:30+00:00: breaker cache open -> closed: trial call succeeded\n- Operator event at 2026-12-08T18:33:30+00:00: incident inc-20261208183330-6011f9 opened for error_rate\n- Degrade ladder moved elevated -> open at 2026-12-08T18:19:57.218383+00:00 (P95 2602 ms over 60 s exceeds the 2500 ms target; SLO burn: latency error budget burning 6.2x over 6h and 6.2x over 30m ).\n- Degrade ladder moved open -> elevated at 2026-12-08T18:20:42.297594+00:00 (recovered: no alerts for 3 health checks).\n- Degrade ladder moved elevated -> normal at 2026-12-08T18:20:57.319690+00:00 (recovered: no alerts for 3 health checks).\n- Similar resolved incident inc-20261208182928-e07930 (similarity 1.00, resolved 2026-12-08): root cause was Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency; it was fixed by: Degrade ladder stepped up to shed load from the failing dependency.; Add a targeted health check for the failing dependency..\n\n## Root cause\n\nRequests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.\n\nConfidence: 0.60.\n\n## Remediation\n\n### Immediate\n\n- [x] Degrade ladder stepped up to shed load from the failing dependency.\n\n### Preventive\n\n- [ ] Add a targeted health check for the failing dependency.\n\n## Follow-ups\n\n- Confirm the metric returns under its threshold for three consecutive health checks, then resolve the incident.\n- Review the traces listed above in the DAG replay view.\n\n_Report written from telemetry by the RCA agent (template path)._",
+   "resolved_at": "2026-12-08T18:34:27.642022Z",
+   "root_cause": "Requests failed at an elevated rate; the error strings in the sampled traces point at the failing dependency.",
    "schema_version": 1,
    "status": "resolved",
    "trace_ids": []
   }
  ],
- "note": "mock model, 2.5 s simulated model latency, 4 API replicas and the load generator on one 8-core laptop",
+ "note": "mock model, 2.5 s simulated model latency, 4 API replicas sharing one Redis and the load generator on one 8-core laptop",
  "run": "k6",
- "since": "2026-12-05T19:35:58.066+00:00",
- "until": "2026-12-05T19:51:58.663+00:00"
+ "since": "2026-12-08T18:19:23.672+00:00",
+ "until": "2026-12-08T18:35:24.149+00:00"
 }

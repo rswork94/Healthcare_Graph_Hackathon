@@ -17,3 +17,4 @@ One short file per decision that would be expensive to reverse. Format: context,
 | [0011](0011-breakers-burn-rates-and-approved-remediation.md) | One breaker and pool per dependency, SLO burn rates feed the SRE agent, risky remediation needs a human |
 | [0012](0012-selectable-model-openrouter-and-streamed-answers.md) | Sonnet 5.5 by default and selectable, Haiku 5.5 fallback, OpenRouter (default) or Anthropic key from `.env` or the console, answers streamed as drafts |
 | [0013](0013-admin-reads-every-hospital.md) | An admin reads every hospital's documents; each hospital's rules stay attributed; other roles are isolated as before |
+| [0014](0014-edge-path-and-shared-redis.md) | Exact cache hits run the graph's own nodes without the scheduler; replicas share one Redis, with vector sets where RediSearch is missing |
